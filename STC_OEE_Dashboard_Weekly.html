@@ -1243,8 +1243,10 @@ function syncWeekRangeInputs(resetToFull){
   const { min, max } = weekBounds(currentWeekLabel());
   if (!min) { sEl.value = eEl.value = ''; sEl.disabled = eEl.disabled = true; return; }
   sEl.disabled = eEl.disabled = false;
-  sEl.min = eEl.min = min;
-  sEl.max = eEl.max = max;
+  /* 달력에서는 시트 전체 날짜를 고를 수 있게 (주차 밖 날짜를 고르면 기간 조회로 자동 전환) */
+  const pb = (typeof periodBounds === 'function') ? periodBounds() : {};
+  sEl.min = eEl.min = pb.min || min;
+  sEl.max = eEl.max = pb.max || max;
   if (resetToFull || !sEl.value || !eEl.value || sEl.value < min || eEl.value > max || sEl.value > eEl.value) {
     sEl.value = min; eEl.value = max;
   }
@@ -1275,6 +1277,15 @@ function onWeekRangeNarrow(which){
   const eEl = document.getElementById('weekRangeEnd');
   if (sEl.value && eEl.value && sEl.value > eEl.value) {
     if (which === 'start') eEl.value = sEl.value; else sEl.value = eEl.value;
+  }
+  /* 선택한 주차 밖 날짜 → 「기간 선택」 조회로 바꿔서 그 날짜로 검색 */
+  const wb = weekBounds(currentWeekLabel());
+  if (wb.min && sEl.value && eEl.value && (sEl.value < wb.min || eEl.value > wb.max)) {
+    const ps = document.getElementById('periodStart'), pe = document.getElementById('periodEnd');
+    ps.value = sEl.value; pe.value = eEl.value;
+    document.getElementById('viewModeSelect').value = 'period';
+    onViewModeChange();
+    return;
   }
   syncWeekRangeInputs(false);
   renderAll();
