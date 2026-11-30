@@ -16,7 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1320px;margin:0 auto;padding:16px max(3vw,12px) 32px}
+.wrap{max-width:1680px;margin:0 auto;padding:16px max(3vw,12px) 32px}
 button,select,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .btn{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;white-space:nowrap}
@@ -90,6 +90,18 @@ button,select,input,textarea{font:inherit;color:inherit}
 .drop{outline:2px dashed var(--red);outline-offset:3px;border-radius:8px}
 .card[draggable=true]{cursor:grab}
 .card.dragging{opacity:.4}
+.tier{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;position:relative}
+.tier+.tier{margin-top:20px}
+.tier+.tier::before{content:"";position:absolute;left:50%;top:-20px;height:20px;border-left:3px solid var(--navy)}
+.sld .main,.mgr{flex-direction:column;align-items:stretch}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--line);background:var(--sub)}
+.avi{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--navy);background:var(--navyBg);border:2px solid var(--line)}
+.main .av,.main .avi,.mgr .av,.mgr .avi{width:46px;height:46px}
+.card.hp{display:flex;gap:9px;align-items:center}
+.card.hp>div{min-width:0}
+.phbox{display:flex;gap:14px;align-items:center}
+.phbox .av,.phbox .avi{width:84px;height:84px;font-size:22px}
+.phbox input[type=file]{display:none}
 .mv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .fd{position:relative;padding:0 0 30px 26px}
 .fd::before{content:"";position:absolute;left:11px;top:0;bottom:24px;border-left:3px solid var(--navy)}
@@ -126,7 +138,12 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{border:1px solid var(--line);padding:5px 7px;vertical-align:middle}
 thead th{background:var(--navy);color:#fff;font-weight:700;font-size:12.5px;white-space:nowrap}
 thead tr.g th{font-weight:500;background:light-dark(#2d4d82,#24395c)}
-td.task{min-width:220px}
+td.task{min-width:160px}
+th.tk{position:relative}
+.grip{position:absolute;right:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;touch-action:none}
+.grip::after{content:"";position:absolute;left:4px;top:20%;bottom:20%;border-left:2px solid rgb(255 255 255/.55)}
+.grip:hover::after{border-color:#fff}
+table.mx{table-layout:auto}
 td.task button{border:0;background:none;text-align:left;cursor:pointer;padding:0;font-weight:500}
 td.task button:hover{color:var(--navy);text-decoration:underline}
 tr.grp td{background:var(--navyBg);font-weight:700;color:var(--ttl)}
@@ -137,7 +154,7 @@ td.c.planc{background:light-dark(#fff7f7,#22181c)}
 .M{color:var(--navy);font-weight:700}.S{color:var(--mute)}
 td.due{white-space:nowrap;text-align:center;font-size:12.5px}
 td.stc select{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:3px 4px;font-size:13px;min-height:32px}
-td.pc{white-space:nowrap;min-width:120px}
+td.pc{white-space:nowrap;min-width:104px}
 .pbar{display:flex;align-items:center;gap:6px}
 .pbar input{width:3.6em;border:1px solid var(--line);border-radius:6px;padding:3px 4px;background:var(--panel);text-align:right;font-size:13px;min-height:32px}
 .pbar .tr{flex:1;height:8px;background:var(--sub);border-radius:4px;overflow:hidden;min-width:40px}
@@ -212,7 +229,7 @@ try { pin = sessionStorage.getItem('orgPin') || ''; } catch (e) {}
 try { const l = localStorage.getItem('orgLang'); if (l === 'th' || l === 'ko') lang = l; } catch (e) {}
 const STS = ['plan', 'prog', 'done', 'late', 'ongoing'];
 const L = {
- ko:{undo:'되돌리기',copy:'표 복사',ppt:'PowerPoint 출력',editHead:'✎ 타이틀 편집',orgH:'1. 조직도',orgHint:'사람 · 팀 이름(✎)을 누르면 수정',vSld:'결선도형',addTeam:'+ 회로(팀) 추가',newTeam:'새 팀',order:'순서',left:'◀ 앞으로',right:'뒤로 ▶',moveTo:'소속 인원 옮길 팀',dragHint:'사람 카드는 끌어서 다른 팀으로 옮길 수 있습니다',vCard:'카드형',bus:'MAIN BUS — 설비보전팀',mainT:'MAIN · 총괄',spare:'SPARE',loadH:'업무 부하 (사람별)',mxH:'2. 업무분장 · 진행',addT:'+ 업무 추가',leg:'● 주 담당  ○ 부 담당 — 칸을 누르면 ● → ○ → 빈칸',
+ ko:{undo:'되돌리기',copy:'표 복사',ppt:'PowerPoint 출력',editHead:'✎ 타이틀 편집',orgH:'1. 조직도',orgHint:'사람 · 팀 이름(✎)을 누르면 수정',vSld:'결선도형',addTeam:'+ 회로(팀) 추가',up:'▲ 위 단계로',down:'▼ 아래 단계로',lvl:'MAIN 표시 단계',photo:'사진',phPick:'사진 선택',phDel:'사진 삭제',phBad:'사진을 읽지 못했습니다',newTeam:'새 팀',order:'순서',left:'◀ 앞으로',right:'뒤로 ▶',moveTo:'소속 인원 옮길 팀',dragHint:'사람 카드는 끌어서 다른 팀으로 옮길 수 있습니다',vCard:'카드형',bus:'MAIN BUS — 설비보전팀',mainT:'MAIN · 총괄',spare:'SPARE',loadH:'업무 부하 (사람별)',mxH:'2. 업무분장 · 진행',addT:'+ 업무 추가',leg:'● 주 담당  ○ 부 담당 — 칸을 누르면 ● → ○ → 빈칸',
   kPeople:'인원',kPeopleS:(c,p)=>`현재 ${c} → 계획 ${p}`,kPlan:'충원 예정',kProg:'5대 과제 평균 진척',kNoM:'주 담당 없는 업무',kHot:'업무 최다',unitP:'명',unitT:'건',
   cur:'현재',plan:'계획',planned:'충원 예정',add:'+ 인원',m:'주',s:'부',core:'5대 과제',daily:'일상 업무',task:'업무',due:'시기',st:'상태',pct:'진척',noM:'주 담당 없음',loadT:'업무 수',
   sts:{plan:'계획',prog:'진행',done:'완료',late:'지연',ongoing:'상시'},
@@ -223,7 +240,7 @@ const L = {
   copied:'복사했습니다 — 엑셀에 붙여넣기',copyFail:'복사가 막혔습니다',
   saving:'저장 중…',saved:'저장됨',local:'로컬 모드 — 이 PC 브라우저에만 저장',ronly:'보기 전용',fail:'저장 실패 — 인터넷 확인 후 다시 고쳐 주세요',loading:'불러오는 중…',loadFail:'서버에서 불러오지 못했습니다',conflict:'다른 사람이 먼저 고쳐서 최신 내용으로 다시 불러왔습니다',lock:'🔒 편집',lockOn:'🔓 편집 중',pinT:'편집 PIN',pinHint:'관리자에게 받은 PIN 번호를 넣으세요. 이 창을 닫으면 다시 잠깁니다.',pinBad:'PIN이 맞지 않습니다',pinOk:'확인',
   foot:'보기는 누구나 가능, 수정은 🔒 편집(PIN) 후 가능합니다. 저장 내용은 구글시트에 기록되며 1분마다 최신 내용으로 갱신됩니다.',orgSub:(c,p)=>`1. 조직 (현재 ${c}명 → 계획 ${p}명)`,mxSub:'2. 업무분장 (● 주 담당 · ○ 부 담당)',sumSub:'3. 현황 요약',ruleL:'원칙'},
- th:{undo:'ย้อนกลับ',copy:'คัดลอกตาราง',ppt:'ส่งออก PowerPoint',editHead:'✎ แก้ไขหัวเรื่อง',orgH:'1. ผังองค์กร',orgHint:'กดชื่อคน · ชื่อทีม (✎) เพื่อแก้ไข',vSld:'แบบผังไฟฟ้า',addTeam:'+ เพิ่มวงจร (ทีม)',newTeam:'ทีมใหม่',order:'ลำดับ',left:'◀ ไปหน้า',right:'ไปหลัง ▶',moveTo:'ย้ายบุคลากรไปทีม',dragHint:'ลากการ์ดบุคคลเพื่อย้ายทีมได้',vCard:'แบบการ์ด',bus:'MAIN BUS — ทีมซ่อมบำรุง',mainT:'MAIN · ภาพรวม',spare:'SPARE',loadH:'ภาระงาน (รายบุคคล)',mxH:'2. การแบ่งงาน · ความคืบหน้า',addT:'+ เพิ่มงาน',leg:'● หลัก  ○ รอง — กดช่อง ● → ○ → ว่าง',
+ th:{undo:'ย้อนกลับ',copy:'คัดลอกตาราง',ppt:'ส่งออก PowerPoint',editHead:'✎ แก้ไขหัวเรื่อง',orgH:'1. ผังองค์กร',orgHint:'กดชื่อคน · ชื่อทีม (✎) เพื่อแก้ไข',vSld:'แบบผังไฟฟ้า',addTeam:'+ เพิ่มวงจร (ทีม)',up:'▲ ขึ้นชั้นบน',down:'▼ ลงชั้นล่าง',lvl:'ลำดับชั้นใน MAIN',photo:'รูปภาพ',phPick:'เลือกรูป',phDel:'ลบรูป',phBad:'อ่านรูปไม่ได้',newTeam:'ทีมใหม่',order:'ลำดับ',left:'◀ ไปหน้า',right:'ไปหลัง ▶',moveTo:'ย้ายบุคลากรไปทีม',dragHint:'ลากการ์ดบุคคลเพื่อย้ายทีมได้',vCard:'แบบการ์ด',bus:'MAIN BUS — ทีมซ่อมบำรุง',mainT:'MAIN · ภาพรวม',spare:'SPARE',loadH:'ภาระงาน (รายบุคคล)',mxH:'2. การแบ่งงาน · ความคืบหน้า',addT:'+ เพิ่มงาน',leg:'● หลัก  ○ รอง — กดช่อง ● → ○ → ว่าง',
   kPeople:'บุคลากร',kPeopleS:(c,p)=>`ปัจจุบัน ${c} → แผน ${p}`,kPlan:'รอรับเพิ่ม',kProg:'ความคืบหน้าเฉลี่ย 5 ภารกิจ',kNoM:'งานที่ไม่มีผู้รับผิดชอบหลัก',kHot:'งานมากที่สุด',unitP:'คน',unitT:'งาน',
   cur:'ปัจจุบัน',plan:'แผน',planned:'รอรับเพิ่ม',add:'+ บุคลากร',m:'หลัก',s:'รอง',core:'5 ภารกิจหลัก',daily:'งานประจำ',task:'งาน',due:'ช่วงเวลา',st:'สถานะ',pct:'คืบหน้า',noM:'ไม่มีผู้รับผิดชอบหลัก',loadT:'จำนวนงาน',
   sts:{plan:'แผน',prog:'กำลังทำ',done:'เสร็จ',late:'ล่าช้า',ongoing:'ประจำ'},
@@ -244,6 +261,20 @@ const td_ = t => lang === 'th' ? t.dth : t.dko;
 const ordered = () => S.teams.flatMap(t => S.people.filter(p => p.team === t.id));
 const loadOf = pid => { let m = 0, s = 0; S.tasks.forEach(k => { if (k.a[pid] === 'M') m++; else if (k.a[pid] === 'S') s++; }); return [m, s]; };
 const uid = p => p + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+const okImg = d => typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d);
+const photoOf = id => (S.photos && okImg(S.photos[id])) ? S.photos[id] : '';
+const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const avatar = p => photoOf(p.id) ? `<img class="av" alt="" src="${photoOf(p.id)}">` : `<span class="avi">${esc(initials(p.name))}</span>`;
+function migrate() {
+  if (!S.photos || typeof S.photos !== 'object') S.photos = {};
+  if (!S.v || S.v < 3) { S.people.forEach(p => { if (p.team === S.teams[0].id && p.lvl == null) p.lvl = /advis/i.test(p.role || '') ? 0 : 1; }); S.v = 3; }
+}
+const tiersOf = ps => { const L = [...new Set(ps.map(p => p.lvl ?? 1))].sort((a, b) => a - b); return L.map(l => ps.filter(p => (p.lvl ?? 1) === l)); };
+function resizeImg(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => {
+    const z = 160, c = document.createElement('canvas'); c.width = c.height = z; const g = c.getContext('2d'), m = Math.min(im.width, im.height);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, z, z); g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, z, z); res(c.toDataURL('image/jpeg', 0.72)); }; im.src = r.result; }; r.readAsDataURL(file); });
+}
 const stats = () => {
   const ppl = S.people, cur = ppl.filter(p => !p.plan).length, core = S.tasks.filter(k => k.g === 'core');
   const avg = core.length ? Math.round(core.reduce((a, k) => a + (+k.pct || 0), 0) / core.length) : 0;
@@ -262,9 +293,9 @@ const post = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'te
 async function save() {
   busy = true;
   try {
-    const r = await post({ action: 'save', pin, rev, state: S });
+    const { photos, ...st } = S; const r = await post({ action: 'save', pin, rev, state: st });
     if (r.ok) { rev = r.rev; setStatus('saved'); }
-    else if (r.err === 'conflict') { S = r.state; rev = r.rev; hist = []; render(); setStatus('conflict'); }
+    else if (r.err === 'conflict') { const ph = S.photos; S = r.state; S.photos = ph; rev = r.rev; hist = []; migrate(); render(); setStatus('conflict'); }
     else if (r.err === 'pin') { lock(); setStatus('ronly'); }
     else setStatus('fail');
   } catch (e) { setStatus('fail'); }
@@ -275,11 +306,13 @@ async function pull(first) {
   if (!first && (busy || timer && !ro || $('dlg').classList.contains('on'))) return;
   try {
     const r = await fetch(API + '?action=get&t=' + Date.now()).then(x => x.json());
-    if (r && r.state && r.rev !== rev) { S = r.state; rev = r.rev; render(); }
+    if (r && r.state && (r.rev !== rev || JSON.stringify(r.photos || {}) !== JSON.stringify(S.photos))) { S = r.state; S.photos = r.photos || {}; rev = r.rev; migrate(); render(); }
+    else if (r && !r.state && r.photos) { S.photos = r.photos; render(); }
     if (r && !r.state) rev = '';
     if (first) setStatus(ro ? 'ronly' : '');
   } catch (e) { if (first) setStatus('loadFail'); }
 }
+function photoSaved(pid, data) { if (API && !ro) post({ action: 'photo', pin, pid, data }).catch(() => setStatus('fail')); }
 function lock() { ro = true; pin = ''; try { sessionStorage.removeItem('orgPin'); } catch (e) {} render(); }
 function openPin() {
   const t = T();
@@ -320,20 +353,24 @@ function render() {
 function card(p) {
   const t = T();
   const sld = S.orgView !== 'card', [m, s] = loadOf(p.id);
-  return `<button class="card${p.plan ? ' plan' : ''}" data-p="${esc(p.id)}"${ro ? '' : ' draggable="true"'}><div class="n">${esc(p.name)}${p.plan ? `<span class="tag">${esc(sld ? t.spare : t.planned)}</span>` : ''}</div><div class="r">${esc(p.role)}${sld ? ` · ${esc(t.m)} ${m} / ${esc(t.s)} ${s}` : ''}</div></button>`;
+  return `<button class="card hp${p.plan ? ' plan' : ''}" data-p="${esc(p.id)}"${ro ? '' : ' draggable="true"'}>${avatar(p)}<div><div class="n">${esc(p.name)}${p.plan ? `<span class="tag">${esc(sld ? t.spare : t.planned)}</span>` : ''}</div><div class="r">${esc(p.role)}${sld ? ` · ${esc(t.m)} ${m} / ${esc(t.s)} ${s}` : ''}</div></div></button>`;
 }
 const BRK = '<svg class="brk" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="4" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 0v8M10 18v8M7 18l7-9" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
 const GND = '<svg class="gnd" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 0v6M2 6h16M5 11h10M8 16h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+function mainTiers(mg) {
+  const ts = tiersOf(S.people.filter(p => p.team === mg.id)); if (!ts.length) ts.push([]);
+  return ts.map((row, i) => `<div class="tier">${row.map(card).join('')}${i === ts.length - 1 && !ro ? `<button class="add" style="width:auto;padding:0 12px" data-add="${esc(mg.id)}">${esc(T().add)}</button>` : ''}</div>`).join('');
+}
 function orgHTML() {
   const t = T(), mg = S.teams[0], rest = S.teams.slice(1);
   if (S.orgView !== 'card') {
-    return `<div class="sld" style="color:var(--navy)"><div class="main" data-team="${esc(mg.id)}">${S.people.filter(p => p.team === mg.id).map(card).join('')}<button class="add" style="width:auto;padding:0 12px" data-add="${esc(mg.id)}">${esc(t.add)}</button><span class="mtag">${esc(t.mainT)}</span></div>
+    return `<div class="sld" style="color:var(--navy)"><div class="main" data-team="${esc(mg.id)}">${mainTiers(mg)}<span class="mtag">${esc(t.mainT)}</span></div>
     <div class="sldx"><div class="sldin" style="--n:${rest.length + (ro ? 0 : 1)}"><div class="bus"><span>${esc(t.bus)}</span></div>
     <div class="fds" style="--n:${rest.length + (ro ? 0 : 1)}">${rest.map((tm, i) => { const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
       return `<section class="fd" data-team="${esc(tm.id)}">${BRK}<button class="fh" data-tm="${esc(tm.id)}"><span class="pen">✎</span><b>${esc(tn(tm))}</b><small>${esc(td_(tm))}</small></button>
       <div class="cnt">F${i + 1} · ${esc(t.cur)} ${c} → ${esc(t.plan)} <b>${ps.length}</b></div>${ps.map(card).join('')}<button class="add" data-add="${esc(tm.id)}">${esc(t.add)}</button>${GND}</section>`; }).join('')}${ro ? '' : `<section class="fd newfd">${BRK}<button class="fh" id="addTeam">${esc(t.addTeam)}</button></section>`}</div></div></div></div>`;
   }
-  return `<div class="mgr" data-team="${esc(mg.id)}">${S.people.filter(p => p.team === mg.id).map(card).join('')}<button class="add" style="width:auto;padding:0 12px" data-add="${esc(mg.id)}">${esc(t.add)}</button></div>
+  return `<div class="mgr" data-team="${esc(mg.id)}">${mainTiers(mg)}</div>
   <div class="teams" style="--n:${rest.length}">${rest.map(tm => { const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
     return `<section class="team" data-team="${esc(tm.id)}"><button class="th" data-tm="${esc(tm.id)}"><span class="pen">✎</span><b>${esc(tn(tm))}</b><small>${esc(td_(tm))}</small></button>
     <div class="cnt">${esc(t.cur)} ${c} → ${esc(t.plan)} <b>${ps.length}</b></div>
@@ -349,7 +386,8 @@ function loadHTML() {
 function mxHTML() {
   const t = T(), ppl = ordered();
   const groups = S.teams.map(tm => [tm, ppl.filter(p => p.team === tm.id).length]).filter(g => g[1]);
-  const head = `<tr class="g"><th rowspan="2">${esc(t.task)}</th>${groups.map(([tm, n]) => `<th colspan="${n}">${esc(tn(tm))}</th>`).join('')}<th rowspan="2">${esc(t.due)}</th><th rowspan="2">${esc(t.st)}</th><th rowspan="2">${esc(t.pct)}</th></tr><tr>${ppl.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr>`;
+  const tw = Math.max(160, Math.min(900, +S.taskW || 340));
+  const head = `<tr class="g"><th rowspan="2" class="tk" id="tkh" style="width:${tw}px;min-width:${tw}px">${esc(t.task)}<span class="grip" id="grip" title="↔"></span></th>${groups.map(([tm, n]) => `<th colspan="${n}">${esc(tn(tm))}</th>`).join('')}<th rowspan="2">${esc(t.due)}</th><th rowspan="2">${esc(t.st)}</th><th rowspan="2">${esc(t.pct)}</th></tr><tr>${ppl.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr>`;
   const body = ['core', 'daily'].map(g => `<tr class="grp"><td colspan="${ppl.length + 4}">${esc(g === 'core' ? t.core : t.daily)}</td></tr>` +
     S.tasks.filter(k => k.g === g).map(k => { const hasM = ppl.some(p => k.a[p.id] === 'M');
       return `<tr><td class="task"><button data-t="${esc(k.id)}">${esc(tn(k))}</button>${hasM ? '' : `<div class="nom" style="text-align:left">${esc(t.noM)}</div>`}</td>${ppl.map(p => { const v = k.a[p.id];
@@ -358,7 +396,7 @@ function mxHTML() {
       <td class="stc"><select ${ro ? 'disabled' : ''} data-st="${esc(k.id)}" class="st-${esc(k.st)}">${STS.map(x => `<option value="${x}"${k.st === x ? ' selected' : ''}>${esc(t.sts[x])}</option>`).join('')}</select></td>
       <td class="pc">${k.st === 'ongoing' ? '<span class="S">—</span>' : `<div class="pbar"><input ${ro ? 'disabled' : ''} type="number" min="0" max="100" step="10" value="${+k.pct || 0}" data-pc="${esc(k.id)}" aria-label="%"><span class="tr"><i style="width:${+k.pct || 0}%"></i></span></div>`}</td></tr>`; }).join('')).join('');
   const foot = `<tr><td>${esc(t.loadT)}</td>${ppl.map(p => { const [m, s] = loadOf(p.id); return `<td>${esc(t.m)} ${m}<br>${esc(t.s)} ${s}</td>`; }).join('')}<td colspan="3"></td></tr>`;
-  return `<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+  return `<table class="mx"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
 }
 /* dialogs */
 function show(html) { $('box').innerHTML = html; $('dlg').classList.add('on'); }
@@ -368,12 +406,28 @@ const inp = (id, label, val) => `<label>${esc(label)}<input type="text" id="${id
 function armDel(fn) { const b = $('fd'); if (!b) return; let a = false; b.onclick = () => { if (a) { fn(); hide(); } else { a = true; b.textContent = T().confirmDel; } }; }
 function openP(p, isNew) {
   const t = T();
-  show(`<h3>${esc(isNew ? t.newP : t.pTitle)}</h3>${inp('fn', t.name, p.name)}${inp('fr', t.role, p.role)}
+  let ph = photoOf(p.id); const isMain = p.team === S.teams[0].id; let lv = p.lvl ?? 1;
+  show(`<h3>${esc(isNew ? t.newP : t.pTitle)}</h3>
+  <div class="phbox"><span id="phv">${ph ? `<img class="av" alt="" src="${ph}">` : `<span class="avi">${esc(initials(p.name))}</span>`}</span>
+  <span class="row" style="justify-content:flex-start"><label class="btn" style="display:inline-flex;align-items:center;color:var(--ink)">${esc(t.phPick)}<input type="file" id="phf" accept="image/*"></label><button class="btn" id="phd"${ph ? '' : ' hidden'}>${esc(t.phDel)}</button></span></div>
+  <div class="msg" id="phm"></div>
+  ${inp('fn', t.name, p.name)}${inp('fr', t.role, p.role)}
   <label>${esc(t.team)}<select id="ft">${S.teams.map(tm => `<option value="${esc(tm.id)}"${tm.id === p.team ? ' selected' : ''}>${esc(tn(tm))}</option>`).join('')}</select></label>
-  <label class="chk"><input type="checkbox" id="fp"${p.plan ? ' checked' : ''}> ${esc(t.planned)}</label>${btns(isNew)}`);
-  $('fs').onclick = () => { const v = { name: $('fn').value.trim() || '—', role: $('fr').value.trim(), team: $('ft').value, plan: $('fp').checked };
-    change(() => { if (isNew) S.people.push({ id: p.id, ...v }); else Object.assign(S.people.find(x => x.id === p.id), v); }); hide(); };
-  $('fc').onclick = hide; armDel(() => change(() => { S.people = S.people.filter(x => x.id !== p.id); S.tasks.forEach(k => delete k.a[p.id]); })); $('fn').focus();
+  <label class="chk"><input type="checkbox" id="fp"${p.plan ? ' checked' : ''}> ${esc(t.planned)}</label>
+  <div class="mv" id="lvbox"${isMain ? '' : ' hidden'}>${esc(t.lvl)}: <button class="btn" id="lvu">${esc(t.up)}</button><button class="btn" id="lvd">${esc(t.down)}</button></div>${btns(isNew)}`);
+  const shv = () => { $('phv').innerHTML = ph ? `<img class="av" alt="" src="${ph}">` : `<span class="avi">${esc(initials($('fn').value || p.name))}</span>`; $('phd').hidden = !ph; };
+  $('phf').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { ph = await resizeImg(f); shv(); $('phm').textContent = ''; } catch (er) { $('phm').textContent = t.phBad; } };
+  $('phd').onclick = () => { ph = ''; shv(); };
+  $('ft').onchange = () => { $('lvbox').hidden = $('ft').value !== S.teams[0].id; };
+  $('lvu').onclick = () => { const v = $('fn').value; commit(); const q = S.people.find(x => x.id === p.id); if (q) change(() => { q.lvl = Math.max(0, (q.lvl ?? 1) - 1); }); hide(); };
+  $('lvd').onclick = () => { commit(); const q = S.people.find(x => x.id === p.id); if (q) change(() => { q.lvl = Math.min(3, (q.lvl ?? 1) + 1); }); hide(); };
+  const commit = () => { const v = { name: $('fn').value.trim() || '—', role: $('fr').value.trim(), team: $('ft').value, plan: $('fp').checked };
+    const phChanged = ph !== photoOf(p.id);
+    change(() => { if (isNew) S.people.push({ id: p.id, lvl: 1, ...v }); else Object.assign(S.people.find(x => x.id === p.id), v);
+      if (phChanged) { if (ph) S.photos[p.id] = ph; else delete S.photos[p.id]; } });
+    if (phChanged) photoSaved(p.id, ph); };
+  $('fs').onclick = () => { commit(); hide(); };
+  $('fc').onclick = hide; armDel(() => change(() => { S.people = S.people.filter(x => x.id !== p.id); S.tasks.forEach(k => delete k.a[p.id]); if (S.photos[p.id]) { delete S.photos[p.id]; photoSaved(p.id, ''); } })); $('fn').focus();
 }
 function openT(k, isNew) {
   const t = T();
@@ -454,32 +508,40 @@ async function buildPPT(pick, fileName) {
   const st = stats();
   if (pick.includes(1) && S.orgView !== 'card') {
     const s = frame(t.orgSub(st.cur, st.tot));
-    const mg = S.teams[0], rest = S.teams.slice(1), mgr = S.people.filter(p => p.team === mg.id);
-    const mw = 2.3, mgap = .15, mx0 = 6.667 - (mgr.length * mw + (mgr.length - 1) * mgap) / 2;
-    mgr.forEach((p, i) => s.addText([{ text: p.name, options: { bold: true, fontSize: 12, color: '151B26', breakLine: true } }, { text: p.role || '', options: { fontSize: 9, color: '5D6878' } }],
-      { x: mx0 + i * (mw + mgap), y: 1.4, w: mw, h: .56, fontFace: F, align: 'center', valign: 'middle', fill: { color: LBL }, line: { color: NAVY, width: 1.5 }, margin: 2, isTextBox: true }));
-    s.addText(t.mainT, { x: 6.75, y: 1.98, w: 2, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
-    s.addShape(pres.ShapeType.line, { x: 6.667, y: 1.96, w: 0, h: .34, line: { color: NAVY, width: 2.5 } });
-    s.addShape(pres.ShapeType.rect, { x: .4, y: 2.3, w: 12.53, h: .08, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
-    s.addText(t.bus, { x: .4, y: 2.06, w: 4, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
+    const mg = S.teams[0], rest = S.teams.slice(1), tiers = tiersOf(S.people.filter(p => p.team === mg.id));
+    const mh = tiers.length > 1 ? .5 : .56, mstep = mh + .14, dy = Math.max(0, tiers.length - 1) * mstep;
+    const pic = (id, x, y, sz) => { const d = photoOf(id); if (d) s.addImage({ data: d.replace(/^data:/, ''), x, y, w: sz, h: sz, rounding: true }); return !!d; };
+    tiers.forEach((row, r) => { const mw = 2.3, mgap = .15, mx0 = 6.667 - (row.length * mw + (row.length - 1) * mgap) / 2, y = 1.38 + r * mstep;
+      if (r) s.addShape(pres.ShapeType.line, { x: 6.667, y: y - .14, w: 0, h: .14, line: { color: NAVY, width: 2.5 } });
+      row.forEach((p, i) => { const x = mx0 + i * (mw + mgap);
+        s.addShape(pres.ShapeType.rect, { x, y, w: mw, h: mh, fill: { color: LBL }, line: { color: NAVY, width: 1.5 } });
+        const hp = pic(p.id, x + .06, y + .05, mh - .1);
+        s.addText([{ text: p.name, options: { bold: true, fontSize: 12, color: '151B26', breakLine: true } }, { text: p.role || '', options: { fontSize: 9, color: '5D6878' } }],
+          { x: hp ? x + mh : x, y, w: hp ? mw - mh : mw, h: mh, fontFace: F, align: hp ? 'left' : 'center', valign: 'middle', margin: 2, isTextBox: true }); }); });
+    const mEnd = 1.38 + dy + mh;
+    s.addText(t.mainT, { x: 6.75, y: mEnd + .02, w: 2, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
+    s.addShape(pres.ShapeType.line, { x: 6.667, y: mEnd, w: 0, h: 2.3 + dy - mEnd, line: { color: NAVY, width: 2.5 } });
+    s.addShape(pres.ShapeType.rect, { x: .4, y: 2.3 + dy, w: 12.53, h: .08, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
+    s.addText(t.bus, { x: .4, y: 2.06 + dy, w: 4, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
     const n = rest.length, gap = n > 6 ? .08 : .14, cw = (12.53 - gap * (n - 1)) / n, k = n > 6 ? .8 : 1;
     const maxN = Math.max(1, ...rest.map(tm => S.people.filter(p => p.team === tm.id).length));
-    const ph = Math.min(.54, (6.2 - 3.42) / maxN - .08);
+    const ph = Math.min(.54, (6.35 - 3.42 - dy) / maxN - .08);
     rest.forEach((tm, i) => {
       const x = .4 + i * (cw + gap), fx = x + .14, bx = x + .34, bw = cw - .34;
       const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
-      const yEnd = 3.42 + Math.max(ps.length, 1) * (ph + .08) - .08 / 2 - ph / 2;
-      s.addShape(pres.ShapeType.line, { x: fx, y: 2.38, w: 0, h: yEnd - 2.38 + .12, line: { color: NAVY, width: 2.25 } });
-      s.addShape(pres.ShapeType.rect, { x: fx - .07, y: 2.47, w: .14, h: .2, fill: { color: 'FFFFFF' }, line: { color: NAVY, width: 1.25 } });
-      s.addShape(pres.ShapeType.line, { x: fx - .05, y: 2.64, w: .1, h: -.14, line: { color: NAVY, width: 1.25 } });
-      s.addShape(pres.ShapeType.line, { x: fx, y: 2.96, w: bx - fx, h: 0, line: { color: NAVY, width: 2.25 } });
+      const yEnd = 3.42 + dy + Math.max(ps.length, 1) * (ph + .08) - .08 / 2 - ph / 2;
+      s.addShape(pres.ShapeType.line, { x: fx, y: 2.38 + dy, w: 0, h: yEnd - 2.38 - dy + .12, line: { color: NAVY, width: 2.25 } });
+      s.addShape(pres.ShapeType.rect, { x: fx - .07, y: 2.47 + dy, w: .14, h: .2, fill: { color: 'FFFFFF' }, line: { color: NAVY, width: 1.25 } });
+      s.addShape(pres.ShapeType.line, { x: fx - .05, y: 2.64 + dy, w: .1, h: -.14, line: { color: NAVY, width: 1.25 } });
+      s.addShape(pres.ShapeType.line, { x: fx, y: 2.96 + dy, w: bx - fx, h: 0, line: { color: NAVY, width: 2.25 } });
       s.addText([{ text: tn(tm), options: { bold: true, fontSize: 11 * k, breakLine: true } }, { text: td_(tm) || '', options: { fontSize: 7.5 * k } }],
-        { x: bx, y: 2.72, w: bw, h: .5, fontFace: F, color: 'FFFFFF', fill: { color: NAVY }, valign: 'middle', margin: 3, isTextBox: true });
-      s.addText([{ text: `F${i + 1} · ${t.cur} ${c} → ${t.plan} `, options: { color: GREY } }, { text: String(ps.length), options: { color: RED, bold: true } }], { x: bx, y: 3.2, w: bw, h: .2, fontFace: F, fontSize: 8, margin: 1, isTextBox: true });
-      ps.forEach((p, j) => { const y = 3.42 + j * (ph + .08), [m, s2] = loadOf(p.id);
+        { x: bx, y: 2.72 + dy, w: bw, h: .5, fontFace: F, color: 'FFFFFF', fill: { color: NAVY }, valign: 'middle', margin: 3, isTextBox: true });
+      s.addText([{ text: `F${i + 1} · ${t.cur} ${c} → ${t.plan} `, options: { color: GREY } }, { text: String(ps.length), options: { color: RED, bold: true } }], { x: bx, y: 3.2 + dy, w: bw, h: .2, fontFace: F, fontSize: 8, margin: 1, isTextBox: true });
+      ps.forEach((p, j) => { const y = 3.42 + dy + j * (ph + .08), [m, s2] = loadOf(p.id), sz = Math.min(ph - .08, .42), hp = !!photoOf(p.id);
         s.addShape(pres.ShapeType.line, { x: fx, y: y + ph / 2, w: bx - fx, h: 0, line: { color: p.plan ? RED : NAVY, width: 1.5, dashType: p.plan ? 'dash' : 'solid' } });
         s.addText([{ text: p.name, options: { bold: true, fontSize: 10.5, color: '151B26' } }, ...(p.plan ? [{ text: '  ' + t.spare, options: { fontSize: 7.5, bold: true, color: RED } }] : []), { text: '', options: { breakLine: true } }, { text: `${p.role || ''} · ${t.m} ${m} / ${t.s} ${s2}`, options: { fontSize: 8, color: '5D6878' } }],
-          { x: bx, y, w: bw, h: ph, fontFace: F, valign: 'middle', fill: { color: p.plan ? 'FBE5E5' : 'F3F5F8' }, line: { color: p.plan ? RED : GRID, width: .75, dashType: p.plan ? 'dash' : 'solid' }, margin: 3, isTextBox: true }); });
+          { x: bx, y, w: bw, h: ph, fontFace: F, valign: 'middle', fill: { color: p.plan ? 'FBE5E5' : 'F3F5F8' }, line: { color: p.plan ? RED : GRID, width: .75, dashType: p.plan ? 'dash' : 'solid' }, margin: [hp ? sz * 72 + 8 : 3, 3, 3, 3], isTextBox: true });
+        if (hp) pic(p.id, bx + .04, y + (ph - sz) / 2, sz); });
       const gy = yEnd + .12;
       [[.22, 0], [.14, .06], [.06, .12]].forEach(([w, dy]) => s.addShape(pres.ShapeType.line, { x: fx - w / 2, y: gy + dy, w, h: 0, line: { color: NAVY, width: 1.5 } }));
     });
@@ -510,7 +572,7 @@ async function buildPPT(pick, fileName) {
   if (pick.includes(2)) {
     const s = frame(t.mxSub), ppl = ordered();
     const groups = S.teams.map(tm => [tm, ppl.filter(p => p.team === tm.id).length]).filter(g => g[1]);
-    const wTask = 3.1, wDue = .85, wSt = .7, wPc = .6, wP = (12.53 - wTask - wDue - wSt - wPc) / Math.max(1, ppl.length);
+    const wTask = Math.max(2.6, Math.min(4.6, (+S.taskW || 340) / 105)), wDue = .85, wSt = .7, wPc = .6, wP = (12.53 - wTask - wDue - wSt - wPc) / Math.max(1, ppl.length);
     const nRows = 3 + 2 + S.tasks.length, rh = Math.min(.27, 5.45 / nRows), fs = rh < .24 ? 7.5 : 8.5;
     const H1 = { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: 'center', valign: 'middle' };
     const rows = [];
@@ -559,6 +621,15 @@ orgEl.addEventListener('drop', e => {
   change(() => { const i = S.people.findIndex(p => p.id === id); const [p] = S.people.splice(i, 1); p.team = team;
     const j = bid ? S.people.findIndex(q => q.id === bid) : -1; if (j >= 0) S.people.splice(j, 0, p); else S.people.push(p); });
 });
+/* resize task column */
+$('mx').addEventListener('pointerdown', e => {
+  if (e.target.id !== 'grip') return; e.preventDefault();
+  document.body.style.userSelect = 'none'; const th = $('tkh'), x0 = e.clientX, w0 = th.getBoundingClientRect().width; let w = w0;
+  const mvH = ev => { w = Math.max(160, Math.min(900, Math.round(w0 + ev.clientX - x0))); th.style.width = th.style.minWidth = w + 'px'; };
+  const up = () => { document.body.style.userSelect = ''; window.removeEventListener('pointermove', mvH); window.removeEventListener('pointerup', up);
+    if (Math.abs(w - w0) > 2) { if (ro) S.taskW = w; else change(() => { S.taskW = w; }); } };
+  window.addEventListener('pointermove', mvH); window.addEventListener('pointerup', up);
+});
 /* events */
 $('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') hide(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
@@ -593,7 +664,7 @@ $('mx').addEventListener('change', e => {
     change(() => { k.pct = v; if (v === 100) k.st = 'done'; else if (v > 0 && k.st === 'plan') k.st = 'prog'; }); }
 });
 if (!API) { try { const l = localStorage.getItem('orgState'); if (l) S = JSON.parse(l); } catch (e) {} }
-render();
+migrate(); render();
 if (API) { setStatus('loading'); pull(true); setInterval(() => pull(false), 60000); } else setStatus('local');
 }
 </script>
