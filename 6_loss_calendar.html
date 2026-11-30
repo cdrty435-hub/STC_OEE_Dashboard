@@ -670,7 +670,11 @@ function renderLegend() {
 }
 
 function machinesShown() {
-  return D.machines;   // DC01~DC23 전부 + FAC C/D/E · TP 설비 (데이터 없어도 줄 표시)
+  /* DC01~DC23 전부 + FAC A~E · TP 설비 · Compressor · 컨베이어 (데이터 없어도 줄 표시) — 서버 목록에 없는 줄은 여기서 보탬 */
+  const have = new Set(D.machines || []), out = [];
+  DC_LIST.forEach(m => { out.push(m); have.delete(m); });
+  have.forEach(m => out.push(m));            // 서버가 보낸 그 밖의 줄도 그대로 (맨 아래)
+  return out;
 }
 function rowHead(mc, tot, max) {
   return '<td class="mc"><div class="nm">' + mc + '</div><div class="tt"><i style="width:' + (max ? Math.max(2, tot / max * 44) : 0) + 'px"></i>' + (tot ? (MODE === 'nof' ? Math.round(tot) + '회' : hrs(tot)) : '') + '</div></td>';
@@ -767,7 +771,7 @@ function worstRows() {
 }
 
 // ---------- 기타 · 안전·전기 목록과 이동 ----------
-const DC_LIST = (() => { const a = []; for (let i = 1; i <= 23; i++) a.push('DC' + ('0' + i).slice(-2)); return a.concat(['FAC C', 'FAC D', 'FAC E', 'TP 설비']); })();
+const DC_LIST = (() => { const a = []; for (let i = 1; i <= 23; i++) a.push('DC' + ('0' + i).slice(-2)); return a.concat(['FAC A', 'FAC B', 'FAC C', 'FAC D', 'FAC E', 'TP 설비', 'Compressor', '컨베이어']); })();
 const SAFE = '안전·전기', FIVE = '5S';
 const PJ_KIND = { '안전·전기': 'safety', 'PM': 'pm', '개선': 'kaizen', '5S': 'fives' }, PJ_NAME = { safety: '안전·전기 프로젝트', pm: 'PM', kaizen: '개선', fives: '5S' };
 const PJ_OPTS = '<option value="안전·전기">★ 안전·전기 프로젝트</option><option value="PM">★ PM</option><option value="개선">★ 개선</option><option value="5S">★ 5S</option>';
