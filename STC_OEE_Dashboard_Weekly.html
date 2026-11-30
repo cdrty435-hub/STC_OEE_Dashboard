@@ -169,7 +169,7 @@
         <button class="pd-preset" onclick="setPeriodPreset('lastMonth')">지난달</button>
         <button class="pd-preset" onclick="setPeriodPreset(0)">전체</button>
       </div>
-      <button class="pdfbtn" onclick="exportPDF()">📄 PDF 다운로드</button>
+      <button class="pdfbtn" onclick="exportPPT()">📊 PPT 다운로드</button>
       <a href="./STC_OEE_LossAnalysis.html" style="padding:7px 14px; border-radius:4px; background:rgba(255,255,255,0.15); color:#fff; text-decoration:none; font-size:13px; font-weight:600;">🔧 설비/Loss 분석 →</a>
       <a href="./STC_OEE_PeriodSummary.html" style="padding:7px 14px; border-radius:4px; background:rgba(255,255,255,0.15); color:#fff; text-decoration:none; font-size:13px; font-weight:600;">📅 기간별 종합 데이터 →</a>
       <a href="./STC_OEE_DataConverter.html" style="padding:7px 14px; border-radius:4px; background:rgba(255,255,255,0.15); color:#fff; text-decoration:none; font-size:13px; font-weight:600;">🔄 데이터 변환기 →</a>
@@ -1902,6 +1902,56 @@ async function exportPDF(){
     if (btn){ btn.disabled = false; btn.textContent = old; }
   }
 }
+async function exportPPT(){
+  const btn = document.querySelector('.pdfbtn'), old = btn ? btn.textContent : '';
+  if (btn){ btn.disabled = true; btn.textContent = '⏳ PPT 만드는 중...'; }
+  try{
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', ()=>window.html2canvas);
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js', ()=>window.PptxGenJS);
+    const root = document.querySelector('.container');
+    const wk = (document.getElementById('viewModeSelect')||{}).value === 'period'
+      ? `${(document.getElementById('periodStart')||{}).value||''} ~ ${(document.getElementById('periodEnd')||{}).value||''}`
+      : `${(document.getElementById('weekSelect')||{}).value||''} (${(document.getElementById('weekRangeStart')||{}).value||''} ~ ${(document.getElementById('weekRangeEnd')||{}).value||''})`;
+    const scopeEl = document.getElementById('scopeSelect'), scope = scopeEl ? scopeEl.options[scopeEl.selectedIndex].text : '';
+    /* 슬라이드를 나눌 수 있는 자리 (카드·큰 블록의 아래 끝) — 머리글은 슬라이드 제목으로 따로 쓰므로 빼고 찍는다 */
+    const hdr = root.querySelector('header'), skip = hdr ? hdr.getBoundingClientRect().height : 0;
+    const rt = root.getBoundingClientRect().top + skip;
+    const brk = [...root.querySelectorAll('.quad-card, .container > div, .container > section, .quad-grid > *')]
+      .map(e=>e.getBoundingClientRect().bottom - rt).filter(y=>y > 0).sort((a,b)=>a-b);
+    const SC = 2;
+    const cv = await html2canvas(root, { scale:SC, useCORS:true, backgroundColor:'#ffffff', logging:false,
+      windowWidth: Math.max(document.documentElement.scrollWidth, root.scrollWidth),
+      onclone: doc => { const h = doc.querySelector('.container > header'); if (h) h.style.display = 'none'; } });
+    const brks = brk.map(y=>y * SC);
+    /* 16:9 슬라이드 — 위에 제목 한 줄, 아래에 화면 조각 */
+    const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE';   /* 13.33 × 7.5 in */
+    const SW = 13.333, SH = 7.5, MX = 0.3, TOP = 0.62, BOT = 0.12, iw = SW - MX*2, ih = SH - TOP - BOT;
+    const inPerPx = iw / cv.width, pagePx = Math.floor(ih / inPerPx);
+    const F = 'Malgun Gothic', date = new Date().toISOString().slice(0,10);
+    let y0 = 0, n = 0;
+    while (y0 < cv.height - 4){
+      let y1 = Math.min(cv.height, y0 + pagePx);
+      if (y1 < cv.height){ const c = brks.filter(b=>b > y0 + pagePx*0.35 && b <= y1); if (c.length) y1 = c[c.length-1]; }
+      const pc = document.createElement('canvas'); pc.width = cv.width; pc.height = y1 - y0;
+      const g = pc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv, 0, -y0);
+      const sl = pptx.addSlide(); n++;
+      sl.addShape(pptx.ShapeType.rect, { x:0, y:0, w:SW, h:0.5, fill:{ color:'1E2A44' }, line:{ color:'1E2A44' } });
+      sl.addText('STC OEE 대시보드', { x:MX, y:0.06, w:5, h:0.38, fontFace:F, fontSize:16, bold:true, color:'FFFFFF', margin:0, valign:'middle' });
+      sl.addText(`${wk} · 범위: ${scope}`, { x:5, y:0.06, w:SW-5-MX-0.5, h:0.38, fontFace:F, fontSize:10.5, color:'D7DEEA', align:'right', margin:0, valign:'middle' });
+      sl.addText(String(n), { x:SW-MX-0.4, y:0.06, w:0.4, h:0.38, fontFace:F, fontSize:10, bold:true, color:'F5B800', align:'right', margin:0, valign:'middle' });
+      const h = pc.height * inPerPx;
+      sl.addImage({ data: pc.toDataURL('image/png'), x:MX, y:TOP, w:iw, h });
+      y0 = y1;
+    }
+    const tag = ((document.getElementById('weekSelect')||{}).value || 'OEE').replace(/[^\w-]/g,'');
+    await pptx.writeFile({ fileName: `STC_OEE_${tag}_${date}.pptx` });
+  }catch(e){
+    console.error(e); alert('PPT 만들기에 실패했습니다: ' + e.message);
+  }finally{
+    if (btn){ btn.disabled = false; btn.textContent = old; }
+  }
+}
+
 
 /* =========================================================================
    8. Init — load cached/seed data first (so the page is never blank),
