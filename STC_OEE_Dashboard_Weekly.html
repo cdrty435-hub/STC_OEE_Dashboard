@@ -53,6 +53,7 @@
   .chart-title { text-align:center; font-size:14px; font-weight:700; margin-bottom:6px; }
   .chart-wrap { position:relative; height:270px; margin-bottom:12px; }
   .chart-wrap canvas { width:100%; height:100%; display:block; }
+  .chart-wrap.grow { flex:1 1 auto; height:auto; min-height:270px; }   /* 카드 남는 높이를 그래프가 채움 (표와 사이 빈칸 없앰) */
 
   table.mini { width:100%; border-collapse:collapse; font-size:12px; margin-top:auto; table-layout:fixed; }
   table.mini th, table.mini td { border-bottom:1px solid #eee; padding:6px 5px; text-align:center; overflow:hidden; }
@@ -259,7 +260,7 @@
     <div class="quad-card">
       <div class="quad-title">📅 일자별 설비 가동율(A) Data 내역</div>
       <div class="chart-title" id="dailyTitle">A(%) PERFORMANCE</div>
-      <div class="chart-wrap"><canvas id="chart-daily-a"></canvas></div>
+      <div class="chart-wrap grow"><canvas id="chart-daily-a"></canvas></div>
       <table class="mini" id="table-daily"></table>
       <div class="footnote">※ 일자별 가동율은 상단 "범위" 선택을 그대로 따릅니다. 정규만 선택 시 특근일은 표에서 공란으로 표시됩니다. 주간/야간 범위는 해당 교대 행만 모으며, 가동률 분모를 쉬프트시간 또는 계획시간 중 선택한 기준으로 계산합니다.</div>
     </div>
@@ -1672,20 +1673,25 @@ function renderDailyChart(){
   document.getElementById('dailyTitle').textContent = titleText;
   if (chartInstances.daily) chartInstances.daily.destroy();
   const ctx = document.getElementById('chart-daily-a').getContext('2d');
+  /* 100%가 넘는 날(특근·쉬프트 기준 등)도 점·숫자가 잘리지 않게 위쪽 여유 */
+  const aMax = Math.max(0, ...A.filter(v=>v!=null && isFinite(v)));
+  const yMax = Math.max(100, Math.ceil((aMax + 8) / 10) * 10);
   chartInstances.daily = new Chart(ctx, {
     type:'line',
     data:{
       labels: dates,
       datasets:[
         { label:'A(%)', data:A, borderColor:'rgba(33,150,243,1)', backgroundColor:'rgba(33,150,243,1)', borderWidth:3, tension:.4, fill:false, pointRadius:6, pointHoverRadius:8, spanGaps:true,
-          datalabels:{ display:true, align:'top', offset:8, color:'#000', font:{weight:'bold', size:12}, formatter:v=> v===null||v===undefined ? '' : v.toFixed(1)+'%' } },
+          datalabels:{ display:true, align:'top', anchor:'end', offset:6, clamp:true, color:'#000', font:{weight:'bold', size:12}, formatter:v=> v===null||v===undefined ? '' : v.toFixed(1)+'%' } },
         { label:'Target (89%)', data:dates.map(()=>89), borderColor:'rgba(244,67,54,1)', borderDash:[5,5], borderWidth:2, pointRadius:0, datalabels:{display:false} }
       ]
     },
     options:{
       responsive:true, maintainAspectRatio:false,
-      scales:{ y:{ beginAtZero:true, max:100, ticks:{callback:v=>v+'%'} } },
-      plugins:{ legend:{ position:'top' } }
+      layout:{ padding:{ top:6, left:4, right:22, bottom:0 } },
+      scales:{ y:{ beginAtZero:true, max: yMax, ticks:{ stepSize:10, callback:v=>v+'%' } },
+               x:{ offset:true, ticks:{ maxRotation:0, autoSkip:true } } },
+      plugins:{ legend:{ position:'top', labels:{ boxWidth:28, padding:16 } } }
     }
   });
   buildMiniTable('table-daily', dates, [
