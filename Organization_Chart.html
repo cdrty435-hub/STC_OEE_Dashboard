@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설비보전팀 조직 · 업무분장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: maintenance office dashboard — calm, exact, ready to present
+   IDEA: the 2027 MTN deck page come alive — same title band, same navy/red
+   PICTURE: org chart + duty matrix, editable in place, exported as slides
+   COLOUR/TYPE: navy #1F3A68 / title #003399, red #C00000, grey rule; Noto Sans KR + Thai
+   LAYOUT: deck-style title band, KPI strip, chart + load, matrix */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0f1520);--panel:light-dark(#fff,#172131);--ink:light-dark(#151b26,#e7ecf3);--mute:light-dark(#5d6878,#9aa6b6);--line:light-dark(#d5dce6,#2a3850);--navy:light-dark(#1f3a68,#5f86c8);--ttl:light-dark(#003399,#8fb0ff);--navyBg:light-dark(#e4ebf5,#1c2b44);--red:light-dark(#c00000,#ff6b6b);--redBg:light-dark(#fbe5e5,#3a1d22);--sub:light-dark(#f3f5f8,#1a2434);--rule:light-dark(#bfbfbf,#3a4658)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding:16px max(3vw,12px) 32px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn{min-height:40px;padding:6px 14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--navy)}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:default}
+/* title band (deck style) */
+.head{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;position:relative}
+.hrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 28px;padding-right:150px}
+.title{font-size:clamp(24px,3.4vw,38px);font-weight:900;color:var(--ttl);line-height:1.1;margin:0;letter-spacing:.5px}
+.sub{font-size:clamp(17px,2.1vw,24px);font-weight:700;color:var(--red);line-height:1.2}
+.conf{position:absolute;top:10px;right:12px;border:1px solid var(--mute);padding:3px 14px;font:italic 700 15px Georgia,serif;color:var(--mute)}
+.grey{height:7px;background:var(--rule);margin:12px -6px 8px}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:center;font-size:13px;color:var(--mute)}
+.edit{border:1px dashed var(--line);background:none;border-radius:8px;min-height:36px;padding:4px 12px;cursor:pointer;color:var(--navy);font-weight:500}
+.edit:hover{border-color:var(--navy)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:12px 0}
+.status{font-size:13px;color:var(--mute);margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+/* KPI strip */
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.kpi div{padding:12px 16px;border-left:1px solid var(--line)}
+.kpi div:first-child{border-left:0}
+.kpi small{display:block;color:var(--mute);font-size:12.5px}
+.kpi b{font-size:clamp(20px,2.4vw,28px);color:var(--navy);line-height:1.2;white-space:nowrap}
+.kpi b.r{color:var(--red)}
+.kpi span{font-size:12.5px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+#load{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:28px}
+#load .lleg{grid-column:1/-1}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.ph h2{font-size:17px;margin:0;color:var(--ttl)}
+/* org */
+.mgr{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;position:relative;padding-bottom:20px}
+.mgr::after{content:"";position:absolute;left:50%;bottom:0;height:20px;border-left:2px solid var(--navy)}
+.teams{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;padding-top:16px;border-top:2px solid var(--navy)}
+.team{border:1px solid var(--line);border-radius:9px;position:relative;display:flex;flex-direction:column}
+.team::before{content:"";position:absolute;left:50%;top:-17px;height:16px;border-left:2px solid var(--navy)}
+.th{background:var(--navy);color:#fff;padding:7px 9px;border-radius:8px 8px 0 0;border:0;text-align:left;cursor:pointer;width:100%}
+.th b{display:block;font-size:14px;line-height:1.25}
+.th small{opacity:.85;font-size:12px;display:block;line-height:1.3}
+.cnt{font-size:12px;color:var(--mute);padding:5px 9px 0}
+.cnt b{color:var(--red)}
+.ppl{padding:7px;display:grid;gap:6px;align-content:start;flex:1}
+.card{display:block;width:100%;text-align:left;background:var(--sub);border:1px solid var(--line);border-radius:7px;padding:6px 8px;cursor:pointer}
+.card:hover{border-color:var(--navy)}
+.card .n{font-weight:700;font-size:14px}
+.card .r{color:var(--mute);font-size:12.5px;line-height:1.3}
+.card.plan{border:1px dashed var(--red);background:var(--redBg)}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.mgr .card{width:200px;background:var(--navyBg)}
+.add{border:1px dashed var(--line);background:none;border-radius:7px;min-height:36px;cursor:pointer;color:var(--mute);width:100%;font-size:13px}
+.add:hover{color:var(--navy);border-color:var(--navy)}
+/* single-line diagram org */
+.sld .main{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;position:relative;padding:4px 0 30px}
+.sld .main::after{content:"";position:absolute;left:50%;bottom:0;height:30px;border-left:3px solid var(--navy)}
+.sld .main .card{width:200px;background:var(--navyBg);border:2px solid var(--navy)}
+.mtag{position:absolute;left:calc(50% + 10px);bottom:6px;font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.3px}
+.bus{height:8px;background:var(--navy);border-radius:4px;position:relative;margin:18px 0 0}
+.bus span{position:absolute;left:2px;top:-19px;font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.3px}
+.sldx{overflow-x:auto;padding-bottom:4px}
+.sldin{min-width:calc(var(--n) * 150px)}
+.fds{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.fd.newfd::before{border-left-style:dashed;border-color:var(--line)}
+.fd.newfd .fh{background:none;color:var(--mute);border:1px dashed var(--line);text-align:center}
+.fd.newfd .fh::before{border-top-style:dashed;border-color:var(--line)}
+.fd.newfd .fh:hover{color:var(--navy);border-color:var(--navy)}
+.drop{outline:2px dashed var(--red);outline-offset:3px;border-radius:8px}
+.card[draggable=true]{cursor:grab}
+.card.dragging{opacity:.4}
+.mv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.fd{position:relative;padding:0 0 30px 26px}
+.fd::before{content:"";position:absolute;left:11px;top:0;bottom:24px;border-left:3px solid var(--navy)}
+.brk{position:absolute;left:3px;top:12px;width:20px;height:26px;background:var(--panel)}
+.gnd{position:absolute;left:3px;bottom:6px;width:20px;height:18px}
+.fh{position:relative;display:block;width:100%;margin-top:44px;text-align:left;background:var(--navy);color:#fff;border:0;border-radius:7px;padding:7px 9px;cursor:pointer}
+.fh::before{content:"";position:absolute;left:-15px;top:50%;width:15px;border-top:3px solid var(--navy)}
+.fh b{display:block;font-size:14px;line-height:1.25;padding-right:16px}
+.fh small{display:block;font-size:12px;opacity:.85;line-height:1.3}
+.fh .pen{position:absolute;right:7px;top:6px;font-size:12px;opacity:.8}
+.fh:hover .pen{opacity:1}
+.fd .cnt{padding:5px 0 2px}
+.fd .card{position:relative;margin-top:7px}
+.fd .card::before{content:"";position:absolute;left:-16px;top:50%;width:15px;border-top:2px solid var(--navy)}
+.fd .card.plan::before{border-top-style:dashed;border-color:var(--red)}
+.fd .add{margin-top:7px}
+.th .pen{float:right;font-size:12px;opacity:.8}
+.vsw{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.vsw button{border:0;background:var(--panel);padding:4px 10px;min-height:34px;cursor:pointer;font-size:13px}
+.vsw button[aria-pressed=true]{background:var(--navy);color:#fff}
+/* load bars */
+.lrow{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px;margin-bottom:6px}
+.lrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:16px;background:var(--sub);border-radius:4px;display:flex;overflow:hidden}
+.track i{display:block;height:100%}
+.track .m{background:var(--navy)}.track .s{background:light-dark(#9fb4d6,#3d5683)}
+.lrow .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow.hot .nm,.lrow.hot .v{color:var(--red);font-weight:700}
+.lleg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.lleg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+/* matrix */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:5px 7px;vertical-align:middle}
+thead th{background:var(--navy);color:#fff;font-weight:700;font-size:12.5px;white-space:nowrap}
+thead tr.g th{font-weight:500;background:light-dark(#2d4d82,#24395c)}
+td.task{min-width:220px}
+td.task button{border:0;background:none;text-align:left;cursor:pointer;padding:0;font-weight:500}
+td.task button:hover{color:var(--navy);text-decoration:underline}
+tr.grp td{background:var(--navyBg);font-weight:700;color:var(--ttl)}
+td.c{text-align:center;padding:0;width:52px}
+td.c button{width:100%;min-height:34px;border:0;background:none;cursor:pointer;font-size:17px;line-height:1}
+td.c button:hover{background:var(--sub)}
+td.c.planc{background:light-dark(#fff7f7,#22181c)}
+.M{color:var(--navy);font-weight:700}.S{color:var(--mute)}
+td.due{white-space:nowrap;text-align:center;font-size:12.5px}
+td.stc select{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:3px 4px;font-size:13px;min-height:32px}
+td.pc{white-space:nowrap;min-width:120px}
+.pbar{display:flex;align-items:center;gap:6px}
+.pbar input{width:3.6em;border:1px solid var(--line);border-radius:6px;padding:3px 4px;background:var(--panel);text-align:right;font-size:13px;min-height:32px}
+.pbar .tr{flex:1;height:8px;background:var(--sub);border-radius:4px;overflow:hidden;min-width:40px}
+.pbar .tr i{display:block;height:100%;background:var(--navy)}
+td.nom{color:var(--red);font-weight:700;font-size:12px;white-space:nowrap;text-align:center}
+.st-late{color:var(--red);font-weight:700}.st-done{color:light-dark(#1d7a3a,#5ccf86);font-weight:700}
+tfoot td{background:var(--sub);font-size:12px;text-align:center;white-space:nowrap}
+tfoot td:first-child{text-align:left;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--mute)}
+.rule{margin-top:12px;padding:9px 12px;background:var(--sub);border-radius:8px;font-size:14px}
+.rule b{color:var(--red)}
+.note{font-size:12.5px;color:var(--mute);margin:12px 2px 0}
+/* dialog */
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
+.dlg.on{display:flex}
+.box{background:var(--panel);border-radius:12px;padding:18px;width:min(520px,100%);display:grid;gap:11px;max-height:92vh;overflow:auto}
+.box h3{margin:0;font-size:19px;color:var(--ttl)}
+.box label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.box input[type=text],.box input[type=number],.box select{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px;width:100%}
+.chk{display:flex!important;gap:8px;align-items:center;font-size:15px!important;color:var(--ink)!important}
+.chk input{width:20px;height:20px;flex:none}
+.row{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.del{color:var(--red);border-color:var(--red)}
+.hint{font-size:12.5px;color:var(--mute);margin:0}
+.ro td.c button,.ro .card,.ro .fh,.ro .th{cursor:default}
+.ro .add,.ro #addT,.ro .edit{display:none}
+.msg{font-size:13.5px;min-height:1.2em;color:var(--navy)}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}.kpi{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi div:nth-child(4){border-left:0}.kpi div:nth-child(n+4){border-top:1px solid var(--line)}}
+@media(max-width:760px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.teams{grid-template-columns:minmax(0,1fr);border-top:0;padding-top:0}.team::before,.mgr::after{display:none}.mgr{padding-bottom:10px}.mgr .card{width:100%}.hrow{padding-right:0;padding-top:30px}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div{border-left:0!important;border-top:1px solid var(--line)}.kpi div:first-child{border-top:0}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.dlg.on .box{animation:up .18s ease-out}@keyframes up{from{transform:translateY(8px);opacity:0}}.track i,.pbar .tr i{transition:width .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="head" aria-label="title">
+  <div class="conf" id="conf">Confidential</div>
+  <div class="hrow"><h1 class="title" id="hTitle">Ⅳ. 조직 및 업무분장</h1><div class="sub" id="hSub"></div></div>
+  <div class="grey"></div>
+  <div class="meta"><span id="hMeta"></span><button class="edit" id="editHead">✎ 타이틀 편집</button></div>
+</section>
+<div class="tools">
+  <span class="status" id="status" aria-live="polite"></span>
+  <button class="btn" id="lock" hidden>🔒 편집</button>
+  <button class="btn" id="undo" disabled>되돌리기</button>
+  <div class="seg" role="group" aria-label="language"><button id="lk" aria-pressed="true">한국어</button><button id="lt" aria-pressed="false">ไทย</button></div>
+  <button class="btn" id="copy">표 복사</button>
+  <button class="btn pri" id="ppt">PowerPoint 출력</button>
+</div>
+<section class="kpi" id="kpi"></section>
+<div class="grid">
+  <section class="panel"><div class="ph"><h2 id="orgH"></h2><span class="row" style="align-items:center"><span class="legend" id="orgHint"></span><span class="vsw" id="vsw"></span></span></div><div id="org"></div><div class="rule" id="rule"></div></section>
+  <section class="panel"><div class="ph"><h2 id="loadH"></h2></div><div id="load"></div></section>
+</div>
+<section class="panel"><div class="ph"><h2 id="mxH"></h2><div class="row"><span class="legend" id="leg"></span><button class="btn" id="addT"></button></div></div><div class="scroll" id="mx"></div></section>
+<p class="note" id="foot"></p>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script id="state" type="application/json">{"v": 2, "teams": [{"id": "mgr", "ko": "Manager (KR · Thai)", "th": "ผู้จัดการ (KR · TH)", "dko": "총괄 · 플랜 · 매일 미팅 · 생산 협의", "dth": "ดูแลภาพรวม · วางแผน · ประชุมทุกวัน · ประสานฝ่ายผลิต"}, {"id": "bm1", "ko": "BM 1팀 · Factory C", "th": "ทีม 1 BM · Factory C", "dko": "고장 대응 · 신속 수리", "dth": "รับมือเครื่องเสีย · ซ่อมเร็ว"}, {"id": "bm2", "ko": "BM 2팀 · Factory D/E", "th": "ทีม 2 BM · Factory D/E", "dko": "수리 지원", "dth": "สนับสนุนงานซ่อม"}, {"id": "pm3", "ko": "PM 3팀", "th": "ทีม 3 PM", "dko": "8계통 PM · 장기 고장 · 안전 · TPM 사무국 · FAC2", "dth": "PM 8 ระบบ · เครื่องเสียค้างนาน · ความปลอดภัย · TPM · FAC2"}, {"id": "wd4", "ko": "4팀 용접 · 시설", "th": "ทีม 4 เชื่อม · อาคาร", "dko": "용접 · 시설 보수", "dth": "งานเชื่อม · ซ่อมอาคาร"}, {"id": "doc5", "ko": "5팀 문서", "th": "ทีม 5 เอกสาร", "dko": "CastNet · KPI · SQ", "dth": "CastNet · KPI · SQ"}], "people": [{"id": "p1", "name": "JM Lee", "role": "Adviser", "team": "mgr", "plan": false}, {"id": "p2", "name": "Bonus", "role": "Maintenance Manager", "team": "mgr", "plan": false}, {"id": "p3", "name": "Rangsan", "role": "Electrician", "team": "bm1", "plan": false}, {"id": "p4", "name": "NIPON", "role": "Electrician", "team": "bm1", "plan": false}, {"id": "p5", "name": "Nanat", "role": "Electrician", "team": "bm2", "plan": false}, {"id": "p6", "name": "BM 충원", "role": "Technician", "team": "bm2", "plan": true}, {"id": "p7", "name": "PM 충원 A", "role": "PM / 개선", "team": "pm3", "plan": true}, {"id": "p8", "name": "PM 충원 B", "role": "PM / 개선", "team": "pm3", "plan": true}, {"id": "p9", "name": "Suchet", "role": "Welder", "team": "wd4", "plan": false}, {"id": "p10", "name": "Sompot", "role": "Welder", "team": "wd4", "plan": false}, {"id": "p11", "name": "Noon", "role": "Document", "team": "doc5", "plan": true}], "tasks": [{"id": "k1", "g": "core", "ko": "① 안전 — 접지 · 차단기 · 절연 · LOTO", "th": "① ความปลอดภัย — สายดิน · เบรกเกอร์ · ฉนวน · LOTO", "a": {"p7": "M", "p1": "M", "p2": "M", "p3": "M", "p4": "M", "p6": "M", "p5": "M", "p8": "M"}, "due": "Q1 ~ Q4", "st": "plan", "pct": 0}, {"id": "k2", "g": "core", "ko": "② 계획 관리 — BM 6단계 · 매일 미팅", "th": "② การวางแผน — BM 6 ขั้น · ประชุมทุกวัน", "a": {"p2": "M", "p1": "S"}, "due": "Q1", "st": "plan", "pct": 0}, {"id": "k3", "g": "core", "ko": "③ 기록 관리 — CastNet 당일 입력 · 이력 원장", "th": "③ การบันทึก — CastNet ภายในวัน · ทะเบียนประวัติ", "a": {"p11": "M", "p2": "S"}, "due": "Q1", "st": "plan", "pct": 0}, {"id": "k4", "g": "core", "ko": "④ BM → PM — ABC 등급 · 8계통 PM", "th": "④ BM → PM — ระดับ ABC · PM 8 ระบบ", "a": {"p7": "M", "p8": "M", "p1": "S"}, "due": "3 ~ 12", "st": "plan", "pct": 0}, {"id": "k5", "g": "core", "ko": "④ 장기 고장설비 복구 (9월)", "th": "④ ซ่อมเครื่องเสียค้างนาน (ก.ย.)", "a": {"p8": "M", "p3": "S"}, "due": "1 ~ 9", "st": "plan", "pct": 0}, {"id": "k6", "g": "core", "ko": "⑤ TPM — 자주보전 · 사무국", "th": "⑤ TPM — บำรุงรักษาด้วยตนเอง · สำนักงาน", "a": {"p7": "M", "p2": "S"}, "due": "Q1 ~ Q4", "st": "plan", "pct": 0}, {"id": "k7", "g": "core", "ko": "⑥ FAC2 확장 — 등록 · 순회 · 통합", "th": "⑥ ขยายสู่ FAC2 — ลงทะเบียน · ตระเวน · รวม", "a": {"p8": "M", "p11": "S"}, "due": "Q2 ~ Q4", "st": "plan", "pct": 0}, {"id": "d1", "g": "daily", "ko": "BM 고장 대응 — Factory C", "th": "รับมือเครื่องเสีย — Factory C", "a": {"p3": "M", "p4": "M"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d2", "g": "daily", "ko": "BM 고장 대응 — Factory D/E", "th": "รับมือเครื่องเสีย — Factory D/E", "a": {"p5": "M", "p6": "M", "p4": "S"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d3", "g": "daily", "ko": "용접 · 시설 보수", "th": "งานเชื่อม · ซ่อมอาคาร", "a": {"p9": "M", "p10": "M"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d4", "g": "daily", "ko": "생산 플랜 협의 · 매일 미팅 진행", "th": "ประสานแผนผลิต · ดำเนินประชุมทุกวัน", "a": {"p2": "M"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d5", "g": "daily", "ko": "예비품 Min-Max · 부품 수급", "th": "อะไหล่ Min-Max · จัดหาอะไหล่", "a": {"p11": "M", "p2": "S"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d6", "g": "daily", "ko": "KPI 보고 · SQ 문서", "th": "รายงาน KPI · เอกสาร SQ", "a": {"p11": "M", "p1": "S"}, "due": "", "st": "ongoing", "pct": 0}, {"id": "d7", "g": "daily", "ko": "교육 · OPL (한 · 태)", "th": "อบรม · OPL (เกาหลี · ไทย)", "a": {"p1": "M", "p2": "S"}, "due": "", "st": "ongoing", "pct": 0}], "head": {"ko": {"title": "Ⅳ. 조직 및 업무분장", "sub": "[2027] 설비보전팀 조직 · 업무분장", "meta": "Rev.1 · 2026.11.30 · 작성: 설비보전팀", "rule": "PM 팀은 BM에 투입하지 않음 · 충원 3명 (1Q) · 교육: LOTO · PLC · 설비별 OPL", "foot": "- 2등은 알아주지 않는다 -      STC DIECASTING"}, "th": {"title": "Ⅳ. องค์กรและการแบ่งงาน", "sub": "[2027] โครงสร้างทีมซ่อมบำรุง · การแบ่งงาน", "meta": "Rev.1 · 2026.11.30 · จัดทำ: ทีมซ่อมบำรุง", "rule": "ทีม PM ไม่ทำงาน BM · เพิ่ม 3 คน (Q1) · อบรม: LOTO · PLC · OPL รายเครื่อง", "foot": "- ที่ 2 ไม่มีใครจดจำ -      STC DIECASTING"}, "conf": "Confidential"}, "orgView": "sld"}</script>
+
+<script>
+{
+/* ===== 설정: Apps Script 웹 앱 주소를 넣으세요 (비우면 이 PC에만 저장되는 로컬 모드) ===== */
+const API = '';
+/* ================================================================================ */
+let S = JSON.parse(document.getElementById('state').textContent);
+let lang = 'ko', hist = [], timer = null, ro = !!API, pin = '', rev = '', stKey = '', busy = false;
+const DEF = JSON.stringify(S);
+try { pin = sessionStorage.getItem('orgPin') || ''; } catch (e) {}
+try { const l = localStorage.getItem('orgLang'); if (l === 'th' || l === 'ko') lang = l; } catch (e) {}
+const STS = ['plan', 'prog', 'done', 'late', 'ongoing'];
+const L = {
+ ko:{undo:'되돌리기',copy:'표 복사',ppt:'PowerPoint 출력',editHead:'✎ 타이틀 편집',orgH:'1. 조직도',orgHint:'사람 · 팀 이름(✎)을 누르면 수정',vSld:'결선도형',addTeam:'+ 회로(팀) 추가',newTeam:'새 팀',order:'순서',left:'◀ 앞으로',right:'뒤로 ▶',moveTo:'소속 인원 옮길 팀',dragHint:'사람 카드는 끌어서 다른 팀으로 옮길 수 있습니다',vCard:'카드형',bus:'MAIN BUS — 설비보전팀',mainT:'MAIN · 총괄',spare:'SPARE',loadH:'업무 부하 (사람별)',mxH:'2. 업무분장 · 진행',addT:'+ 업무 추가',leg:'● 주 담당  ○ 부 담당 — 칸을 누르면 ● → ○ → 빈칸',
+  kPeople:'인원',kPeopleS:(c,p)=>`현재 ${c} → 계획 ${p}`,kPlan:'충원 예정',kProg:'5대 과제 평균 진척',kNoM:'주 담당 없는 업무',kHot:'업무 최다',unitP:'명',unitT:'건',
+  cur:'현재',plan:'계획',planned:'충원 예정',add:'+ 인원',m:'주',s:'부',core:'5대 과제',daily:'일상 업무',task:'업무',due:'시기',st:'상태',pct:'진척',noM:'주 담당 없음',loadT:'업무 수',
+  sts:{plan:'계획',prog:'진행',done:'완료',late:'지연',ongoing:'상시'},
+  name:'이름',role:'직무',team:'팀',del:'삭제',save:'확인',cancel:'취소',pTitle:'인원 정보',newP:'새 인원',tTitle:'업무',newT:'새 업무',tko:'업무명 (한국어)',tth:'업무명 (ไทย)',grp:'구분',confirmDel:'한 번 더 누르면 삭제',
+  teamT:'팀 정보',tnk:'팀 이름 (한국어)',tnt:'팀 이름 (ไทย)',tdk:'역할 (한국어)',tdt:'역할 (ไทย)',
+  headT:'타이틀 · 문구 편집',fTitle:'제목',fSub:'부제목 (빨간색)',fMeta:'개정 · 날짜 · 작성자',fRule:'원칙 문구',fFoot:'바닥글 (PPT 하단)',fConf:'우측 상단 표시',headHint:'지금은 한국어 문구를 고칩니다. 태국어 문구는 ไทย로 바꾼 뒤 고치세요.',
+  pptT:'PowerPoint 출력',pptHint:'지금 언어(한국어)로 MTN 자료와 같은 16:9 양식의 .pptx 파일을 내려받습니다.',s1:'조직도',s2:'업무분장 · 진행',s3:'현황 요약 (업무 부하 · 과제 진척)',make:'만들기',making:'만드는 중…',savedF:'저장했습니다',declined:'저장을 취소했습니다',noDl:'이 화면에서는 파일 저장이 안 됩니다. claude.ai에서 링크를 열어 주세요.',libFail:'PowerPoint 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요.',
+  copied:'복사했습니다 — 엑셀에 붙여넣기',copyFail:'복사가 막혔습니다',
+  saving:'저장 중…',saved:'저장됨',local:'로컬 모드 — 이 PC 브라우저에만 저장',ronly:'보기 전용',fail:'저장 실패 — 인터넷 확인 후 다시 고쳐 주세요',loading:'불러오는 중…',loadFail:'서버에서 불러오지 못했습니다',conflict:'다른 사람이 먼저 고쳐서 최신 내용으로 다시 불러왔습니다',lock:'🔒 편집',lockOn:'🔓 편집 중',pinT:'편집 PIN',pinHint:'관리자에게 받은 PIN 번호를 넣으세요. 이 창을 닫으면 다시 잠깁니다.',pinBad:'PIN이 맞지 않습니다',pinOk:'확인',
+  foot:'보기는 누구나 가능, 수정은 🔒 편집(PIN) 후 가능합니다. 저장 내용은 구글시트에 기록되며 1분마다 최신 내용으로 갱신됩니다.',orgSub:(c,p)=>`1. 조직 (현재 ${c}명 → 계획 ${p}명)`,mxSub:'2. 업무분장 (● 주 담당 · ○ 부 담당)',sumSub:'3. 현황 요약',ruleL:'원칙'},
+ th:{undo:'ย้อนกลับ',copy:'คัดลอกตาราง',ppt:'ส่งออก PowerPoint',editHead:'✎ แก้ไขหัวเรื่อง',orgH:'1. ผังองค์กร',orgHint:'กดชื่อคน · ชื่อทีม (✎) เพื่อแก้ไข',vSld:'แบบผังไฟฟ้า',addTeam:'+ เพิ่มวงจร (ทีม)',newTeam:'ทีมใหม่',order:'ลำดับ',left:'◀ ไปหน้า',right:'ไปหลัง ▶',moveTo:'ย้ายบุคลากรไปทีม',dragHint:'ลากการ์ดบุคคลเพื่อย้ายทีมได้',vCard:'แบบการ์ด',bus:'MAIN BUS — ทีมซ่อมบำรุง',mainT:'MAIN · ภาพรวม',spare:'SPARE',loadH:'ภาระงาน (รายบุคคล)',mxH:'2. การแบ่งงาน · ความคืบหน้า',addT:'+ เพิ่มงาน',leg:'● หลัก  ○ รอง — กดช่อง ● → ○ → ว่าง',
+  kPeople:'บุคลากร',kPeopleS:(c,p)=>`ปัจจุบัน ${c} → แผน ${p}`,kPlan:'รอรับเพิ่ม',kProg:'ความคืบหน้าเฉลี่ย 5 ภารกิจ',kNoM:'งานที่ไม่มีผู้รับผิดชอบหลัก',kHot:'งานมากที่สุด',unitP:'คน',unitT:'งาน',
+  cur:'ปัจจุบัน',plan:'แผน',planned:'รอรับเพิ่ม',add:'+ บุคลากร',m:'หลัก',s:'รอง',core:'5 ภารกิจหลัก',daily:'งานประจำ',task:'งาน',due:'ช่วงเวลา',st:'สถานะ',pct:'คืบหน้า',noM:'ไม่มีผู้รับผิดชอบหลัก',loadT:'จำนวนงาน',
+  sts:{plan:'แผน',prog:'กำลังทำ',done:'เสร็จ',late:'ล่าช้า',ongoing:'ประจำ'},
+  name:'ชื่อ',role:'ตำแหน่ง',team:'ทีม',del:'ลบ',save:'ตกลง',cancel:'ยกเลิก',pTitle:'ข้อมูลบุคลากร',newP:'บุคลากรใหม่',tTitle:'งาน',newT:'งานใหม่',tko:'ชื่องาน (เกาหลี)',tth:'ชื่องาน (ไทย)',grp:'กลุ่ม',confirmDel:'กดอีกครั้งเพื่อลบ',
+  teamT:'ข้อมูลทีม',tnk:'ชื่อทีม (เกาหลี)',tnt:'ชื่อทีม (ไทย)',tdk:'บทบาท (เกาหลี)',tdt:'บทบาท (ไทย)',
+  headT:'แก้ไขหัวเรื่อง · ข้อความ',fTitle:'หัวเรื่อง',fSub:'หัวเรื่องรอง (สีแดง)',fMeta:'ฉบับ · วันที่ · ผู้จัดทำ',fRule:'หลักการ',fFoot:'ท้ายสไลด์ (PPT)',fConf:'ข้อความมุมขวาบน',headHint:'ตอนนี้แก้ข้อความภาษาไทย ถ้าจะแก้ภาษาเกาหลีให้เปลี่ยนเป็น 한국어 ก่อน',
+  pptT:'ส่งออก PowerPoint',pptHint:'สร้างเป็นภาษาไทย ขนาด 16:9 รูปแบบเดียวกับเอกสาร MTN',s1:'ผังองค์กร',s2:'การแบ่งงาน · ความคืบหน้า',s3:'สรุปสถานะ (ภาระงาน · ความคืบหน้า)',make:'สร้าง',making:'กำลังสร้าง…',savedF:'บันทึกแล้ว',declined:'ยกเลิกการบันทึก',noDl:'หน้านี้บันทึกไฟล์ไม่ได้ กรุณาเปิดลิงก์ใน claude.ai',libFail:'โหลดเครื่องมือ PowerPoint ไม่ได้ กรุณาตรวจอินเทอร์เน็ต',
+  copied:'คัดลอกแล้ว — วางใน Excel ได้',copyFail:'คัดลอกไม่ได้',
+  saving:'กำลังบันทึก…',saved:'บันทึกแล้ว',local:'โหมดเครื่องนี้ — บันทึกในเบราว์เซอร์นี้เท่านั้น',ronly:'ดูอย่างเดียว',fail:'บันทึกไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วแก้ไขอีกครั้ง',loading:'กำลังโหลด…',loadFail:'โหลดจากเซิร์ฟเวอร์ไม่ได้',conflict:'มีคนแก้ไขก่อน จึงโหลดข้อมูลล่าสุดใหม่',lock:'🔒 แก้ไข',lockOn:'🔓 กำลังแก้ไข',pinT:'PIN สำหรับแก้ไข',pinHint:'ใส่ PIN ที่ได้รับจากผู้ดูแล ปิดหน้าต่างแล้วจะล็อกอีกครั้ง',pinBad:'PIN ไม่ถูกต้อง',pinOk:'ตกลง',
+  foot:'ทุกคนดูได้ แก้ไขได้หลังกด 🔒 แก้ไข (PIN) ข้อมูลบันทึกใน Google Sheet และอัปเดตทุก 1 นาที',orgSub:(c,p)=>`1. องค์กร (ปัจจุบัน ${c} คน → แผน ${p} คน)`,mxSub:'2. การแบ่งงาน (● หลัก · ○ รอง)',sumSub:'3. สรุปสถานะ',ruleL:'หลักการ'}
+};
+const T = () => L[lang];
+const H = () => S.head[lang];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const tn = t => lang === 'th' ? t.th : t.ko;
+const td_ = t => lang === 'th' ? t.dth : t.dko;
+const ordered = () => S.teams.flatMap(t => S.people.filter(p => p.team === t.id));
+const loadOf = pid => { let m = 0, s = 0; S.tasks.forEach(k => { if (k.a[pid] === 'M') m++; else if (k.a[pid] === 'S') s++; }); return [m, s]; };
+const uid = p => p + Date.now().toString(36) + Math.floor(Math.random() * 1e3);
+const stats = () => {
+  const ppl = S.people, cur = ppl.filter(p => !p.plan).length, core = S.tasks.filter(k => k.g === 'core');
+  const avg = core.length ? Math.round(core.reduce((a, k) => a + (+k.pct || 0), 0) / core.length) : 0;
+  const noM = S.tasks.filter(k => !ppl.some(p => k.a[p.id] === 'M')).length;
+  let hot = null, hv = -1; ppl.forEach(p => { const [m, s] = loadOf(p.id), v = m * 2 + s; if (v > hv) { hv = v; hot = p; } });
+  return { cur, tot: ppl.length, planN: ppl.length - cur, avg, noM, hot };
+};
+
+function change(fn) { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift(); fn(); render(); queue(); }
+function queue() {
+  if (ro) { setStatus('ronly'); return; }
+  if (!API) { try { localStorage.setItem('orgState', JSON.stringify(S)); } catch (e) {} setStatus('local'); return; }
+  setStatus('saving'); clearTimeout(timer); timer = setTimeout(save, 1200);
+}
+const post = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+async function save() {
+  busy = true;
+  try {
+    const r = await post({ action: 'save', pin, rev, state: S });
+    if (r.ok) { rev = r.rev; setStatus('saved'); }
+    else if (r.err === 'conflict') { S = r.state; rev = r.rev; hist = []; render(); setStatus('conflict'); }
+    else if (r.err === 'pin') { lock(); setStatus('ronly'); }
+    else setStatus('fail');
+  } catch (e) { setStatus('fail'); }
+  busy = false;
+}
+async function pull(first) {
+  if (!API) return;
+  if (!first && (busy || timer && !ro || $('dlg').classList.contains('on'))) return;
+  try {
+    const r = await fetch(API + '?action=get&t=' + Date.now()).then(x => x.json());
+    if (r && r.state && r.rev !== rev) { S = r.state; rev = r.rev; render(); }
+    if (r && !r.state) rev = '';
+    if (first) setStatus(ro ? 'ronly' : '');
+  } catch (e) { if (first) setStatus('loadFail'); }
+}
+function lock() { ro = true; pin = ''; try { sessionStorage.removeItem('orgPin'); } catch (e) {} render(); }
+function openPin() {
+  const t = T();
+  show(`<h3>${esc(t.pinT)}</h3><p class="hint">${esc(t.pinHint)}</p><label>PIN<input type="password" id="pn" inputmode="numeric" autocomplete="off" style="min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px"></label><div class="msg" id="pm"></div>
+  <div class="row"><span></span><span><button class="btn" id="fc">${esc(t.cancel)}</button> <button class="btn pri" id="fs">${esc(t.pinOk)}</button></span></div>`);
+  $('fc').onclick = hide; $('pn').focus();
+  const go = async () => { const v = $('pn').value.trim(); if (!v) return;
+    try { const r = await post({ action: 'check', pin: v });
+      if (r.ok) { pin = v; ro = false; try { sessionStorage.setItem('orgPin', v); } catch (e) {} hide(); render(); setStatus(''); }
+      else $('pm').textContent = t.pinBad; } catch (e) { $('pm').textContent = t.loadFail; } };
+  $('fs').onclick = go; $('pn').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function setStatus(k) { stKey = k; $('status').textContent = k ? T()[k] : ''; }
+
+function render() {
+  const t = T(), h = H(), st = stats();
+  document.documentElement.lang = lang;
+  $('hTitle').textContent = h.title; $('hSub').textContent = h.sub; $('hMeta').textContent = h.meta; $('conf').textContent = S.head.conf;
+  document.title = h.title;
+  for (const id of ['undo', 'copy', 'ppt', 'editHead', 'orgH', 'orgHint', 'loadH', 'mxH', 'addT', 'leg']) $(id).textContent = t[id];
+  $('undo').disabled = !hist.length || ro;
+  $('lock').hidden = !API; $('lock').textContent = ro ? T().lock : T().lockOn;
+  document.body.classList.toggle('ro', ro);
+  $('lk').setAttribute('aria-pressed', lang === 'ko'); $('lt').setAttribute('aria-pressed', lang === 'th');
+  $('rule').innerHTML = `<b>${esc(t.ruleL)}</b> — ${esc(h.rule)}`;
+  $('foot').textContent = t.foot;
+  if (stKey) $('status').textContent = t[stKey];
+  $('kpi').innerHTML = [
+    [t.kPeople, `${st.tot}<span> ${t.unitP}</span>`, t.kPeopleS(st.cur, st.tot), ''],
+    [t.kPlan, `${st.planN}<span> ${t.unitP}</span>`, '', st.planN ? 'r' : ''],
+    [t.kProg, `${st.avg}%`, '', ''],
+    [t.kNoM, `${st.noM}<span> ${t.unitT}</span>`, '', st.noM ? 'r' : ''],
+    [t.kHot, st.hot ? esc(st.hot.name) : '—', st.hot ? (([m, s]) => `${t.m} ${m} · ${t.s} ${s}`)(loadOf(st.hot.id)) : '', '']
+  ].map(([a, b, c, cl]) => `<div><small>${esc(a)}</small><b class="${cl}">${b}</b>${c ? `<span style="display:block">${esc(c)}</span>` : ''}</div>`).join('');
+  $('vsw').innerHTML = `<button data-v="sld" aria-pressed="${S.orgView !== 'card'}">${esc(t.vSld)}</button><button data-v="card" aria-pressed="${S.orgView === 'card'}">${esc(t.vCard)}</button>`;
+  $('org').innerHTML = orgHTML(); $('load').innerHTML = loadHTML(); $('mx').innerHTML = mxHTML();
+}
+function card(p) {
+  const t = T();
+  const sld = S.orgView !== 'card', [m, s] = loadOf(p.id);
+  return `<button class="card${p.plan ? ' plan' : ''}" data-p="${esc(p.id)}"${ro ? '' : ' draggable="true"'}><div class="n">${esc(p.name)}${p.plan ? `<span class="tag">${esc(sld ? t.spare : t.planned)}</span>` : ''}</div><div class="r">${esc(p.role)}${sld ? ` · ${esc(t.m)} ${m} / ${esc(t.s)} ${s}` : ''}</div></button>`;
+}
+const BRK = '<svg class="brk" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="4" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 0v8M10 18v8M7 18l7-9" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+const GND = '<svg class="gnd" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 0v6M2 6h16M5 11h10M8 16h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+function orgHTML() {
+  const t = T(), mg = S.teams[0], rest = S.teams.slice(1);
+  if (S.orgView !== 'card') {
+    return `<div class="sld" style="color:var(--navy)"><div class="main" data-team="${esc(mg.id)}">${S.people.filter(p => p.team === mg.id).map(card).join('')}<button class="add" style="width:auto;padding:0 12px" data-add="${esc(mg.id)}">${esc(t.add)}</button><span class="mtag">${esc(t.mainT)}</span></div>
+    <div class="sldx"><div class="sldin" style="--n:${rest.length + (ro ? 0 : 1)}"><div class="bus"><span>${esc(t.bus)}</span></div>
+    <div class="fds" style="--n:${rest.length + (ro ? 0 : 1)}">${rest.map((tm, i) => { const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
+      return `<section class="fd" data-team="${esc(tm.id)}">${BRK}<button class="fh" data-tm="${esc(tm.id)}"><span class="pen">✎</span><b>${esc(tn(tm))}</b><small>${esc(td_(tm))}</small></button>
+      <div class="cnt">F${i + 1} · ${esc(t.cur)} ${c} → ${esc(t.plan)} <b>${ps.length}</b></div>${ps.map(card).join('')}<button class="add" data-add="${esc(tm.id)}">${esc(t.add)}</button>${GND}</section>`; }).join('')}${ro ? '' : `<section class="fd newfd">${BRK}<button class="fh" id="addTeam">${esc(t.addTeam)}</button></section>`}</div></div></div></div>`;
+  }
+  return `<div class="mgr" data-team="${esc(mg.id)}">${S.people.filter(p => p.team === mg.id).map(card).join('')}<button class="add" style="width:auto;padding:0 12px" data-add="${esc(mg.id)}">${esc(t.add)}</button></div>
+  <div class="teams" style="--n:${rest.length}">${rest.map(tm => { const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
+    return `<section class="team" data-team="${esc(tm.id)}"><button class="th" data-tm="${esc(tm.id)}"><span class="pen">✎</span><b>${esc(tn(tm))}</b><small>${esc(td_(tm))}</small></button>
+    <div class="cnt">${esc(t.cur)} ${c} → ${esc(t.plan)} <b>${ps.length}</b></div>
+    <div class="ppl">${ps.map(card).join('')}<button class="add" data-add="${esc(tm.id)}">${esc(t.add)}</button></div></section>`; }).join('')}</div>${ro ? '' : `<button class="add" id="addTeam" style="margin-top:10px">${esc(t.addTeam)}</button>`}`;
+}
+function loadHTML() {
+  const t = T(), ppl = ordered(), rows = ppl.map(p => [p, ...loadOf(p.id)]);
+  const max = Math.max(4, ...rows.map(r => r[1] + r[2]));
+  const hotV = Math.max(...rows.map(r => r[1] * 2 + r[2]));
+  return rows.map(([p, m, s]) => `<div class="lrow${m * 2 + s === hotV && hotV > 0 ? ' hot' : ''}"><span class="nm">${esc(p.name)}</span><span class="track"><i class="m" style="width:${m / max * 100}%"></i><i class="s" style="width:${s / max * 100}%"></i></span><span class="v">${m} · ${s}</span></div>`).join('') +
+    `<div class="lleg"><span><i style="background:var(--navy)"></i>${esc(t.m)}</span><span><i style="background:light-dark(#9fb4d6,#3d5683)"></i>${esc(t.s)}</span></div>`;
+}
+function mxHTML() {
+  const t = T(), ppl = ordered();
+  const groups = S.teams.map(tm => [tm, ppl.filter(p => p.team === tm.id).length]).filter(g => g[1]);
+  const head = `<tr class="g"><th rowspan="2">${esc(t.task)}</th>${groups.map(([tm, n]) => `<th colspan="${n}">${esc(tn(tm))}</th>`).join('')}<th rowspan="2">${esc(t.due)}</th><th rowspan="2">${esc(t.st)}</th><th rowspan="2">${esc(t.pct)}</th></tr><tr>${ppl.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr>`;
+  const body = ['core', 'daily'].map(g => `<tr class="grp"><td colspan="${ppl.length + 4}">${esc(g === 'core' ? t.core : t.daily)}</td></tr>` +
+    S.tasks.filter(k => k.g === g).map(k => { const hasM = ppl.some(p => k.a[p.id] === 'M');
+      return `<tr><td class="task"><button data-t="${esc(k.id)}">${esc(tn(k))}</button>${hasM ? '' : `<div class="nom" style="text-align:left">${esc(t.noM)}</div>`}</td>${ppl.map(p => { const v = k.a[p.id];
+        return `<td class="c${p.plan ? ' planc' : ''}"><button data-k="${esc(k.id)}" data-pp="${esc(p.id)}" aria-label="${esc(p.name)}">${v === 'M' ? '<span class="M">●</span>' : v === 'S' ? '<span class="S">○</span>' : ''}</button></td>`; }).join('')}
+      <td class="due">${esc(k.due || '—')}</td>
+      <td class="stc"><select ${ro ? 'disabled' : ''} data-st="${esc(k.id)}" class="st-${esc(k.st)}">${STS.map(x => `<option value="${x}"${k.st === x ? ' selected' : ''}>${esc(t.sts[x])}</option>`).join('')}</select></td>
+      <td class="pc">${k.st === 'ongoing' ? '<span class="S">—</span>' : `<div class="pbar"><input ${ro ? 'disabled' : ''} type="number" min="0" max="100" step="10" value="${+k.pct || 0}" data-pc="${esc(k.id)}" aria-label="%"><span class="tr"><i style="width:${+k.pct || 0}%"></i></span></div>`}</td></tr>`; }).join('')).join('');
+  const foot = `<tr><td>${esc(t.loadT)}</td>${ppl.map(p => { const [m, s] = loadOf(p.id); return `<td>${esc(t.m)} ${m}<br>${esc(t.s)} ${s}</td>`; }).join('')}<td colspan="3"></td></tr>`;
+  return `<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+}
+/* dialogs */
+function show(html) { $('box').innerHTML = html; $('dlg').classList.add('on'); }
+function hide() { $('dlg').classList.remove('on'); }
+const btns = (isNew) => `<div class="row">${isNew ? '<span></span>' : `<button class="btn del" id="fd">${esc(T().del)}</button>`}<span><button class="btn" id="fc">${esc(T().cancel)}</button> <button class="btn pri" id="fs">${esc(T().save)}</button></span></div>`;
+const inp = (id, label, val) => `<label>${esc(label)}<input type="text" id="${id}" value="${esc(val)}"></label>`;
+function armDel(fn) { const b = $('fd'); if (!b) return; let a = false; b.onclick = () => { if (a) { fn(); hide(); } else { a = true; b.textContent = T().confirmDel; } }; }
+function openP(p, isNew) {
+  const t = T();
+  show(`<h3>${esc(isNew ? t.newP : t.pTitle)}</h3>${inp('fn', t.name, p.name)}${inp('fr', t.role, p.role)}
+  <label>${esc(t.team)}<select id="ft">${S.teams.map(tm => `<option value="${esc(tm.id)}"${tm.id === p.team ? ' selected' : ''}>${esc(tn(tm))}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" id="fp"${p.plan ? ' checked' : ''}> ${esc(t.planned)}</label>${btns(isNew)}`);
+  $('fs').onclick = () => { const v = { name: $('fn').value.trim() || '—', role: $('fr').value.trim(), team: $('ft').value, plan: $('fp').checked };
+    change(() => { if (isNew) S.people.push({ id: p.id, ...v }); else Object.assign(S.people.find(x => x.id === p.id), v); }); hide(); };
+  $('fc').onclick = hide; armDel(() => change(() => { S.people = S.people.filter(x => x.id !== p.id); S.tasks.forEach(k => delete k.a[p.id]); })); $('fn').focus();
+}
+function openT(k, isNew) {
+  const t = T();
+  show(`<h3>${esc(isNew ? t.newT : t.tTitle)}</h3>${inp('tk', t.tko, k.ko)}${inp('tt', t.tth, k.th)}
+  <div class="two"><label>${esc(t.grp)}<select id="tg"><option value="core"${k.g === 'core' ? ' selected' : ''}>${esc(t.core)}</option><option value="daily"${k.g === 'daily' ? ' selected' : ''}>${esc(t.daily)}</option></select></label>${inp('tdu', t.due, k.due || '')}</div>${btns(isNew)}`);
+  $('fs').onclick = () => { let ko = $('tk').value.trim(), th = $('tt').value.trim(); ko = ko || th || '—'; th = th || ko; const g = $('tg').value, due = $('tdu').value.trim();
+    change(() => { if (isNew) S.tasks.push({ id: k.id, g, ko, th, due, st: g === 'core' ? 'plan' : 'ongoing', pct: 0, a: {} }); else Object.assign(S.tasks.find(x => x.id === k.id), { g, ko, th, due }); }); hide(); };
+  $('fc').onclick = hide; armDel(() => change(() => { S.tasks = S.tasks.filter(x => x.id !== k.id); })); $(lang === 'th' ? 'tt' : 'tk').focus();
+}
+function openTeam(tm, isNew) {
+  const t = T(), idx = S.teams.findIndex(x => x.id === tm.id), isMain = idx === 0, ps = S.people.filter(p => p.team === tm.id);
+  const others = [...S.teams.slice(idx + 1), ...S.teams.slice(1, Math.max(idx, 1)).reverse(), S.teams[0]].filter(x => x && x.id !== tm.id);
+  show(`<h3>${esc(isNew ? t.newTeam : t.teamT)}</h3><div class="two">${inp('nk', t.tnk, tm.ko)}${inp('nt', t.tnt, tm.th)}</div><div class="two">${inp('dk', t.tdk, tm.dko)}${inp('dt', t.tdt, tm.dth)}</div>
+  ${!isNew && !isMain ? `<div class="mv">${esc(t.order)}: <button class="btn" id="ml"${idx <= 1 ? ' disabled' : ''}>${esc(t.left)}</button><button class="btn" id="mr"${idx >= S.teams.length - 1 ? ' disabled' : ''}>${esc(t.right)}</button></div>` : ''}
+  ${!isNew && !isMain && ps.length ? `<label>${esc(t.moveTo)} (${ps.length})<select id="mvT">${others.map(x => `<option value="${esc(x.id)}">${esc(tn(x))}</option>`).join('')}</select></label>` : ''}
+  ${btns(isNew || isMain)}`);
+  const val = () => ({ ko: $('nk').value.trim() || $('nt').value.trim() || '—', th: $('nt').value.trim() || $('nk').value.trim() || '—', dko: $('dk').value.trim(), dth: $('dt').value.trim() });
+  $('fs').onclick = () => { const v = val(); change(() => { if (isNew) S.teams.push({ id: tm.id, ...v }); else Object.assign(S.teams.find(x => x.id === tm.id), v); }); hide(); };
+  $('fc').onclick = hide;
+  const mv = d => { const v = val(); change(() => { Object.assign(S.teams[idx], v); const [x] = S.teams.splice(idx, 1); S.teams.splice(idx + d, 0, x); }); hide(); };
+  if ($('ml')) $('ml').onclick = () => mv(-1);
+  if ($('mr')) $('mr').onclick = () => mv(1);
+  if (!isNew && !isMain) armDel(() => { const to = $('mvT') ? $('mvT').value : null; change(() => { S.people.forEach(p => { if (p.team === tm.id) p.team = to; }); S.teams = S.teams.filter(x => x.id !== tm.id); }); });
+  $('nk').focus();
+}
+function openHead() {
+  const t = T(), h = H();
+  show(`<h3>${esc(t.headT)}</h3><p class="hint">${esc(t.headHint)}</p>${inp('h1', t.fTitle, h.title)}${inp('h2', t.fSub, h.sub)}${inp('h3', t.fMeta, h.meta)}${inp('h4', t.fRule, h.rule)}${inp('h5', t.fFoot, h.foot)}${inp('h6', t.fConf, S.head.conf)}${btns(true)}`);
+  $('fs').onclick = () => { change(() => { Object.assign(S.head[lang], { title: $('h1').value.trim(), sub: $('h2').value.trim(), meta: $('h3').value.trim(), rule: $('h4').value.trim(), foot: $('h5').value.trim() }); S.head.conf = $('h6').value.trim(); }); hide(); };
+  $('fc').onclick = hide; $('h1').focus();
+}
+function openPPT() {
+  const t = T();
+  show(`<h3>${esc(t.pptT)}</h3><p class="hint">${esc(t.pptHint)}</p>
+  <label class="chk"><input type="checkbox" id="x1" checked> ${esc(t.s1)}</label>
+  <label class="chk"><input type="checkbox" id="x2" checked> ${esc(t.s2)}</label>
+  <label class="chk"><input type="checkbox" id="x3"> ${esc(t.s3)}</label>
+  <div class="msg" id="pmsg" aria-live="polite"></div>
+  <div class="row"><span></span><span><button class="btn" id="fc">${esc(t.cancel)}</button> <button class="btn pri" id="fs">${esc(t.make)}</button></span></div>`);
+  $('fc').onclick = hide;
+  $('fs').onclick = async () => {
+    const pick = [1, 2, 3].filter(i => $('x' + i).checked); if (!pick.length) return;
+    const b = $('fs'), msg = $('pmsg'); b.disabled = true; msg.textContent = t.making;
+    try {
+      await libLoad();
+      const name = (H().title || 'org').replace(/[\\/:*?"<>|]/g, '').trim() + '.pptx';
+      await buildPPT(pick, name);
+      msg.textContent = t.savedF;
+    } catch (e) { const c = String(e && (e.code || e.message) || ''); msg.textContent = c === 'declined' ? t.declined : c === 'lib' ? t.libFail : /unavailable|not_granted|host_unavailable/.test(c) ? t.noDl : c; }
+    finally { b.disabled = false; }
+  };
+}
+let libP = null;
+function libLoad() {
+  if (window.PptxGenJS) return Promise.resolve();
+  if (!libP) libP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js'; s.onload = res; s.onerror = () => { libP = null; rej({ code: 'lib' }); }; document.head.appendChild(s); });
+  return libP;
+}
+/* ---------- PowerPoint (MTN deck frame, 13.33 x 7.5) ---------- */
+async function buildPPT(pick, fileName) {
+  const t = T(), h = H(), F = lang === 'th' ? 'Leelawadee UI' : '맑은 고딕';
+  const NAVY = '1F3A68', TTL = '003399', RED = 'C00000', GRID = 'D5DCE6', LBL = 'E4EBF5', GREY = '7F7F7F';
+  const pres = new PptxGenJS(); pres.layout = 'LAYOUT_WIDE'; pres.title = h.title;
+  let page = 0;
+  const frame = (subTitle) => {
+    const s = pres.addSlide(); page++;
+    s.addText(h.title, { x: .3, y: .15, w: 7.2, h: .62, fontFace: F, fontSize: 26, bold: true, color: TTL, margin: 0, isTextBox: true });
+    if (h.sub) s.addText(h.sub, { x: 6.0, y: .2, w: 5.4, h: .55, fontFace: F, fontSize: 16, bold: true, color: RED, margin: 0, isTextBox: true });
+    if (S.head.conf) s.addText(S.head.conf, { x: 11.55, y: .08, w: 1.65, h: .38, fontFace: 'Georgia', fontSize: 13, italic: true, bold: true, color: GREY, align: 'center', line: { color: GREY, width: .75 }, margin: 0, isTextBox: true });
+    s.addShape(pres.ShapeType.rect, { x: .2, y: .82, w: 12.93, h: .07, fill: { color: 'BFBFBF' }, line: { color: 'BFBFBF', width: 0 } });
+    if (subTitle) s.addText(subTitle, { x: .35, y: .98, w: 9, h: .36, fontFace: F, fontSize: 15, bold: true, color: TTL, margin: 0, isTextBox: true });
+    if (h.meta) s.addText(h.meta, { x: 8.3, y: .98, w: 4.8, h: .3, fontFace: F, fontSize: 9, color: GREY, align: 'right', margin: 0, isTextBox: true });
+    s.addShape(pres.ShapeType.rect, { x: 0, y: 7.1, w: 13.333, h: .4, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
+    if (h.foot) s.addText(h.foot, { x: .2, y: 7.15, w: 8, h: .3, fontFace: F, fontSize: 9, color: 'FFFFFF', margin: 0, isTextBox: true });
+    s.addText(`- ${page} -`, { x: 11.6, y: 7.15, w: 1.5, h: .3, fontFace: F, fontSize: 10, color: 'FFFFFF', align: 'right', margin: 0, isTextBox: true });
+    return s;
+  };
+  const st = stats();
+  if (pick.includes(1) && S.orgView !== 'card') {
+    const s = frame(t.orgSub(st.cur, st.tot));
+    const mg = S.teams[0], rest = S.teams.slice(1), mgr = S.people.filter(p => p.team === mg.id);
+    const mw = 2.3, mgap = .15, mx0 = 6.667 - (mgr.length * mw + (mgr.length - 1) * mgap) / 2;
+    mgr.forEach((p, i) => s.addText([{ text: p.name, options: { bold: true, fontSize: 12, color: '151B26', breakLine: true } }, { text: p.role || '', options: { fontSize: 9, color: '5D6878' } }],
+      { x: mx0 + i * (mw + mgap), y: 1.4, w: mw, h: .56, fontFace: F, align: 'center', valign: 'middle', fill: { color: LBL }, line: { color: NAVY, width: 1.5 }, margin: 2, isTextBox: true }));
+    s.addText(t.mainT, { x: 6.75, y: 1.98, w: 2, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
+    s.addShape(pres.ShapeType.line, { x: 6.667, y: 1.96, w: 0, h: .34, line: { color: NAVY, width: 2.5 } });
+    s.addShape(pres.ShapeType.rect, { x: .4, y: 2.3, w: 12.53, h: .08, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
+    s.addText(t.bus, { x: .4, y: 2.06, w: 4, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
+    const n = rest.length, gap = n > 6 ? .08 : .14, cw = (12.53 - gap * (n - 1)) / n, k = n > 6 ? .8 : 1;
+    const maxN = Math.max(1, ...rest.map(tm => S.people.filter(p => p.team === tm.id).length));
+    const ph = Math.min(.54, (6.2 - 3.42) / maxN - .08);
+    rest.forEach((tm, i) => {
+      const x = .4 + i * (cw + gap), fx = x + .14, bx = x + .34, bw = cw - .34;
+      const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
+      const yEnd = 3.42 + Math.max(ps.length, 1) * (ph + .08) - .08 / 2 - ph / 2;
+      s.addShape(pres.ShapeType.line, { x: fx, y: 2.38, w: 0, h: yEnd - 2.38 + .12, line: { color: NAVY, width: 2.25 } });
+      s.addShape(pres.ShapeType.rect, { x: fx - .07, y: 2.47, w: .14, h: .2, fill: { color: 'FFFFFF' }, line: { color: NAVY, width: 1.25 } });
+      s.addShape(pres.ShapeType.line, { x: fx - .05, y: 2.64, w: .1, h: -.14, line: { color: NAVY, width: 1.25 } });
+      s.addShape(pres.ShapeType.line, { x: fx, y: 2.96, w: bx - fx, h: 0, line: { color: NAVY, width: 2.25 } });
+      s.addText([{ text: tn(tm), options: { bold: true, fontSize: 11 * k, breakLine: true } }, { text: td_(tm) || '', options: { fontSize: 7.5 * k } }],
+        { x: bx, y: 2.72, w: bw, h: .5, fontFace: F, color: 'FFFFFF', fill: { color: NAVY }, valign: 'middle', margin: 3, isTextBox: true });
+      s.addText([{ text: `F${i + 1} · ${t.cur} ${c} → ${t.plan} `, options: { color: GREY } }, { text: String(ps.length), options: { color: RED, bold: true } }], { x: bx, y: 3.2, w: bw, h: .2, fontFace: F, fontSize: 8, margin: 1, isTextBox: true });
+      ps.forEach((p, j) => { const y = 3.42 + j * (ph + .08), [m, s2] = loadOf(p.id);
+        s.addShape(pres.ShapeType.line, { x: fx, y: y + ph / 2, w: bx - fx, h: 0, line: { color: p.plan ? RED : NAVY, width: 1.5, dashType: p.plan ? 'dash' : 'solid' } });
+        s.addText([{ text: p.name, options: { bold: true, fontSize: 10.5, color: '151B26' } }, ...(p.plan ? [{ text: '  ' + t.spare, options: { fontSize: 7.5, bold: true, color: RED } }] : []), { text: '', options: { breakLine: true } }, { text: `${p.role || ''} · ${t.m} ${m} / ${t.s} ${s2}`, options: { fontSize: 8, color: '5D6878' } }],
+          { x: bx, y, w: bw, h: ph, fontFace: F, valign: 'middle', fill: { color: p.plan ? 'FBE5E5' : 'F3F5F8' }, line: { color: p.plan ? RED : GRID, width: .75, dashType: p.plan ? 'dash' : 'solid' }, margin: 3, isTextBox: true }); });
+      const gy = yEnd + .12;
+      [[.22, 0], [.14, .06], [.06, .12]].forEach(([w, dy]) => s.addShape(pres.ShapeType.line, { x: fx - w / 2, y: gy + dy, w, h: 0, line: { color: NAVY, width: 1.5 } }));
+    });
+    s.addText([{ text: t.ruleL + '  ', options: { bold: true, color: RED } }, { text: h.rule || '', options: { color: '151B26' } }], { x: .4, y: 6.55, w: 12.53, h: .4, fontFace: F, fontSize: 11, fill: { color: 'F3F5F8' }, margin: 6, isTextBox: true });
+  }
+  if (pick.includes(1) && S.orgView === 'card') {
+    const s = frame(t.orgSub(st.cur, st.tot));
+    const mg = S.teams[0], rest = S.teams.slice(1), mgr = S.people.filter(p => p.team === mg.id);
+    const mw = 2.3, mgap = .15, mx0 = 6.667 - (mgr.length * mw + (mgr.length - 1) * mgap) / 2;
+    mgr.forEach((p, i) => s.addText([{ text: p.name, options: { bold: true, fontSize: 12, color: '151B26', breakLine: true } }, { text: p.role || '', options: { fontSize: 9, color: '5D6878' } }],
+      { x: mx0 + i * (mw + mgap), y: 1.42, w: mw, h: .58, fontFace: F, align: 'center', valign: 'middle', fill: { color: LBL }, line: { color: GRID, width: .75 }, margin: 2, isTextBox: true }));
+    const n = rest.length, gap = .12, cw = (12.53 - gap * (n - 1)) / n, x0 = .4, yL = 2.2, yH = 2.38;
+    s.addShape(pres.ShapeType.line, { x: 6.667, y: 2.0, w: 0, h: yL - 2.0, line: { color: NAVY, width: 1.5 } });
+    if (n > 1) s.addShape(pres.ShapeType.line, { x: x0 + cw / 2, y: yL, w: (n - 1) * (cw + gap), h: 0, line: { color: NAVY, width: 1.5 } });
+    const maxN = Math.max(1, ...rest.map(tm => S.people.filter(p => p.team === tm.id).length));
+    const ph = Math.min(.56, (6.35 - 3.32) / maxN - .07);
+    rest.forEach((tm, i) => {
+      const x = x0 + i * (cw + gap), ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
+      s.addShape(pres.ShapeType.line, { x: x + cw / 2, y: yL, w: 0, h: yH - yL, line: { color: NAVY, width: 1.5 } });
+      s.addText([{ text: tn(tm), options: { bold: true, fontSize: 11.5, breakLine: true } }, { text: td_(tm) || '', options: { fontSize: 8 } }],
+        { x, y: yH, w: cw, h: .64, fontFace: F, color: 'FFFFFF', fill: { color: NAVY }, valign: 'middle', margin: 4, isTextBox: true });
+      s.addText([{ text: `${t.cur} ${c} → ${t.plan} `, options: { color: GREY } }, { text: String(ps.length), options: { color: RED, bold: true } }], { x, y: 3.04, w: cw, h: .24, fontFace: F, fontSize: 9, margin: 2, isTextBox: true });
+      ps.forEach((p, j) => s.addText([{ text: p.name, options: { bold: true, fontSize: 10.5, color: '151B26' } }, ...(p.plan ? [{ text: '  ' + t.planned, options: { fontSize: 7.5, bold: true, color: RED } }] : []), { text: '', options: { breakLine: true } }, { text: p.role || '', options: { fontSize: 8.5, color: '5D6878' } }],
+        { x: x + .06, y: 3.32 + j * (ph + .07), w: cw - .12, h: ph, fontFace: F, valign: 'middle', fill: { color: p.plan ? 'FBE5E5' : 'F3F5F8' }, line: { color: p.plan ? RED : GRID, width: .75, dashType: p.plan ? 'dash' : 'solid' }, margin: 4, isTextBox: true }));
+    });
+    s.addText([{ text: t.ruleL + '  ', options: { bold: true, color: RED } }, { text: h.rule || '', options: { color: '151B26' } }], { x: .4, y: 6.5, w: 12.53, h: .4, fontFace: F, fontSize: 11, fill: { color: 'F3F5F8' }, margin: 6, isTextBox: true });
+  }
+  if (pick.includes(2)) {
+    const s = frame(t.mxSub), ppl = ordered();
+    const groups = S.teams.map(tm => [tm, ppl.filter(p => p.team === tm.id).length]).filter(g => g[1]);
+    const wTask = 3.1, wDue = .85, wSt = .7, wPc = .6, wP = (12.53 - wTask - wDue - wSt - wPc) / Math.max(1, ppl.length);
+    const nRows = 3 + 2 + S.tasks.length, rh = Math.min(.27, 5.45 / nRows), fs = rh < .24 ? 7.5 : 8.5;
+    const H1 = { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: 'center', valign: 'middle' };
+    const rows = [];
+    const G = { ...H1, fill: { color: '2D4D82' }, fontSize: fs - 1 };
+    rows.push([{ text: '', options: G }, ...groups.map(([tm, k]) => ({ text: tn(tm), options: k > 1 ? { ...G, colspan: k } : G })), { text: '', options: G }, { text: '', options: G }, { text: '', options: G }]);
+    rows.push([{ text: t.task, options: H1 }, ...ppl.map(p => ({ text: p.name, options: { ...H1, fontSize: fs - .5 } })), { text: t.due, options: H1 }, { text: t.st, options: H1 }, { text: t.pct, options: H1 }]);
+    ['core', 'daily'].forEach(g => {
+      rows.push([{ text: g === 'core' ? t.core : t.daily, options: { colspan: ppl.length + 4, bold: true, color: TTL, fill: { color: LBL } } }]);
+      S.tasks.filter(k => k.g === g).forEach(k => rows.push([
+        { text: tn(k), options: { align: 'left' } },
+        ...ppl.map(p => { const v = k.a[p.id]; return { text: v === 'M' ? '●' : v === 'S' ? '○' : '', options: { align: 'center', color: v === 'M' ? NAVY : GREY, bold: v === 'M', fill: { color: p.plan ? 'FFF7F7' : 'FFFFFF' } } }; }),
+        { text: k.due || '—', options: { align: 'center' } },
+        { text: t.sts[k.st] || '', options: { align: 'center', bold: k.st === 'late' || k.st === 'done', color: k.st === 'late' ? RED : k.st === 'done' ? '1D7A3A' : '151B26' } },
+        { text: k.st === 'ongoing' ? '—' : (+k.pct || 0) + '%', options: { align: 'center' } }]));
+    });
+    rows.push([{ text: t.loadT, options: { bold: true, fill: { color: 'F3F5F8' } } }, ...ppl.map(p => { const [m, s2] = loadOf(p.id); return { text: `${m} · ${s2}`, options: { align: 'center', fill: { color: 'F3F5F8' } } }; }), { text: `${t.m} · ${t.s}`, options: { colspan: 3, align: 'center', fill: { color: 'F3F5F8' }, color: GREY } }]);
+    s.addTable(rows, { x: .4, y: 1.38, w: 12.53, colW: [wTask, ...ppl.map(() => wP), wDue, wSt, wPc], rowH: rh, fontFace: F, fontSize: fs, color: '151B26', border: { type: 'solid', pt: .5, color: GRID }, valign: 'middle', margin: [0.02, 0.05, 0.02, 0.05] });
+  }
+  if (pick.includes(3)) {
+    const s = frame(t.sumSub), ppl = ordered();
+    const krow = [[t.kPeople, `${st.tot}${t.unitP} (${t.kPeopleS(st.cur, st.tot)})`], [t.kPlan, `${st.planN}${t.unitP}`], [t.kProg, `${st.avg}%`], [t.kNoM, `${st.noM}${t.unitT}`], [t.kHot, st.hot ? st.hot.name : '—']];
+    s.addTable(krow.map(([a, b]) => [{ text: a, options: { bold: true, fill: { color: LBL }, color: NAVY } }, { text: b, options: { bold: true, align: 'center' } }]),
+      { x: .4, y: 1.45, w: 4.6, colW: [2.5, 2.1], rowH: .42, fontFace: F, fontSize: 11, color: '151B26', border: { type: 'solid', pt: .5, color: GRID }, valign: 'middle' });
+    const core = S.tasks.filter(k => k.g === 'core');
+    s.addTable([[{ text: t.core, options: { bold: true, color: 'FFFFFF', fill: { color: NAVY } } }, { text: t.st, options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: 'center' } }, { text: t.pct, options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: 'center' } }],
+      ...core.map(k => [{ text: tn(k) }, { text: t.sts[k.st] || '', options: { align: 'center', color: k.st === 'late' ? RED : '151B26' } }, { text: (+k.pct || 0) + '%', options: { align: 'center', bold: true } }])],
+      { x: .4, y: 3.85, w: 4.6, colW: [3.2, .7, .7], rowH: .34, fontFace: F, fontSize: 9, color: '151B26', border: { type: 'solid', pt: .5, color: GRID }, valign: 'middle' });
+    const names = ppl.map(p => p.name), lm = ppl.map(p => loadOf(p.id)[0]), ls = ppl.map(p => loadOf(p.id)[1]);
+    s.addText(T().loadH, { x: 5.4, y: 1.4, w: 7.5, h: .3, fontFace: F, fontSize: 12, bold: true, color: TTL, margin: 0, isTextBox: true });
+    s.addChart(pres.ChartType.bar, [{ name: t.m, labels: names, values: lm }, { name: t.s, labels: names, values: ls }],
+      { x: 5.4, y: 1.75, w: 7.5, h: 5.15, barDir: 'bar', barGrouping: 'stacked', chartColors: [NAVY, '9FB4D6'], catAxisLabelFontFace: F, catAxisLabelFontSize: 9, valAxisLabelFontSize: 8, valAxisMajorUnit: 1, catAxisOrientation: 'maxMin',
+        showLegend: true, legendPos: 't', legendFontFace: F, legendFontSize: 9, showValue: true, dataLabelPosition: 'ctr', dataLabelFontSize: 8, dataLabelColor: 'FFFFFF', valGridLine: { color: 'E5E5E5', size: .5 }, catGridLine: { style: 'none' } });
+  }
+  if (!fileName) { const buf = await pres.write({ outputType: 'arraybuffer' }); return new Uint8Array(buf); }
+  await pres.writeFile({ fileName });
+}
+/* drag & drop: person cards between teams */
+let dragId = null;
+const orgEl = $('org');
+orgEl.addEventListener('dragstart', e => { const c = e.target.closest('.card'); if (!c || ro) return; dragId = c.dataset.p; c.classList.add('dragging'); try { e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; } catch (er) {} });
+orgEl.addEventListener('dragend', () => { dragId = null; orgEl.querySelectorAll('.dragging,.drop').forEach(x => x.classList.remove('dragging', 'drop')); });
+orgEl.addEventListener('dragover', e => { if (!dragId) return; const z = e.target.closest('[data-team]'); if (!z) return; e.preventDefault(); orgEl.querySelectorAll('.drop').forEach(x => x !== z && x.classList.remove('drop')); z.classList.add('drop'); });
+orgEl.addEventListener('drop', e => {
+  if (!dragId) return; const z = e.target.closest('[data-team]'); if (!z) return; e.preventDefault();
+  const id = dragId, team = z.dataset.team, before = e.target.closest('.card'), bid = before && before.dataset.p !== id ? before.dataset.p : null;
+  change(() => { const i = S.people.findIndex(p => p.id === id); const [p] = S.people.splice(i, 1); p.team = team;
+    const j = bid ? S.people.findIndex(q => q.id === bid) : -1; if (j >= 0) S.people.splice(j, 0, p); else S.people.push(p); });
+});
+/* events */
+$('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') hide(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+document.querySelector('.wrap').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const edit = b.dataset.k || b.dataset.p || b.dataset.add || b.dataset.t || b.dataset.tm || b.id === 'addT' || b.id === 'addTeam' || b.id === 'editHead';
+  if (b.id === 'lock') { if (ro) openPin(); else lock(); return; }
+  if (ro && edit) { if (API) openPin(); return; }
+  if (b.dataset.k) { const k = S.tasks.find(x => x.id === b.dataset.k), pid = b.dataset.pp; change(() => { const v = k.a[pid]; if (!v) k.a[pid] = 'M'; else if (v === 'M') k.a[pid] = 'S'; else delete k.a[pid]; }); return; }
+  if (b.dataset.p) return openP(S.people.find(x => x.id === b.dataset.p), false);
+  if (b.dataset.add) return openP({ id: uid('p'), name: '', role: '', team: b.dataset.add, plan: false }, true);
+  if (b.dataset.t) return openT(S.tasks.find(x => x.id === b.dataset.t), false);
+  if (b.dataset.v) { if (ro) { S.orgView = b.dataset.v; render(); } else change(() => { S.orgView = b.dataset.v; }); return; }
+  if (b.dataset.tm) return openTeam(S.teams.find(x => x.id === b.dataset.tm), false);
+  if (b.id === 'addTeam') return openTeam({ id: uid('tm'), ko: '', th: '', dko: '', dth: '' }, true);
+  if (b.id === 'addT') return openT({ id: uid('t'), g: 'core', ko: '', th: '', due: '' }, true);
+  if (b.id === 'editHead') return openHead();
+  if (b.id === 'ppt') return openPPT();
+  if (b.id === 'undo') { if (!hist.length) return; S = JSON.parse(hist.pop()); render(); queue(); return; }
+  if (b.id === 'lk' || b.id === 'lt') { lang = b.id === 'lk' ? 'ko' : 'th'; try { localStorage.setItem('orgLang', lang); } catch (er) {} render(); return; }
+  if (b.id === 'copy') {
+    const ppl = ordered(), t = T(), lines = [[t.task, ...ppl.map(p => p.name), t.due, t.st, t.pct].join('\t')];
+    S.tasks.forEach(k => lines.push([tn(k), ...ppl.map(p => k.a[p.id] === 'M' ? '●' : k.a[p.id] === 'S' ? '○' : ''), k.due || '', t.sts[k.st] || '', k.st === 'ongoing' ? '' : (+k.pct || 0) + '%'].join('\t')));
+    try { await navigator.clipboard.writeText(lines.join('\n')); b.textContent = t.copied; } catch (er) { b.textContent = t.copyFail; }
+    setTimeout(() => { b.textContent = T().copy; }, 2500);
+  }
+});
+$('mx').addEventListener('change', e => {
+  const el = e.target; if (ro) { render(); if (API) openPin(); return; }
+  if (el.dataset.st) { const k = S.tasks.find(x => x.id === el.dataset.st); change(() => { k.st = el.value; if (el.value === 'done') k.pct = 100; }); }
+  if (el.dataset.pc) { const k = S.tasks.find(x => x.id === el.dataset.pc), v = Math.max(0, Math.min(100, Math.round(+el.value || 0)));
+    change(() => { k.pct = v; if (v === 100) k.st = 'done'; else if (v > 0 && k.st === 'plan') k.st = 'prog'; }); }
+});
+if (!API) { try { const l = localStorage.getItem('orgState'); if (l) S = JSON.parse(l); } catch (e) {} }
+render();
+if (API) { setStatus('loading'); pull(true); setInterval(() => pull(false), 60000); } else setStatus('local');
+}
+</script>
+</body>
+</html>
