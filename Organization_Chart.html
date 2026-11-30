@@ -25,11 +25,11 @@ button,select,input,textarea{font:inherit;color:inherit}
 .btn:disabled{opacity:.45;cursor:default}
 /* title band (deck style) */
 .head{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px 12px;position:relative}
-.hrow{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 28px;padding-right:150px}
-.title{font-size:clamp(24px,3.4vw,38px);font-weight:900;color:var(--ttl);line-height:1.1;margin:0;letter-spacing:.5px}
-.sub{font-size:clamp(17px,2.1vw,24px);font-weight:700;color:var(--red);line-height:1.2}
-.conf{position:absolute;top:10px;right:12px;border:1px solid var(--mute);padding:3px 14px;font:italic 700 15px Georgia,serif;color:var(--mute)}
-.grey{height:7px;background:var(--rule);margin:12px -6px 8px}
+.hrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 28px}
+.title{font-size:clamp(24px,3.2vw,38px);font-weight:900;color:var(--ttl);line-height:1.2;margin:0;letter-spacing:.5px;white-space:nowrap}
+.sub{font-size:clamp(17px,2vw,24px);font-weight:700;color:var(--red);line-height:1.2;flex:1 1 auto}
+.conf{border:1px solid var(--mute);padding:3px 14px;font:italic 700 15px/1.4 Georgia,serif;color:var(--mute);white-space:nowrap;margin-left:auto}
+.grey{height:7px;background:var(--rule);margin:10px 0 8px}
 .meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:center;font-size:13px;color:var(--mute)}
 .edit{border:1px dashed var(--line);background:none;border-radius:8px;min-height:36px;padding:4px 12px;cursor:pointer;color:var(--navy);font-weight:500}
 .edit:hover{border-color:var(--navy)}
@@ -219,15 +219,14 @@ tfoot td:first-child{text-align:left;font-weight:700}
 .msg{font-size:13.5px;min-height:1.2em;color:var(--navy)}
 @media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}.kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.teams{grid-template-columns:minmax(0,1fr);border-top:0;padding-top:0}.team::before,.mgr::after{display:none}.mgr{padding-bottom:10px}.mgr .card{width:100%}.hrow{padding-right:0;padding-top:30px}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div{border-left:0!important;border-top:1px solid var(--line)}.kpi div:first-child{border-top:0}.two{grid-template-columns:1fr}}
+@media(max-width:600px){.teams{grid-template-columns:minmax(0,1fr);border-top:0;padding-top:0}.team::before,.mgr::after{display:none}.mgr{padding-bottom:10px}.mgr .card{width:100%}.hrow{gap:4px 14px}.title{white-space:normal}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div{border-left:0!important;border-top:1px solid var(--line)}.kpi div:first-child{border-top:0}.two{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.dlg.on .box{animation:up .18s ease-out}@keyframes up{from{transform:translateY(8px);opacity:0}}.track i,.pbar .tr i{transition:width .3s}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <section class="head" aria-label="title">
-  <div class="conf" id="conf">Confidential</div>
-  <div class="hrow"><h1 class="title" id="hTitle">Ⅳ. 조직 및 업무분장</h1><div class="sub" id="hSub"></div></div>
+  <div class="hrow"><h1 class="title" id="hTitle">Ⅳ. 조직 및 업무분장</h1><div class="sub" id="hSub"></div><div class="conf" id="conf">Confidential</div></div>
   <div class="grey"></div>
   <div class="meta"><span id="hMeta"></span><button class="edit" id="editHead">✎ 타이틀 편집</button></div>
 </section>
@@ -364,7 +363,7 @@ function setStatus(k) { stKey = k; $('status').textContent = k ? T()[k] : ''; }
 function render() {
   const t = T(), h = H(), st = stats();
   document.documentElement.lang = lang;
-  $('hTitle').textContent = h.title; $('hSub').textContent = h.sub; $('hMeta').textContent = h.meta; $('conf').textContent = S.head.conf;
+  $('hTitle').textContent = h.title; $('hSub').textContent = h.sub; $('hMeta').textContent = h.meta; $('conf').textContent = S.head.conf; $('conf').hidden = !S.head.conf; $('hSub').hidden = !h.sub;
   document.title = h.title;
   for (const id of ['undo', 'copy', 'ppt', 'editHead', 'orgH', 'orgHint', 'loadH', 'mxH', 'addT', 'leg']) $(id).textContent = t[id];
   $('undo').disabled = !hist.length || ro;
@@ -528,8 +527,9 @@ async function buildPPT(pick, fileName) {
   let page = 0;
   const frame = (subTitle) => {
     const s = pres.addSlide(); page++;
-    s.addText(h.title, { x: .3, y: .15, w: 7.2, h: .62, fontFace: F, fontSize: 26, bold: true, color: TTL, margin: 0, isTextBox: true });
-    if (h.sub) s.addText(h.sub, { x: 6.0, y: .2, w: 5.4, h: .55, fontFace: F, fontSize: 16, bold: true, color: RED, margin: 0, isTextBox: true });
+    const tW = Math.min(7.2, .32 + [...(h.title || '')].reduce((w, c) => w + (/[\u0000-\u024f]/.test(c) ? .2 : .36), 0));
+    s.addText(h.title, { x: .3, y: .12, w: tW, h: .62, fontFace: F, fontSize: 26, bold: true, color: TTL, margin: 0, valign: 'bottom', isTextBox: true });
+    if (h.sub) s.addText(h.sub, { x: .3 + tW + .2, y: .12, w: 11.2 - tW - .2, h: .62, fontFace: F, fontSize: 16, bold: true, color: RED, margin: [0, 0, 4, 0], valign: 'bottom', isTextBox: true });
     if (S.head.conf) s.addText(S.head.conf, { x: 11.55, y: .08, w: 1.65, h: .38, fontFace: 'Georgia', fontSize: 13, italic: true, bold: true, color: GREY, align: 'center', line: { color: GREY, width: .75 }, margin: 0, isTextBox: true });
     s.addShape(pres.ShapeType.rect, { x: .2, y: .82, w: 12.93, h: .07, fill: { color: 'BFBFBF' }, line: { color: 'BFBFBF', width: 0 } });
     if (subTitle) s.addText(subTitle, { x: .35, y: .98, w: 9, h: .36, fontFace: F, fontSize: 15, bold: true, color: TTL, margin: 0, isTextBox: true });
