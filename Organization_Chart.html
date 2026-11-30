@@ -127,15 +127,29 @@ button,select,input,textarea{font:inherit;color:inherit}
 .main .card,.mgr .card{width:260px!important;height:86px}
 .card .n{font-size:15px}
 .fh small,.th small,.fh b,.th b{text-wrap:balance}
-.madd{position:absolute;right:0;top:8px;width:auto!important;padding:0 12px;min-height:34px}
-.hc{position:absolute;left:0;top:8px;border:2px solid var(--navy);border-radius:8px;padding:8px 14px;background:var(--panel);min-width:170px}
+.sld .main,.mgr{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0 16px;padding:8px 0 0!important}
+.sld .main::after,.mgr::after{display:none!important}
+.tw{display:flex;flex-direction:column;align-items:center;position:relative;align-self:stretch}
+.tw::after{content:"";flex:1 0 44px;border-left:3px solid var(--navy)}
+.tw .mtag{position:absolute;left:calc(50% + 10px);bottom:6px}
+.madd{justify-self:end;width:auto!important;padding:0 12px;min-height:34px}
+.hc table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}
+.hc th,.hc td{border:0;border-bottom:1px solid var(--line);padding:3px 4px;text-align:right;white-space:nowrap}
+.hc th{background:none;color:var(--mute);font-weight:500;font-size:11.5px}
+.hc td:first-child,.hc th:first-child{text-align:left;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.hc tr.tot td{font-weight:700;border-bottom:0;color:var(--navy)}
+.hc td.up{color:var(--red);font-weight:700}
+.hc .roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.hc .roles span{font-size:11.5px;background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.hc .roles em{font-style:normal;color:var(--red)}
+.hc{justify-self:start;border:2px solid var(--navy);border-radius:8px;padding:8px 12px;background:var(--panel);width:min(100%,300px)}
 .hc small{display:block;font-size:12px;color:var(--mute)}
 .hc b{font-size:26px;color:var(--navy);line-height:1.1}
 .hc b span{font-size:13px}
 .hc .p{font-size:12.5px;color:var(--ink)}
 .hc .p em{font-style:normal;color:var(--red);font-weight:700}
-.mgr{position:relative;padding-top:4px;min-height:120px}
-@media(max-width:760px){.hc,.madd{position:static;margin:0 auto 10px}}
+.mgr{position:relative;min-height:120px}
+@media(max-width:760px){.sld .main,.mgr{grid-template-columns:minmax(0,1fr)}.hc,.madd{justify-self:center;margin:0 auto 12px}.madd{order:-1}}
 .mv{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .fd{position:relative;padding:0 0 30px 26px}
 .fd::before{content:"";position:absolute;left:11px;top:0;bottom:24px;border-left:3px solid var(--navy)}
@@ -262,7 +276,7 @@ try { pin = sessionStorage.getItem('orgPin') || ''; } catch (e) {}
 try { const l = localStorage.getItem('orgLang'); if (l === 'th' || l === 'ko') lang = l; } catch (e) {}
 const STS = ['plan', 'prog', 'done', 'late', 'ongoing'];
 const L = {
- ko:{undo:'되돌리기',copy:'표 복사',ppt:'PowerPoint 출력',editHead:'✎ 타이틀 편집',orgH:'1. 조직도',orgHint:'사람 · 팀 이름(✎)을 누르면 수정',vSld:'결선도형',addTeam:'+ 회로(팀) 추가',up:'▲ 위 단계로',down:'▼ 아래 단계로',lvl:'MAIN 표시 단계',photo:'사진',phPick:'사진 선택',phDel:'사진 삭제',phBad:'사진을 읽지 못했습니다',newTeam:'새 팀',order:'순서',left:'◀ 앞으로',right:'뒤로 ▶',moveTo:'소속 인원 옮길 팀',dragHint:'사람 카드는 끌어서 다른 팀으로 옮길 수 있습니다',vCard:'카드형',bus:'MAIN BUS — 설비보전팀',mainT:'MAIN · 총괄',spare:'SPARE',loadH:'업무 부하 (사람별)',mxH:'2. 업무분장 · 진행',addT:'+ 업무 추가',leg:'● 주 담당  ○ 부 담당 — 칸을 누르면 ● → ○ → 빈칸',
+ ko:{undo:'되돌리기',copy:'표 복사',ppt:'PowerPoint 출력',editHead:'✎ 타이틀 편집',orgH:'1. 조직도',orgHint:'사람 · 팀 이름(✎)을 누르면 수정',vSld:'결선도형',addTeam:'+ 회로(팀) 추가',hcTeam:'팀',hcRole:'직무별',hcTot:'합계',up:'▲ 위 단계로',down:'▼ 아래 단계로',lvl:'MAIN 표시 단계',photo:'사진',phPick:'사진 선택',phDel:'사진 삭제',phBad:'사진을 읽지 못했습니다',newTeam:'새 팀',order:'순서',left:'◀ 앞으로',right:'뒤로 ▶',moveTo:'소속 인원 옮길 팀',dragHint:'사람 카드는 끌어서 다른 팀으로 옮길 수 있습니다',vCard:'카드형',bus:'MAIN BUS — 설비보전팀',mainT:'MAIN · 총괄',spare:'SPARE',loadH:'업무 부하 (사람별)',mxH:'2. 업무분장 · 진행',addT:'+ 업무 추가',leg:'● 주 담당  ○ 부 담당 — 칸을 누르면 ● → ○ → 빈칸',
   kPeople:'인원',kPeopleS:(c,p)=>`현재 ${c} → 계획 ${p}`,kPlan:'충원 예정',kProg:'5대 과제 평균 진척',kNoM:'주 담당 없는 업무',kHot:'업무 최다',unitP:'명',unitT:'건',
   cur:'현재',plan:'계획',planned:'충원 예정',add:'+ 인원',m:'주',s:'부',core:'5대 과제',daily:'일상 업무',task:'업무',due:'시기',st:'상태',pct:'진척',noM:'주 담당 없음',loadT:'업무 수',
   sts:{plan:'계획',prog:'진행',done:'완료',late:'지연',ongoing:'상시'},
@@ -273,7 +287,7 @@ const L = {
   copied:'복사했습니다 — 엑셀에 붙여넣기',copyFail:'복사가 막혔습니다',
   saving:'저장 중…',saved:'저장됨',local:'로컬 모드 — 이 PC 브라우저에만 저장',ronly:'보기 전용',fail:'저장 실패 — 인터넷 확인 후 다시 고쳐 주세요',loading:'불러오는 중…',loadFail:'서버에서 불러오지 못했습니다',conflict:'다른 사람이 먼저 고쳐서 최신 내용으로 다시 불러왔습니다',lock:'🔒 편집',lockOn:'🔓 편집 중',pinT:'편집 PIN',pinHint:'관리자에게 받은 PIN 번호를 넣으세요. 이 창을 닫으면 다시 잠깁니다.',pinBad:'PIN이 맞지 않습니다',pinOk:'확인',
   foot:'보기는 누구나 가능, 수정은 🔒 편집(PIN) 후 가능합니다. 저장 내용은 구글시트에 기록되며 1분마다 최신 내용으로 갱신됩니다.',orgSub:(c,p)=>`1. 조직 (현재 ${c}명 → 계획 ${p}명)`,mxSub:'2. 업무분장 (● 주 담당 · ○ 부 담당)',sumSub:'3. 현황 요약',ruleL:'원칙'},
- th:{undo:'ย้อนกลับ',copy:'คัดลอกตาราง',ppt:'ส่งออก PowerPoint',editHead:'✎ แก้ไขหัวเรื่อง',orgH:'1. ผังองค์กร',orgHint:'กดชื่อคน · ชื่อทีม (✎) เพื่อแก้ไข',vSld:'แบบผังไฟฟ้า',addTeam:'+ เพิ่มวงจร (ทีม)',up:'▲ ขึ้นชั้นบน',down:'▼ ลงชั้นล่าง',lvl:'ลำดับชั้นใน MAIN',photo:'รูปภาพ',phPick:'เลือกรูป',phDel:'ลบรูป',phBad:'อ่านรูปไม่ได้',newTeam:'ทีมใหม่',order:'ลำดับ',left:'◀ ไปหน้า',right:'ไปหลัง ▶',moveTo:'ย้ายบุคลากรไปทีม',dragHint:'ลากการ์ดบุคคลเพื่อย้ายทีมได้',vCard:'แบบการ์ด',bus:'MAIN BUS — ทีมซ่อมบำรุง',mainT:'MAIN · ภาพรวม',spare:'SPARE',loadH:'ภาระงาน (รายบุคคล)',mxH:'2. การแบ่งงาน · ความคืบหน้า',addT:'+ เพิ่มงาน',leg:'● หลัก  ○ รอง — กดช่อง ● → ○ → ว่าง',
+ th:{undo:'ย้อนกลับ',copy:'คัดลอกตาราง',ppt:'ส่งออก PowerPoint',editHead:'✎ แก้ไขหัวเรื่อง',orgH:'1. ผังองค์กร',orgHint:'กดชื่อคน · ชื่อทีม (✎) เพื่อแก้ไข',vSld:'แบบผังไฟฟ้า',addTeam:'+ เพิ่มวงจร (ทีม)',hcTeam:'ทีม',hcRole:'ตามตำแหน่ง',hcTot:'รวม',up:'▲ ขึ้นชั้นบน',down:'▼ ลงชั้นล่าง',lvl:'ลำดับชั้นใน MAIN',photo:'รูปภาพ',phPick:'เลือกรูป',phDel:'ลบรูป',phBad:'อ่านรูปไม่ได้',newTeam:'ทีมใหม่',order:'ลำดับ',left:'◀ ไปหน้า',right:'ไปหลัง ▶',moveTo:'ย้ายบุคลากรไปทีม',dragHint:'ลากการ์ดบุคคลเพื่อย้ายทีมได้',vCard:'แบบการ์ด',bus:'MAIN BUS — ทีมซ่อมบำรุง',mainT:'MAIN · ภาพรวม',spare:'SPARE',loadH:'ภาระงาน (รายบุคคล)',mxH:'2. การแบ่งงาน · ความคืบหน้า',addT:'+ เพิ่มงาน',leg:'● หลัก  ○ รอง — กดช่อง ● → ○ → ว่าง',
   kPeople:'บุคลากร',kPeopleS:(c,p)=>`ปัจจุบัน ${c} → แผน ${p}`,kPlan:'รอรับเพิ่ม',kProg:'ความคืบหน้าเฉลี่ย 5 ภารกิจ',kNoM:'งานที่ไม่มีผู้รับผิดชอบหลัก',kHot:'งานมากที่สุด',unitP:'คน',unitT:'งาน',
   cur:'ปัจจุบัน',plan:'แผน',planned:'รอรับเพิ่ม',add:'+ บุคลากร',m:'หลัก',s:'รอง',core:'5 ภารกิจหลัก',daily:'งานประจำ',task:'งาน',due:'ช่วงเวลา',st:'สถานะ',pct:'คืบหน้า',noM:'ไม่มีผู้รับผิดชอบหลัก',loadT:'จำนวนงาน',
   sts:{plan:'แผน',prog:'กำลังทำ',done:'เสร็จ',late:'ล่าช้า',ongoing:'ประจำ'},
@@ -388,16 +402,27 @@ function card(p) {
 }
 const BRK = '<svg class="brk" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="4" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 0v8M10 18v8M7 18l7-9" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
 const GND = '<svg class="gnd" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 0v6M2 6h16M5 11h10M8 16h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+function headRows() {
+  const rows = S.teams.map((tm, i) => { const ps = S.people.filter(p => p.team === tm.id); return { n: (i ? 'F' + i + ' · ' : '') + tn(tm), c: ps.filter(p => !p.plan).length, p: ps.length }; });
+  rows.push({ n: T().hcTot, c: rows.reduce((a, r) => a + r.c, 0), p: rows.reduce((a, r) => a + r.p, 0), tot: true });
+  return rows;
+}
+function roleRows() {
+  const m = new Map(); S.people.forEach(p => { const k = (p.role || '—').trim(); const r = m.get(k) || { n: k, c: 0, p: 0 }; r.p++; if (!p.plan) r.c++; m.set(k, r); });
+  return [...m.values()].sort((a, b) => b.p - a.p);
+}
 function mainTiers(mg) {
   const ts = tiersOf(S.people.filter(p => p.team === mg.id)); if (!ts.length) ts.push([]);
   const t = T(), st = stats();
-  const hc = `<div class="hc"><small>${esc(t.kPeople)}</small><b>${st.tot}<span> ${esc(t.unitP)}</span></b><div class="p">${esc(t.kPeopleS(st.cur, st.tot))}</div><div class="p">${esc(t.kPlan)} <em>${st.planN}</em> ${esc(t.unitP)}</div></div>`;
-  return hc + ts.map(row => `<div class="tier">${row.map(card).join('')}</div>`).join('') + (ro ? '' : `<button class="add madd" data-add="${esc(mg.id)}">${esc(t.add)}</button>`);
+  const hc = `<div class="hc"><small>${esc(t.kPeople)}</small><b>${st.tot}<span> ${esc(t.unitP)}</span></b><div class="p">${esc(t.kPeopleS(st.cur, st.tot))} · ${esc(t.kPlan)} <em>${st.planN}</em></div>
+    <table><thead><tr><th>${esc(t.hcTeam)}</th><th>${esc(t.cur)}</th><th>${esc(t.plan)}</th></tr></thead><tbody>${headRows().map(r => `<tr${r.tot ? ' class="tot"' : ''}><td title="${esc(r.n)}">${esc(r.n)}</td><td>${r.c}</td><td class="${r.p > r.c ? 'up' : ''}">${r.p}</td></tr>`).join('')}</tbody></table>
+    <div class="roles">${roleRows().map(r => `<span>${esc(r.n)} ${r.p}${r.p > r.c ? ` <em>(+${r.p - r.c})</em>` : ''}</span>`).join('')}</div></div>`;
+  return hc + `<div class="tw">${ts.map(row => `<div class="tier">${row.map(card).join('')}</div>`).join('')}${S.orgView !== 'card' ? `<span class="mtag">${esc(t.mainT)}</span>` : ''}</div>` + (ro ? '<span></span>' : `<button class="add madd" data-add="${esc(mg.id)}">${esc(t.add)}</button>`);
 }
 function orgHTML() {
   const t = T(), mg = S.teams[0], rest = S.teams.slice(1);
   if (S.orgView !== 'card') {
-    return `<div class="sld" style="color:var(--navy)"><div class="main" data-team="${esc(mg.id)}">${mainTiers(mg)}<span class="mtag">${esc(t.mainT)}</span></div>
+    return `<div class="sld" style="color:var(--navy)"><div class="main" data-team="${esc(mg.id)}">${mainTiers(mg)}</div>
     <div class="sldx"><div class="sldin" style="--n:${rest.length + (ro ? 0 : 1)}"><div class="bus"><span>${esc(t.bus)}</span></div>
     <div class="fds" style="--n:${rest.length + (ro ? 0 : 1)}">${rest.map((tm, i) => { const ps = S.people.filter(p => p.team === tm.id), c = ps.filter(p => !p.plan).length;
       return `<section class="fd" data-team="${esc(tm.id)}">${BRK}<button class="fh" title="${esc(tn(tm) + ' — ' + (td_(tm) || ''))}" data-tm="${esc(tm.id)}"><span class="pen">✎</span><b>${esc(tn(tm))}</b><small>${esc(td_(tm))}</small></button>
@@ -543,7 +568,7 @@ async function buildPPT(pick, fileName) {
   if (pick.includes(1) && S.orgView !== 'card') {
     const s = frame(t.orgSub(st.cur, st.tot));
     const mg = S.teams[0], rest = S.teams.slice(1), tiers = tiersOf(S.people.filter(p => p.team === mg.id));
-    const mh = tiers.length > 1 ? .5 : .56, mstep = mh + .14, dy = Math.max(0, tiers.length - 1) * mstep;
+    const mh = tiers.length > 1 ? .5 : .56, mstep = mh + .14, HR = headRows(), dy = Math.max(Math.max(0, tiers.length - 1) * mstep, 1.36 + (HR.length + 1) * .2 + .32 - 2.3);
     const pic = (id, x, y, sz) => { const d = photoOf(id); if (d) s.addImage({ data: d.replace(/^data:/, ''), x, y, w: sz, h: sz, rounding: true }); return !!d; };
     tiers.forEach((row, r) => { const mw = 2.3, mgap = .15, mx0 = 6.667 - (row.length * mw + (row.length - 1) * mgap) / 2, y = 1.38 + r * mstep;
       if (r) s.addShape(pres.ShapeType.line, { x: 6.667, y: y - .14, w: 0, h: .14, line: { color: NAVY, width: 2.5 } });
@@ -552,7 +577,11 @@ async function buildPPT(pick, fileName) {
         const hp = pic(p.id, x + .06, y + .05, mh - .1);
         s.addText([{ text: p.name, options: { bold: true, fontSize: 12, color: '151B26', breakLine: true } }, { text: p.role || '', options: { fontSize: 9, color: '5D6878' } }],
           { x: hp ? x + mh : x, y, w: hp ? mw - mh : mw, h: mh, fontFace: F, align: hp ? 'left' : 'center', valign: 'middle', margin: 2, isTextBox: true }); }); });
-    const mEnd = 1.38 + dy + mh;
+    const mEnd = 1.38 + Math.max(0, tiers.length - 1) * mstep + mh;
+    { const hr = HR, rh = .2, fz = 7.5;
+      s.addTable([[t.hcTeam, t.cur, t.plan].map((x, i) => ({ text: x, options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: i ? 'center' : 'left' } })),
+        ...hr.map(r => [{ text: r.n, options: { bold: !!r.tot, color: r.tot ? NAVY : '151B26' } }, { text: String(r.c), options: { align: 'center', bold: !!r.tot } }, { text: String(r.p), options: { align: 'center', bold: true, color: r.p > r.c ? RED : '151B26' } }])],
+        { x: .4, y: 1.36, w: 2.9, colW: [2.0, .45, .45], rowH: rh, fontFace: F, fontSize: fz, border: { type: 'solid', pt: .5, color: GRID }, valign: 'middle', margin: [0, .04, 0, .04] }); }
     s.addText(t.mainT, { x: 6.75, y: mEnd + .02, w: 2, h: .22, fontFace: F, fontSize: 8, bold: true, color: NAVY, margin: 0, isTextBox: true });
     s.addShape(pres.ShapeType.line, { x: 6.667, y: mEnd, w: 0, h: 2.3 + dy - mEnd, line: { color: NAVY, width: 2.5 } });
     s.addShape(pres.ShapeType.rect, { x: .4, y: 2.3 + dy, w: 12.53, h: .08, fill: { color: NAVY }, line: { color: NAVY, width: 0 } });
