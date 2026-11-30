@@ -103,6 +103,7 @@
   .pd-preset { padding:6px 11px; border:1px solid rgba(255,255,255,.45); border-radius:14px;
                background:rgba(255,255,255,.12); color:#fff; font-size:12px; cursor:pointer; }
   .pd-preset:hover { background:rgba(255,255,255,.28); }
+@media print{ @page{size:A4 landscape;margin:8mm;} .upload-bar,.controls{display:none !important;} body{background:#fff;} }
 </style>
 </head>
 <body>
@@ -1849,7 +1850,58 @@ async function onResetClick(){
   setStatus('초기화되었습니다 (초기 이력 데이터로 복원). 필요하면 새로고침 버튼으로 구글시트를 다시 불러오세요.');
 }
 
-function exportPDF(){ alert('PDF 다운로드는 추후 추가됩니다.'); }
+/* ===== PDF 다운로드 — 화면 그대로 A4 가로로 저장 (카드 경계에서 페이지 나눔) ===== */
+function loadLib(src, test){
+  return new Promise((res, rej)=>{ if (test()) return res();
+    const s = document.createElement('script'); s.src = src; s.onload = ()=>res(); s.onerror = ()=>rej(new Error('라이브러리를 불러오지 못했습니다: '+src)); document.head.appendChild(s); });
+}
+async function exportPDF(){
+  const btn = document.querySelector('.pdfbtn'), old = btn ? btn.textContent : '';
+  if (btn){ btn.disabled = true; btn.textContent = '⏳ PDF 만드는 중...'; }
+  try{
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', ()=>window.html2canvas);
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', ()=>window.jspdf);
+    const root = document.querySelector('.container');
+    const wk = (document.getElementById('viewModeSelect')||{}).value === 'period'
+      ? `${(document.getElementById('periodStart')||{}).value||''} ~ ${(document.getElementById('periodEnd')||{}).value||''}`
+      : `${(document.getElementById('weekSelect')||{}).value||''} (${(document.getElementById('weekRangeStart')||{}).value||''} ~ ${(document.getElementById('weekRangeEnd')||{}).value||''})`;
+    const scopeEl = document.getElementById('scopeSelect'), scope = scopeEl ? scopeEl.options[scopeEl.selectedIndex].text : '';
+    /* 페이지를 나눌 수 있는 자리 (카드·큰 블록의 아래 끝) */
+    const rt = root.getBoundingClientRect().top;
+    const brk = [...root.querySelectorAll('header, .quad-card, .container > div, .container > section, .quad-grid > *')]
+      .map(e=>e.getBoundingClientRect().bottom - rt).filter(y=>y > 0).sort((a,b)=>a-b);
+    const SC = 2;
+    const cv = await html2canvas(root, { scale:SC, useCORS:true, backgroundColor:'#ffffff', logging:false,
+      windowWidth: Math.max(document.documentElement.scrollWidth, root.scrollWidth),
+      onclone: doc => {
+        doc.querySelectorAll('.upload-bar, .controls').forEach(e=>e.style.display='none');
+        const st = doc.getElementById('statusLine'); if (st) st.textContent = `보고 기간: ${wk} · 범위: ${scope} · 출력 ${new Date().toLocaleString('ko-KR')}`;
+      } });
+    /* 컨트롤을 숨긴 만큼 위치가 당겨짐 → 나눔 자리 보정 */
+    const hid = [...root.querySelectorAll('.upload-bar, .controls')].reduce((a,e)=>a + e.getBoundingClientRect().height, 0);
+    const brks = brk.map(y=>Math.max(0, y - hid) * SC);
+    const { jsPDF } = window.jspdf, pdf = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+    const PW = 297, PH = 210, M = 8, iw = PW - M*2, mmPerPx = iw / cv.width, pagePx = Math.floor((PH - M*2) / mmPerPx);
+    let y0 = 0, page = 0;
+    while (y0 < cv.height - 4){
+      let y1 = Math.min(cv.height, y0 + pagePx);
+      if (y1 < cv.height){ const c = brks.filter(b=>b > y0 + pagePx*0.35 && b <= y1); if (c.length) y1 = c[c.length-1]; }
+      const pc = document.createElement('canvas'); pc.width = cv.width; pc.height = y1 - y0;
+      const g = pc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,pc.width,pc.height); g.drawImage(cv, 0, -y0);
+      if (page++) pdf.addPage();
+      pdf.addImage(pc.toDataURL('image/jpeg', 0.92), 'JPEG', M, M, iw, pc.height * mmPerPx);
+      pdf.setFontSize(8); pdf.setTextColor(150); pdf.text(`${page}`, PW - M, PH - 3, { align:'right' });
+      y0 = y1;
+    }
+    const tag = ((document.getElementById('weekSelect')||{}).value || 'OEE').replace(/[^\w-]/g,'');
+    pdf.save(`STC_OEE_${tag}_${new Date().toISOString().slice(0,10)}.pdf`);
+  }catch(e){
+    console.error(e);
+    if (confirm('PDF 자동 저장에 실패했습니다 (' + e.message + ').\n인쇄 창에서 「PDF로 저장」으로 하시겠습니까?')) window.print();
+  }finally{
+    if (btn){ btn.disabled = false; btn.textContent = old; }
+  }
+}
 
 /* =========================================================================
    8. Init — load cached/seed data first (so the page is never blank),
