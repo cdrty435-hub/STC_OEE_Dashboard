@@ -1555,7 +1555,11 @@ async function f2Fetch(k){
     try{
       const res = await fetch(u + (u.indexOf('?')>=0?'&':'?') + '_=' + Date.now(), {cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status);
       const rows = parseCSV(await res.text());
-      if(rows.length && F2_NEED[k].every(h=>hasCol(rows,h))) return rows;
+      if(rows.length && F2_NEED[k].every(h=>hasCol(rows,h))){
+        /* 시트 머리글이 「캐스팅불량」으로 바뀌어도 그대로 읽는다 (내부 키 = 다캐불량) */
+        if(hasCol(rows,'캐스팅불량') && !hasCol(rows,'다캐불량')) rows.forEach(r=>{ r['다캐불량'] = r['캐스팅불량']; });
+        if(k==='det') rows.forEach(r=>{ if(String(r['계통']||'').trim()==='캐스팅불량') r['계통'] = '다캐불량'; });
+        return rows; }
       last = new Error(`「${F2_TAB[k]}」 머리글이 아님`);
     }catch(e){ last = e; }
   }
@@ -1564,21 +1568,22 @@ async function f2Fetch(k){
 /* 불량유형 이름을 화면 언어에 맞춘다 — 코드(1~50)는 원본 열 위치라 고정이므로 코드로 찾는다.
    · 한국어: 사내 코드표(아래) · 영어/태국어: 원본 Search_Detail_MCT 이름("Peel off ผิวลอกล่อน")을 영어·태국어 부분으로 나눠 쓴다.
    · 원본 이름이 한국어뿐이면(예전 파일) 영어·태국어 화면에서도 한국어로 둔다. */
-const F2_CODE_KO = ['','기포','미성형','박리','부러짐','깨짐','굽힘','틀어짐','휨','파임','트리밍','변형','핀 들어감','부푸름','소착','오염(Dirty)','흑색 얼룩(Black Stain)',
-  '쇼트 불량','톨 부러짐','부저치 들어감','들어감','칩 마크','스크래치','줄 자국(Filing mark)','날 자국(Blade mark)','톨 마크','가공 오버','드릴 불량','밀링 불량','절삭 불량','연마 불량','사상 불량',
-  '가공 안됨','탭 불량','셋팅 불량','스펙 포지션','스펙 평행도','제품 조도 불량','데이텀 불량','두께 불량','치수 불량','내경 불량','위치 불량','제품 혼입','리크 테스트','절단 테스트','기타',
-  '부푸름(협력사)','도금 불량','백녹','고객 불량'];
+/* 2026-12 사내 불량유형 (F2_불량코드 B열과 같게) — 시트 B열이 한국어면 시트 이름이 우선 */
+const F2_CODE_KO = ['','기포','미성형','박리','부러짐','깨짐','굽힘','틀어짐','휨','파임','트리밍','변형','핀 들어감','부푸름','소착','Dirty 오염','Black Stain 오염','쇼트 불량','툴 부러짐','부디처 들어감','들어감','칩 마크','Scratch 긁힘','Filing mark 긁힘','Blade mark 휨','툴 마크','가공 오버','드릴 불량','Milling defect 밀링 불량','Cutting defect 밀링 불량','연마 불량','사상 불량','가공 안됨','탭 불량','셋팅 불량','스펙 포지션','스펙 평행도','제품 조도 불량','데이텀 불량','두께 불량','치수 불량','내경 불량','위치 불량','제품 혼입','리크 테스트','절단 테스트','기타','부푸름(협력사)','도금 불량','백녹','고객 불량'];
+/* 원래 영어 이름 — 생산실적(In-Out) 열 이름을 코드표와 맞출 때 씀 (시트 B열을 한국어로 바꿔도 FAC1/FAC2 구분 유지) */
+const F2_CODE_EN = ['','Porosity','Unmold short-shot','Peel off','Broken','Crack','Drag Mark (mold)','Squashed','Bend','Chip off (d/c)','Trimming','Deformed','Ejector pin impression mark','Swell','Slag (Rough)','Dirty','Black Stain','Shot blast','Broken Tap','Hit','Dents','Chip mark','Scratch','Filing mark','Blade mark','Striped','Over machine (mc)','Drilling defect','Milling defect','Cutting defect','Grinding defect','Filling defect','Incomplete facing','Thread defect','Setting','Spec Position','Spec Parallel','Spec Flatness','Spec Datum','Spec Thickness','Spec Dimension','Spec Diameter','Spec Distance','Mixed Part','Leak test','C/T CMM','Others','Blister','Poor adhesion (plating)','White Stain','Exchange Cutomer Ng'];
 function f2DefName(code, orig){
   const o = String(orig||'').trim(), c = parseInt(code,10);
   const hasTh = /[฀-๿]/.test(o), hasKo = /[가-힣]/.test(o);
-  if(LANG==='ko') return (c>=1 && c<=50 && F2_CODE_KO[c]) ? F2_CODE_KO[c] : o;
+  if(LANG==='ko'){ const sh = F2.code && F2.code.nameByCode && F2.code.nameByCode[c]; return sh || ((c>=1 && c<=50 && F2_CODE_KO[c]) ? F2_CODE_KO[c] : o); }
   if(hasKo && !hasTh) return o;
   const i = o.search(/[฀-๿]/);
   if(LANG==='th') return i>=0 ? o.slice(i).trim() : o;
   return i>0 ? o.slice(0,i).trim() : o;
 }
 function f2Localize(){
-  F2.det.forEach(r=>{ if(r._orig===undefined) r._orig = r['불량유형']; r['불량유형'] = f2DefName(r['코드'], r._orig); });
+  F2.det.forEach(r=>{ if(r._pm){ r['불량유형'] = f2pLoc(r._raw); return; }
+    if(r._orig===undefined) r._orig = r['불량유형']; r['불량유형'] = f2DefName(r['코드'], r._orig); });
 }
 /* 품번 → 모델 (원본 Master list 기준). Part name 앞에 모델명을 붙여 풀네임으로 표시 */
 const F2_PART_MODEL = { 'CF624L3LAA02':'CT', 'CF623L3LAA03':'CT', 'CF620CTEAA-01':'CT', 'CF620CTEBA-01':'CT',
@@ -1628,12 +1633,13 @@ async function loadF2(){
     F2.pmd = b.status==='fulfilled' ? f2pNormD(b.value) : []; });
   try{
     F2.pd = await f2Fetch('pd');
-    try{ F2.det = await f2Fetch('det'); f2Localize(); }catch(e){ F2.det = []; }
+    try{ F2.det = await f2Fetch('det'); await codeJob; f2Localize(); }catch(e){ F2.det = []; }
     try{ F2.mq  = await f2Fetch('mq');  }catch(e){ F2.mq  = []; }   /* 설비별 가공 실적용 (없어도 나머지는 뜬다) */
     f2NormParts(F2.pd); f2NormParts(F2.det); f2NormParts(F2.mq);
     F2.loaded = true; F2.at = new Date();
   }catch(e){ F2.loaded = false; F2.err = e.message || String(e); F2.at = new Date(); }
   await pmJob; await pqJob; await sbJob; await mmJob; await ioJob;
+  if(F2.loaded) try{ f2AddPmParts(); }catch(e){ console.warn('HS-15', e); }
   F2.loading = false;
   renderF2(); if(RAW.a.length) renderOverview();
   if(activeTab==='focus' && typeof renderFocus==='function') renderFocus();
@@ -2150,6 +2156,34 @@ const f2pOp = v => String(v==null?'':v).split(/\s+\/\s+/).map(f2pOp1).filter(Boo
 const f2pMc = v => { const s = String(v||'').trim(), m = s.match(/^M\s*C\s*(T?)\s*[-_ ]?0*(\d{1,2})$/i); return m ? (m[1] ? 'MCT'+parseInt(m[2],10) : 'MC'+f2p2(m[2])) : s; };
 const f2pFr = v => { const n = f2n(v); return n > 1.5 ? n/100 : n; };   /* 0.898 · 89.8% · 89.8 모두 → 0.898 */
 const f2pWeek = d => 'W' + f2p2(39 + Math.floor(f2DayDiff('2026-09-16', d) / 7));   /* 주차 열이 빈 경우만 (수~화, W39 = 9/16~9/22) */
+/* ===== MCT 가공 현황에 넣을 생산실적(In-Out) 품번 — QC 원본(Search_Detail_MCT)에 없는 HS-15 (MCT6) =====
+   F2_생산실적 행을 F2_품번일별 · F2_불량상세 · F2_MCT_Q 모양으로 바꿔 붙인다 → KPI · 품번별 실적 · 설비별 · TOP5 · 추이에 같이 나온다.
+   · 투입(Total) = 첫 OP Total · NG = 불량유형 열 합 (Mat'l 제외 — QC 원본과 같게) · Mat'l = Before + After · 캐스팅/가공 = 불량 열을 F2_불량코드 D열로 나눔 */
+const F2_PM_EXTRA = [/HS-?15/i];
+function f2AddPmParts(){
+  if(!F2.pm || !F2.pm.length) return;
+  const inPd = new Set(F2.pd.map(r=>String(r['Part no.']||'').trim()));
+  const rows = F2.pm.filter(r=>F2_PM_EXTRA.some(re=>re.test(r.name)) && !inPd.has(r.pn) && !r.dup);
+  if(!rows.length) return;
+  const facOf = F2P.defs.map(k=>f2FacOf(f2pRaw(k)).fac);
+  const G = {};
+  rows.forEach(r=>{ const k = r.d+'|'+r.pn; const g = G[k] || (G[k] = { r, ops:{}, n:0, mat:0, f1:0, f2:0, df:F2P.defs.map(()=>0), tq:0, mc:r.mc });
+    const o = g.ops[r.op] || (g.ops[r.op] = { t:0, f:0 }); o.t += r.t; o.f += r.f;
+    g.n += r.n; g.mat += r.mb + r.ma; g.tq = Math.max(g.tq, r.tq||0);
+    r.df.forEach((v,i)=>{ g.df[i] += v; if(facOf[i]==='FAC1') g.f1 += v; else g.f2 += v; }); });
+  const pdAdd = [], mqAdd = [], detAdd = [];
+  Object.values(G).forEach(g=>{ const r = g.r, op0 = Object.keys(g.ops).sort((a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0))[0], t = g.ops[op0].t;
+    g.n = Math.max(g.f1 + g.f2, g.n - g.mat);   /* QC 원본과 같게 NG = 불량유형 합 (Mat'l 은 따로) */
+    const base = { '일자':r.d, '주차':r.w, '원본주차':'', '공장':'FAC2', 'Part name':r.name, 'Part no.':r.pn, _pm:1 };
+    pdAdd.push({ ...base, '공정':'MCT', "Total Q'ty":t, "FG Q'ty":Math.max(0,t-g.n), "NG Q'ty":g.n, "Mat'l NG":g.mat, '다캐불량':g.f1, '가공불량':g.f2, '협력사불량':0, '고객불량':0, '설비':g.mc });
+    mqAdd.push({ ...base, '설비명':g.mc, 'OP':op0, 'UPD_95':g.tq, '생산수량':t, '양품':Math.max(0,t-g.n), '불량수량':g.n, '다캐불량':g.f1, '가공불량':g.f2, '협력사불량':0, '고객불량':0, "Mat'l NG":g.mat });
+    g.df.forEach((v,i)=>{ if(v>0) detAdd.push({ ...base, '공정':'MCT', '설비명':g.mc, '구분':'NG', '코드':'', _raw:f2pRaw(F2P.defs[i]), '불량유형':f2pDefName(F2P.defs[i]),
+      '계통':facOf[i]==='FAC1'?'다캐불량':'가공불량', '수량':v }); });
+  });
+  f2NormParts(pdAdd); f2NormParts(mqAdd); f2NormParts(detAdd);
+  F2.pd = F2.pd.concat(pdAdd); F2.mq = F2.mq.concat(mqAdd); F2.det = F2.det.concat(detAdd);
+  F2.pmExtra = pdAdd.length;
+}
 function f2pNorm(rows){
   F2P.opFix = 0;
   if(!rows || !rows.length) return [];
@@ -2174,8 +2208,8 @@ function f2pNormD(rows){
   F2P.opFix = keep; return out;
 }
 /* 불량유형 이름 — 한국어 화면은 한글로 (원본 In-Out Data 영어 이름 기준) */
-const F2P_KO = { 'striped':'줄무늬', 'scratch':'스크래치', 'hit':'찍힘', 'dent, chip mark':'눌림 · 칩 마크', 'dent':'눌림', 'chip mark':'칩 마크',
-  'porosity':'기포', 'squashed':'틀어짐', 'deep crack':'크랙', 'crack':'크랙', 'peel off':'박리', 'stain':'얼룩', 'spec out':'치수 불량', 'other':'기타', 'others':'기타',
+const F2P_KO = { 'striped':'툴 마크', 'scratch':'Scratch 긁힘', 'hit':'부디처 들어감', 'dent, chip mark':'들어감 · 칩 마크', 'dent':'들어감', 'chip mark':'칩 마크',
+  'porosity':'기포', 'squashed':'틀어짐', 'deep crack':'깨짐', 'crack':'깨짐', 'peel off':'박리', 'stain':'Black Stain 오염', 'spec out':'치수 불량', 'other':'기타', 'others':'기타',
   "mat'l before":'소재 불량 (가공 전)', "mat'l after":'소재 불량 (가공 후)', "mat'l":'소재 불량', 'setting':'셋팅 불량' };
 const f2pLoc = n => LANG==='ko' ? (F2P_KO[String(n).trim().toLowerCase()] || n) : n;
 const f2pRaw = k => k.replace(/^불량_/,'');
@@ -2397,7 +2431,7 @@ function f2pDayMatrix(pred, S, pFrom, dTo){
 /* FAC2 Measure (전 설비) — 불량유형을 가공(FAC2) / 캐스팅(소재) / 기타로 나눈다 (F2_불량상세 계통 기준과 맞춤) */
 function f2pGrp(name){
   const k = String(name).toLowerCase();
-  if(/mat'?l|porosity|peel|crack|squash|stain|short|swell|broken|bend|deform|dirty|소재|기포|박리|크랙|틀어짐|얼룩/.test(k)) return '다캐불량';
+  if(/mat'?l|porosity|peel|crack|squash|stain|short|swell|broken|bend|deform|dirty|소재|기포|박리|크랙|깨짐|틀어짐|얼룩|오염/.test(k)) return '다캐불량';
   if(/^other|^기타/.test(k)) return '기타';
   return '가공불량';
 }
@@ -2417,14 +2451,14 @@ async function f2CodeFetch(){
         if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q = false; } else f += c; }
         else if(c==='"') q = true; else if(c===','){ row.push(f); f=''; } else if(c==='\r'){} else if(c==='\n'){ row.push(f); A.push(row); row=[]; f=''; } else f += c; }
       if(f.length || row.length){ row.push(f); A.push(row); }
-      if(A.length > 1 && String(A[0][0]).trim()==='코드') return A.slice(1).map(v=>({ '코드':v[0], '불량유형':v[1], '계통':v[2], '_d':v[3] }));
+      if(A.length > 1 && String(A[0][0]).trim()==='코드') return A.slice(1).map(v=>({ '코드':v[0], '불량유형':v[1], '계통':v[2], '_d':v[3], '_en':v[4] }));
       last = new Error('F2_불량코드 머리글 아님');
     }catch(e){ last = e; }
   }
   throw last || new Error('F2_불량코드 없음');
 }
 function f2CodeLoad(rows){
-  const C = { byCode:{}, byName:{}, n:0, err:false };
+  const C = { byCode:{}, byName:{}, nameByCode:{}, n:0, err:false };
   (rows||[]).forEach(r=>{
     const d = String(r['_d']||'').trim(), g = String(r['계통']||'').trim();
     /* D열 FAC1 → FAC1 · FAC2/VOC(협력사·고객) → FAC2 쪽 (FAC1 다이캐스팅 원인이 아닌 것) · D열이 비면 계통으로 */
@@ -2432,10 +2466,16 @@ function f2CodeLoad(rows){
     if(!fac) return;
     const c = parseInt(r['코드'],10), name = String(r['불량유형']||'').trim();
     if(c) C.byCode[c] = fac;
+    if(c && /[가-힣]/.test(name)) C.nameByCode[c] = name;
+    const en = String(r['_en']||'').trim() || (c && F2_CODE_EN[c]) || '';
+    if(en){ const k = f2Nm(en.replace(/[฀-๿,]+/g,' ').trim()); if(k && !C.byName[k]) C.byName[k] = fac; }
     if(name){ C.byName[f2Nm(name)] = fac;
       (name.match(/[가-힣]+(?:\s*[가-힣]+)*/g)||[]).concat(name.match(/[A-Za-z][A-Za-z' ]*[A-Za-z]/g)||[]).forEach(t=>{ const k = f2Nm(t); if(k.length>=2 && !C.byName[k]) C.byName[k] = fac; }); }
     C.n++;
   });
+  /* 같은 이름이 다른 계통에 또 있으면 (예: 13 부푸름 · 47 부푸름) 뒤쪽에 계통을 붙여 구분 */
+  const seen = {}; Object.keys(C.nameByCode).map(Number).sort((a,b)=>a-b).forEach(c=>{ const nm = C.nameByCode[c];
+    if(seen[nm]){ const g = (rows.find(r=>parseInt(r['코드'],10)===c)||{})['계통']; C.nameByCode[c] = `${nm}(${String(g||'').trim()||c})`; } else seen[nm] = 1; });
   F2.code = C;
 }
 /* 이름 또는 코드 → { fac:'FAC1'|'FAC2', guess:bool } */
