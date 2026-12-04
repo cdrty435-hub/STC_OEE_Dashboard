@@ -2138,8 +2138,23 @@ const f2p2 = n => String(n).padStart(2,'0');
 function f2pDate(v){
   const s = String(v==null?'':v).trim(); let m;
   if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return `${m[1]}-${f2p2(m[2])}-${f2p2(m[3])}`;
-  if((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))){ let a = +m[1], b = +m[2]; if(a>12){ const x=a; a=b; b=x; } return `${m[3]}-${f2p2(a)}-${f2p2(b)}`; }
+  if((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))){ let a = +m[1], b = +m[2]; if(a>12 || (F2P.dm && b<=12)){ const x=a; a=b; b=x; } return `${m[3]}-${f2p2(a)}-${f2p2(b)}`; }
   return '';
+}
+/* 일/월 순서가 애매한 날짜(1/12/2026 = 1월 12일? 12월 1일?) — 같은 행의 주차(W49)와 맞는 쪽을 고른다
+   + 시트 전체에서 앞 숫자가 12보다 큰 날짜(25/11/2026)가 있으면 일/월 순서로 본다 */
+function f2pDmScan(rows){
+  let dm = 0, md = 0;
+  (rows||[]).forEach(r=>{ const m = String(r['일자']==null?'':r['일자']).trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/); if(!m) return; if(+m[1]>12) dm++; else if(+m[2]>12) md++; });
+  F2P.dm = dm > md;
+}
+function f2pDateW(v, w){
+  const d = f2pDate(v); w = String(w||'').trim().toUpperCase();
+  const m = String(v==null?'':v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(!d || !m || !w || +m[1]>12 || +m[2]>12 || m[1]===m[2] || typeof f2pWeek!=='function') return d;
+  if(f2pWeek(d) === w) return d;
+  const alt = `${m[3]}-${d.slice(8,10)}-${d.slice(5,7)}`;
+  return f2pWeek(alt) === w ? alt : d;
 }
 /* OP : '2026-10-20' · '10/20/2026' (시트가 날짜로 바꾼 것) → '10-20' · '10.0' → '10' · 여러 OP 는 ' / ' 로 이어져 있음 */
 function f2pOp1(v){
@@ -2189,8 +2204,9 @@ function f2pNorm(rows){
   if(!rows || !rows.length) return [];
   const keys = Object.keys(rows[0]);
   F2P.defs = keys.filter(k=>/^불량_/.test(k)); F2P.loss = keys.filter(k=>/^로스_/.test(k));
+  f2pDmScan(rows);
   return rows.map(r=>{
-    const d = f2pDate(r['일자']); if(!d) return null;
+    const d = f2pDateW(r['일자'], r['주차']); if(!d) return null;
     const o = { d, w:String(r['주차']||'').trim(), mc:f2pMc(r['설비']), op:f2pOp(r['OP']), pn:String(r['품번(QC)']||r['품번']||'').trim(),
       name:String(r['Part name']||'').trim(), t:f2n(r['Total']), f:f2n(r['FG']), n:f2n(r['NG']), mb:f2n(r["Mat'l Before"]), ma:f2n(r["Mat'l After"]), set:f2n(r['Setting']),
       p:f2n(r['계획(h)']), a:f2n(r['실가동(h)']), tl:f2n(r['총로스(분)']), oee:f2pFr(r['OEE']), tq:f2n(r['목표수량']),
@@ -2202,7 +2218,8 @@ function f2pNorm(rows){
 }
 function f2pNormD(rows){
   const keep = F2P.opFix;   /* OP 복원 건수는 F2_생산실적 기준으로만 센다 */
-  const out = (rows||[]).map(r=>{ const d = f2pDate(r['일자']); if(!d) return null;
+  f2pDmScan(rows);
+  const out = (rows||[]).map(r=>{ const d = f2pDateW(r['일자'], r['주차']); if(!d) return null;
     return { d, w:String(r['주차']||'').trim() || f2pWeek(d), mc:f2pMc(r['설비']), op:f2pOp(r['OP']), t:f2n(r['Total']), f:f2n(r['FG']), n:f2n(r['NG']), p:f2n(r['계획(h)']), a:f2n(r['실가동(h)']) };
   }).filter(o=>o && o.mc);
   F2P.opFix = keep; return out;
@@ -2307,15 +2324,63 @@ function f2pTiles(A, P){
     ${f2tile(X.k.l, f2pH(A.tl), 'h', `${X.ksub.l}${d(A.tl/60, P&&P.tl/60, 1, 'h', true)}`)}
   </div>`;
 }
-/* 일별 추이 2개 — %NG + 생산 막대 / 가동률 + OEE (기간 버튼 공유) */
+/* 추이 보기 단위 — 일별 / 주별 (그래프마다 이 브라우저에 저장) */
+function qtUnitGet(id){ try{ return localStorage.getItem('stc_qt_unit_'+id) === 'week' ? 'week' : 'day'; }catch(e){ return 'day'; } }
+function qtUnitSet(id, u){ try{ localStorage.setItem('stc_qt_unit_'+id, u); }catch(e){} const f = (window.__qtRe || {})[id]; if (f) setTimeout(f, 0); }
+function qtUnitCtl(id, u){ return `<div class="qt-rng qt-unit">보기 <button type="button" class="${u==='day'?'on':''}" onclick="qtUnitSet('${id}','day')">일별</button><button type="button" class="${u==='week'?'on':''}" onclick="qtUnitSet('${id}','week')">주별</button></div>`; }
+/* 주별 기간 — { n:주 수 } = 보고 주차까지 최근 N주 · { from, to } = 주차 직접 지정 */
+function qtWkGet(id){ try{ const v = JSON.parse(localStorage.getItem('stc_qt_wk_'+id) || 'null'); if (v && (v.n || (v.from && v.to))) return v; }catch(e){} return { n:13 }; }
+function qtWkSet(id, v){
+  if (v && v.from && v.to && wkNum(v.from) > wkNum(v.to)){ const x = v.from; v.from = v.to; v.to = x; }
+  try{ localStorage.setItem('stc_qt_wk_'+id, JSON.stringify(v)); }catch(e){}
+  const f = (window.__qtRe || {})[id]; if (f) setTimeout(f, 0);
+}
+function qtWkApply(id){ const a = document.getElementById(id+'-wf'), b = document.getElementById(id+'-wt'); if (a && b && a.value && b.value) qtWkSet(id, { from:a.value, to:b.value }); }
+function qtWkPick(id, all, end){   /* all = 주차 목록(정렬) · end = 보고 주차 */
+  let r = qtWkGet(id);
+  if (!r.n && end && wkNum(end) > wkNum(r.to)) r = { from:r.from, to:end };
+  const upto = all.filter(w => !end || wkNum(w) <= wkNum(end));
+  const wks = r.n ? upto.slice(-r.n) : all.filter(w => wkNum(w) >= wkNum(r.from) && wkNum(w) <= wkNum(r.to));
+  const f0 = r.n ? (wks[0] || '') : r.from, t0 = r.n ? (wks[wks.length-1] || end) : r.to;
+  const opt = v => all.map(w => `<option${w===v?' selected':''}>${w}</option>`).join('');
+  const ctl = '<div class="qt-rng">기간 ' +
+    [4,8,13,26].map(n => `<button type="button" class="${r.n===n?'on':''}" onclick="qtWkSet('${id}',{n:${n}})">${n}주</button>`).join('') +
+    `<button type="button" class="${r.n>=1000?'on':''}" onclick="qtWkSet('${id}',{n:1000})">전체</button>` +
+    `<span class="sep"></span><select id="${id}-wf">${opt(f0)}</select><span>~</span><select id="${id}-wt">${opt(t0)}</select>` +
+    `<button type="button" class="ap${r.n?'':' on'}" onclick="qtWkApply('${id}')">적용</button></div>`;
+  return { wks, ctl };
+}
+/* 일별 추이 2개 — %NG + 생산 막대 / 가동률 + OEE (기간 버튼 공유) · 주별 보기 지원 */
 function f2pTrend(dFrom, dTo){
   const X = f2pTx();
   window.__qtRe = window.__qtRe || {}; window.__qtRe.qtF2p = () => renderF2();
-  const R = qtRangePick('qtF2p', f2pDates(), dTo);
-  const S = f2pSum(r => R.dates.includes(r.d));
-  const days = R.dates.filter(d => S.day[d] && S.day[d].t > 0);
+  const unit = qtUnitGet('qtF2p'), WK = unit === 'week';
+  let R, S, days, labels, subLabels, hiF = dFrom, hiT = dTo;
+  if (WK){
+    /* 주별: 주차(수~화)마다 합계 → x축 = 주차 · 점 = 그 주 %NG */
+    const endW = (F2.pm.find(r => r.d === dTo) || {}).w || f2pWeek(dTo);
+    const P = qtWkPick('qtF2p', f2pWeeks().filter(Boolean), endW);
+    const set = new Set(P.wks), first = {}, last = {};
+    F2.pm.forEach(r => { if(!set.has(r.w)) return; if(!first[r.w] || r.d < first[r.w]) first[r.w] = r.d; if(!last[r.w] || r.d > last[r.w]) last[r.w] = r.d; });
+    const wl = P.wks.filter(w => first[w]);
+    S = { day:{} };
+    const byW = {}; F2.pm.forEach(r => { if(set.has(r.w)) f2pAdd(byW[r.w] || (byW[r.w] = f2pMk()), r); });
+    wl.forEach(w => { S.day[first[w]] = byW[w]; });
+    days = wl.map(w => first[w]).filter(d => S.day[d] && S.day[d].t > 0);
+    const wOf = {}; wl.forEach(w => { wOf[first[w]] = w; });
+    labels = days.map(d => wOf[d]); subLabels = days.map(d => `${d.slice(5).replace('-','/')} ~ ${last[wOf[d]].slice(5).replace('-','/')}`);
+    const repW = new Set(F2.pm.filter(r => r.d >= dFrom && r.d <= dTo).map(r => r.w));
+    const hiD = days.filter(d => repW.has(wOf[d])); hiF = hiD[0] || ''; hiT = hiD[hiD.length-1] || '';
+    R = { ctl: P.ctl };
+  } else {
+    R = qtRangePick('qtF2p', f2pDates(), dTo);
+    S = f2pSum(r => R.dates.includes(r.d));
+    days = R.dates.filter(d => S.day[d] && S.day[d].t > 0);
+  }
+  R.ctl = qtUnitCtl('qtF2p', unit) + R.ctl;
   if(!days.length) return `<div class="qt-box"><div class="qt-h"><b>${X.tNg}</b></div>${R.ctl}<div style="padding:14px;color:#6b7280;font-size:12px">${X.noData}</div></div>`;
-  const sub = X.tSub.replace('{n}', days.length).replace('{a}', days[0]).replace('{b}', days[days.length-1]);
+  const sub = WK ? `${labels.length}주 (${labels[0]} ~ ${labels[labels.length-1]}) · 주차별 합계 · 노란 음영 = 보고 주차`
+    : X.tSub.replace('{n}', days.length).replace('{a}', days[0]).replace('{b}', days[days.length-1]);
   const r3 = v => v==null ? null : +v.toFixed(3);
   const sel = f2FacSel(), FC = f2pFacCols(), ON = f2FacList();
   const rateOf = (a, g) => a && a.t ? f2pSelN(a, FC, g)/a.t*100 : null;
@@ -2329,9 +2394,9 @@ function f2pTrend(dFrom, dTo){
       const on = g==='all' || ON.includes(g);
       return `<span class="it ${g.toLowerCase()}${on?' on':''}"><em>${g==='all'?`전체 <i>${sel1==='all'?'FAC1+FAC2':sel1+'만'}</i>`:g}</em><b>${v==null?'–':v.toFixed(2)+'%'}</b><small>${fmt(f2pSelN(PA, FC, gg))}/${fmt(PA.t)}</small></span>`; }).join('')}
     ${PA.t ? `<span class="sh">FAC1 비중 <b>${(f2pSelN(PA, FC, 'FAC1')/Math.max(1,PA.n)*100).toFixed(0)}%</b> · FAC2 비중 <b>${(f2pSelN(PA, FC, 'FAC2')/Math.max(1,PA.n)*100).toFixed(0)}%</b></span>` : ''}</div>`;
-  const c1 = qtTrendHtml({ id:'qtF2p', title: X.tNg + (sel1==='all' ? '' : ` — ${f2FacLbl(sel1)} 불량률`), sub, dates:days,
+  const c1 = qtTrendHtml({ id:'qtF2p', title: (WK ? X.tNg.replace('일별','주별') : X.tNg) + (sel1==='all' ? '' : ` — ${f2FacLbl(sel1)} 불량률`), sub, dates:days, labels, subLabels,
     series:ser,
-    ctl:now + f2FacCtl(FC) + R.ctl, noteScope:'FAC2', noteTag:'', target:f2Target(), tLabel:X.tg, maxLbl:12, hiLabel:X.hi, hiFrom:dFrom, hiTo:dTo,
+    ctl:now + f2FacCtl(FC) + R.ctl, noteScope:WK ? '' : 'FAC2', noteTag:'', target:f2Target(), tLabel:X.tg, maxLbl:12, hiLabel:X.hi, hiFrom:hiF, hiTo:hiT,
     bars:{ name:X.prod, vals:days.map(d=>S.day[d].t || null) },
     extra:i => { const a = S.day[days[i]]; return `${X.prod} ${a.t.toLocaleString()} · NG ${a.n.toLocaleString()} (FAC1 ${f2pSelN(a, FC, 'FAC1').toLocaleString()} · FAC2 ${f2pSelN(a, FC, 'FAC2').toLocaleString()} · Mat'l ${(a.mb+a.ma).toLocaleString()}) · ${a.mcs.size} M/C`; } });
   /* 일별 가동률 · OEE 차트는 빼기로 함 (2026-10-02) */
@@ -3933,7 +3998,7 @@ function qtTrendHtml(o){
   const hiIdx0 = (o.hiFrom && o.hiTo) ? o.dates.map((d,i)=>d>=o.hiFrom && d<=o.hiTo ? i : -1).filter(i=>i>=0) : [];
   const zoomOn = qtZoomGet(o.id) && hiIdx0.length > 0;
   if (zoomOn){ const o0 = o, ix = hiIdx0;
-    o = { ...o0, dates:ix.map(i=>o0.dates[i]), series:o0.series.map(s=>({ ...s, vals:ix.map(i=>s.vals[i]) })),
+    o = { ...o0, dates:ix.map(i=>o0.dates[i]), labels:o0.labels ? ix.map(i=>o0.labels[i]) : undefined, series:o0.series.map(s=>({ ...s, vals:ix.map(i=>s.vals[i]) })),
           bars:o0.bars ? { ...o0.bars, vals:ix.map(i=>o0.bars.vals[i]) } : o0.bars,
           extra:o0.extra ? (j=>o0.extra(ix[j])) : o0.extra, maxLbl:undefined }; }
   const tools = `<span class="qt-tools">${hiIdx0.length || zoomOn
@@ -3990,8 +4055,8 @@ function qtTrendHtml(o){
       if (xw >= 22 || inP || v===bmax) g += `<text x="${x.toFixed(1)}" y="${(y-3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="${inP?800:600}" fill="${inP?'#111827':'#64748b'}">${kf(v)}</text>`; }); }
   /* x축 라벨 (겹치지 않게 솎아냄) */
   const every = Math.ceil(n / 15);
-  o.dates.forEach((d,i)=>{ if (i % every && i !== n-1) return; const w = new Date(d+'T00:00:00Z').getUTCDay();
-    g += `<text x="${X(i).toFixed(1)}" y="${H-B+16}" text-anchor="middle" font-size="10.5" fill="${w===0?'#dc2626':'#6b7280'}">${d.slice(5).replace('-','/')}</text>`; });
+  o.dates.forEach((d,i)=>{ if (i % every && i !== n-1) return; const w = o.labels ? 1 : new Date(d+'T00:00:00Z').getUTCDay();
+    g += `<text x="${X(i).toFixed(1)}" y="${H-B+16}" text-anchor="middle" font-size="10.5" fill="${w===0?'#dc2626':'#6b7280'}">${o.labels ? o.labels[i] : d.slice(5).replace('-','/')}</text>`; });
   /* 목표선 */
   if (o.target){ const y = Y(o.target).toFixed(1);
     g += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>`
@@ -5424,6 +5489,11 @@ function qtHover(e, id){
   const x = (e.clientX - r.left) * k;
   const i = S.n===1 ? 0 : Math.max(0, Math.min(S.n-1, Math.round((x - S.L) / S.xw)));
   const d = S.o.dates[i], w = '일월화수목금토'[new Date(d+'T00:00:00Z').getUTCDay()];
+  if (S.o.labels){ ln.setAttribute('x1', S.X(i)); ln.setAttribute('x2', S.X(i)); ln.setAttribute('visibility','visible');
+    tip.innerHTML = `<b>${S.o.labels[i]}</b>${S.o.subLabels ? ` <small>${S.o.subLabels[i]}</small>` : ''}` + S.o.series.map(s=>`<div><i style="background:${s.color}"></i>${s.name} <b>${s.vals[i]==null?'–':s.vals[i].toFixed(2)+'%'}</b></div>`).join('')
+      + (S.o.extra ? `<div class="ex">${S.o.extra(i)}</div>` : '');
+    tip.style.display = 'block'; const px = S.X(i) / k, box = svg.parentNode.getBoundingClientRect().width;
+    tip.style.left = (px + 14 + 190 > box ? px - 200 : px + 14) + 'px'; tip.style.top = '8px'; return; }
   ln.setAttribute('x1', S.X(i)); ln.setAttribute('x2', S.X(i)); ln.setAttribute('visibility','visible');
   tip.innerHTML = `<b>${d} (${w})</b>` + S.o.series.map(s=>`<div><i style="background:${s.color}"></i>${s.name} <b>${s.vals[i]==null?'–':s.vals[i].toFixed(2)+'%'}</b></div>`).join('')
     + (S.o.extra ? `<div class="ex">${S.o.extra(i)}</div>` : '')
