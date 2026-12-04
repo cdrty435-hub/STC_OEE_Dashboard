@@ -524,7 +524,9 @@ let DATA = null;
 
 async function loadData() {
   DATA = await Store.get(STORE_KEY);
-  if (!DATA) { DATA = seedData(); await Store.set(STORE_KEY, DATA); }
+  if (!DATA || typeof DATA !== 'object') { DATA = seedData(); await Store.set(STORE_KEY, DATA); }
+  /* 같은 저장 키를 쓰는 다른 화면(품질 6σ 등)이 먼저 열려 rawQ 만 저장해 둔 경우 — weeks 가 없으면 기본 틀을 채운다 */
+  if (!DATA.weeks || typeof DATA.weeks !== 'object') { const s0 = seedData(); DATA.weeks = s0.weeks; if (!DATA.lastWeek) DATA.lastWeek = s0.lastWeek; }
 }
 
 async function saveWeekRecord(rec) {
@@ -1818,6 +1820,8 @@ async function syncFromGoogleSheets(){
   const labels = Object.keys(records);
   if (!labels.length) throw new Error('시트에서 주차 데이터를 찾지 못했습니다.');
   // live data overrides any seed placeholder with the same week label
+  if (!DATA || typeof DATA !== 'object') DATA = seedData();
+  if (!DATA.weeks) DATA.weeks = {};
   for (const [label, rec] of Object.entries(records)) DATA.weeks[label] = rec;
   labels.sort((x,y) => records[x].startDate < records[y].startDate ? -1 : 1);
   DATA.lastWeek = labels[labels.length-1];

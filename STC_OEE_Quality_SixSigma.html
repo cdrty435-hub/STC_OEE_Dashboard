@@ -3535,6 +3535,7 @@ async function onRefreshClick(){
     RAW_Q = normalizeQRows(rows);
     populateWeekSelect();
     const cache = (await Store.get(STORE_KEY)) || {};
+    if (!cache.weeks) cache.weeks = {};   /* 주간 OEE 화면이 같은 키를 읽음 — weeks 틀 유지 */
     cache.rawQ = { header: Object.keys(rows[0]), rows, fetchedAt: Date.now() };
     await Store.set(STORE_KEY, cache);
     RAW_MODEL = await fetchModelDetailLive(); // null if not configured/failed; renderModelTable() falls back to snapshot
