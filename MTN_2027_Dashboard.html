@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STC 2027 MTN KPI Dashboard</title>
+<style>
+:root{--navy:#1F3864;--red:#C00000;--ink:#1d2433;--sub:#5b6475;--line:#dfe3ea;--bg:#f4f6f9;--card:#fff;
+--g:#1e8e3e;--a:#e6a100;--r:#d93025;--gl:#e6f4ea;--al:#fff4d6;--rl:#fce8e6;--base:#9aa3b2;--bar:#3b5b92}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI","Malgun Gothic","Leelawadee UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:700}header .slogan{font-size:12.5px;opacity:.85;margin-top:3px}
+header .sp{flex:1}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.5);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;color:#fff;border:0;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.seg button.on{background:#fff;color:var(--navy);font-weight:700}
+.bar2{display:flex;gap:12px;align-items:center;padding:10px 22px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar2 select,.bar2 button{font:inherit;font-size:13px;padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}
+.bar2 .seg{border-color:var(--line)}.bar2 .seg button{color:var(--ink)}.bar2 .seg button.on{background:var(--navy);color:#fff}
+.bar2 .info{color:var(--sub);font-size:12px;margin-left:auto}
+main{padding:16px 22px 30px;max-width:1500px;margin:0 auto}
+h2{font-size:15px;margin:22px 0 10px;color:var(--navy);display:flex;align-items:center;gap:8px}
+h2 small{color:var(--sub);font-weight:400;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;position:relative}
+.card .k{font-size:13px;color:var(--sub);font-weight:600}
+.card .v{font-size:28px;font-weight:700;margin:6px 0 2px;letter-spacing:-.5px}
+.card .v u{font-size:13px;font-weight:500;text-decoration:none;color:var(--sub);margin-left:3px}
+.card .t{font-size:12px;color:var(--sub);line-height:1.6}
+.card .t b{color:var(--ink)}
+.dot{position:absolute;top:12px;right:12px;width:12px;height:12px;border-radius:50%}
+.st-g{background:var(--g)}.st-a{background:var(--a)}.st-r{background:var(--r)}.st-n{background:#c9ced8}
+.card.g{border-top:4px solid var(--g)}.card.a{border-top:4px solid var(--a)}.card.r{border-top:4px solid var(--r)}.card.n{border-top:4px solid #c9ced8}
+.ytd{font-size:11.5px;color:var(--sub);border-top:1px dashed var(--line);margin-top:7px;padding-top:6px}
+.charts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.chart{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px 6px}
+.chart .ct{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+.chart .ct span{font-weight:400;color:var(--sub);font-size:11.5px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--sub);margin:0 0 8px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px dashed var(--red);vertical-align:middle;margin-right:4px}
+.legend i.b{border-top:2px dotted var(--base)}.legend i.s{border:0;width:10px;height:10px;background:var(--bar);border-radius:2px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:6px 7px;text-align:center}
+th{background:#eef1f6;color:var(--navy);font-weight:700}
+td.l{text-align:left}
+td.cg{background:var(--gl);color:#0d5c26;font-weight:600}td.ca{background:var(--al);color:#7a5600;font-weight:600}td.cr{background:var(--rl);color:#9b1c13;font-weight:600}
+td.cur{outline:2px solid var(--navy);outline-offset:-2px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.pbar{height:9px;background:#e9edf3;border-radius:5px;position:relative;overflow:hidden;min-width:90px}
+.pbar i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:5px}
+.pbar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red)}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11.5px;font-weight:600}
+.tag.g{background:var(--gl);color:#0d5c26}.tag.a{background:var(--al);color:#7a5600}.tag.r{background:var(--rl);color:#9b1c13}.tag.n{background:#eef1f6;color:var(--sub)}
+.grp td.gname{font-weight:700;background:#fafbfd;color:var(--navy);white-space:nowrap}
+.note{font-size:11.5px;color:var(--sub);line-height:1.7;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.msg{padding:10px 22px;background:var(--al);color:#7a5600;font-size:12.5px;display:none}
+.loading{padding:60px;text-align:center;color:var(--sub)}
+@media (max-width:1100px){.cards{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media (max-width:640px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}main{padding:12px}}
+@media print{header,.bar2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar2 button,.bar2 select{border:0}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 data-i="title"></h1><div class="slogan" data-i="slogan"></div></div>
+  <div class="sp"></div>
+  <div class="seg" id="lang"><button data-l="ko">한국어</button><button data-l="en">English</button><button data-l="th">ไทย</button></div>
+</header>
+<div class="bar2">
+  <div class="seg" id="view"><button data-v="w" data-i="weekly"></button><button data-v="m" data-i="monthly"></button></div>
+  <label><span data-i="year"></span> <select id="year"></select></label>
+  <label><span data-i="period"></span> <select id="period"></select></label>
+  <button id="reload" data-i="reload"></button>
+  <div class="info" id="info"></div>
+</div>
+<div class="msg" id="msg"></div>
+<main id="main"><div class="loading" data-i="loading"></div></main>
+
+<script>
+/* ===== 설정 ===== */
+const SHEET_ID = '1m-b3Ur5VhewDhM0cbv39q8cuMm9Y0asyH1NyV0coDD4';
+const TAB = { raw:'A_가동률', target:'MTN_TARGET', ops:'MTN_OPS', task:'MTN_TASK' };
+const UDT = ['설비수리','취출기수리','전기로수리','스프레이수리','래들수리','펌프이상','컨베이어수리','진공설비','히터수리'];
+const EXCLUDE = ['DC14'];
+
+/* 2027 목표 (MTN_TARGET 탭이 없을 때 사용) — dir: 1 높을수록 좋음, -1 낮을수록 좋음 */
+const KPI_DEF = [
+ {id:'A',    unit:'%',  dir: 1, base:91.5,  target:92.9,  dec:1, owner:'Manager (KR)'},
+ {id:'MTBF', unit:'h',  dir: 1, base:15.28, target:16.81, dec:2, owner:'BM'},
+ {id:'MTTR', unit:'h',  dir:-1, base:1.43,  target:1.29,  dec:2, owner:'Manager (Thai)'},
+ {id:'NOF',  unit:'cnt',dir:-1, base:464,   target:418,   dec:0, owner:'BM', flow:true},
+ {id:'DT',   unit:'h',  dir:-1, base:668,   target:601,   dec:0, owner:'BM', flow:true},
+ {id:'SAFE', unit:'cnt',dir:-1, base:1,     target:0,     dec:0, owner:'ALL', ops:true, sum:true},
+];
+const OPS_DEF = [
+ {id:'PM',      dir: 1, target:95,  unit:'%',   owner:'PM'},
+ {id:'LONG',    dir:-1, target:0,   unit:'ea',  owner:'PM'},
+ {id:'CASTNET', dir: 1, target:100, unit:'%',   owner:'DOC'},
+ {id:'SPARE',   dir: 1, target:95,  unit:'%',   owner:'DOC_PM'},
+ {id:'EDU',     dir: 1, target:90,  unit:'%',   owner:'MGR'},
+ {id:'TPM',     dir: 1, target:3,   unit:'step',owner:'PM_PROD'},
+ {id:'SAFE',    dir:-1, target:0,   unit:'cnt', owner:'ALL', sum:true},
+];
+const OPS_ALIAS = {'PM준수율':'PM','PM 준수율':'PM','장기고장설비':'LONG','장기 고장설비':'LONG','CASTNET입력률':'CASTNET','CastNet입력률':'CASTNET','CastNet 입력률':'CASTNET',
+ '예비품가용률':'SPARE','예비품 가용률':'SPARE','교육이수율':'EDU','교육 이수율':'EDU','TPM자주보전':'TPM','TPM 자주보전':'TPM','TPM단계':'TPM','안전사고':'SAFE','SAFETY':'SAFE'};
+const DEFAULT_TASKS = [{"no": 1, "grp": 1, "item": ["접지 · 누전차단기", "Grounding · ELCB", "การต่อลงดิน · เบรกเกอร์กันไฟรั่ว"], "detail": ["변압기·MDB 접지 별도 시공, 차단기 전수 조사·교체·매월 시험", "Separate grounding for transformer/MDB, survey & replace all breakers, monthly test", "ต่อลงดินหม้อแปลง/MDB แยก สำรวจและเปลี่ยนเบรกเกอร์ทั้งหมด ทดสอบทุกเดือน"], "owner": "PM", "s": 1, "e": 3, "prog": 0}, {"no": 2, "grp": 1, "item": ["절연 · 노후 전선", "Insulation · aged wiring", "ฉนวน · สายไฟเก่า"], "detail": ["전기로·히터·모터 절연 기준, 침수·위험 구간 전선 교체·도면화", "Insulation standard for furnace/heater/motor, replace wiring in flood/risk areas, drawings", "มาตรฐานฉนวนเตาหลอม/ฮีตเตอร์/มอเตอร์ เปลี่ยนสายไฟจุดเสี่ยง จัดทำแบบ"], "owner": "PM", "s": 4, "e": 12, "prog": 0}, {"no": 3, "grp": 1, "item": ["LOTO · 우기 점검", "LOTO · rainy-season check", "LOTO · ตรวจก่อนฤดูฝน"], "detail": ["정전·검전 절차 표준화·교육, 우기 전 배선·분전반 점검", "Standardize lockout & voltage test, training, pre-rainy check of wiring/panels", "มาตรฐานตัดไฟ/ตรวจไฟ อบรม ตรวจสายไฟและตู้ไฟก่อนฤดูฝน"], "owner": "ALL", "s": 1, "e": 12, "prog": 0}, {"no": 4, "grp": 2, "item": ["BM 대응 6단계", "6-step BM response", "ขั้นตอนรับมือ BM 6 ขั้น"], "detail": ["접수→일정 조율→분석·배정→부품 수급→수리·시험→종료", "Request→schedule→analyze/assign→parts→repair/test→close", "รับแจ้ง→นัดเวลา→วิเคราะห์/มอบหมาย→จัดหาอะไหล่→ซ่อม/ทดสอบ→ปิดงาน"], "owner": "MGR_TH", "s": 1, "e": 3, "prog": 0}, {"no": 5, "grp": 2, "item": ["매니저 플랜", "Manager plan", "แผนของผู้จัดการ"], "detail": ["주간·월간 BM/PM 계획, 매일 미팅(진행·지연·부품 대기)", "Weekly/monthly BM/PM plan, daily meeting (progress, delay, parts)", "แผน BM/PM รายสัปดาห์/เดือน ประชุมทุกวัน (คืบหน้า ล่าช้า รออะไหล่)"], "owner": "MGR", "s": 1, "e": 12, "prog": 0}, {"no": 6, "grp": 2, "item": ["PM 시점", "PM timing", "จังหวะเวลา PM"], "detail": ["생산플랜 계획정지 시간에 PM 배정", "Assign PM to planned stops in the production plan", "จัด PM ในช่วงหยุดตามแผนผลิต"], "owner": "MGR", "s": 4, "e": 12, "prog": 0}, {"no": 7, "grp": 3, "item": ["CastNet 당일 입력", "CastNet same-day input", "บันทึก CastNet ภายในวัน"], "detail": ["수리·PM 완료 당일 입력(BM/PM·정지시간·원인·조치·비용)", "Enter on day of repair/PM (type, downtime, cause, action, cost)", "บันทึกในวันที่ซ่อม/PM เสร็จ (ประเภท เวลาหยุด สาเหตุ การแก้ไข ค่าใช้จ่าย)"], "owner": "DOC", "s": 1, "e": 12, "prog": 0}, {"no": 8, "grp": 3, "item": ["코드 정리", "Code mapping", "จัดระเบียบรหัส"], "detail": ["CastNet 코드 ↔ 현장 호기 대조표", "CastNet code ↔ machine number table", "ตารางเทียบรหัส CastNet ↔ หมายเลขเครื่อง"], "owner": "DOC", "s": 1, "e": 3, "prog": 0}, {"no": 9, "grp": 3, "item": ["데일리 이력", "Daily history", "ประวัติรายวัน"], "detail": ["아침 조회→LINE→자동 수집→수리 원장→대시보드", "Morning meeting→LINE→auto collect→repair ledger→dashboard", "ประชุมเช้า→LINE→เก็บอัตโนมัติ→ทะเบียนซ่อม→แดชบอร์ด"], "owner": "DOC", "s": 1, "e": 1, "prog": 0}, {"no": 10, "grp": 4, "item": ["ABC 등급", "ABC grading", "จัดเกรด ABC"], "detail": ["PQCDSM 30점 — A 24점↑ PM · B 16~23 정기 점검 · C BM", "PQCDSM 30 pts — A ≥24 PM · B 16–23 periodic · C BM", "PQCDSM 30 คะแนน — A ≥24 PM · B 16–23 ตรวจตามรอบ · C BM"], "owner": "PM", "s": 3, "e": 3, "prog": 0}, {"no": 11, "grp": 4, "item": ["PM 실시", "PM execution", "ดำเนินการ PM"], "detail": ["A등급 월 1회 · B등급 분기, 8계통 기준", "A monthly · B quarterly, 8-system standard", "เกรด A เดือนละครั้ง · B รายไตรมาส ตามมาตรฐาน 8 ระบบ"], "owner": "PM", "s": 4, "e": 12, "prog": 0}, {"no": 12, "grp": 4, "item": ["장기 고장 복구", "Long-term breakdown recovery", "ซ่อมเครื่องเสียระยะยาว"], "detail": ["컨베이어·진공설비 등, PM 팀 전담(BM 투입 안 함)", "Conveyor, vacuum etc., PM team only (no BM)", "คอนเวเยอร์ ระบบสุญญากาศ ฯลฯ ทีม PM รับผิดชอบ (ไม่ใช้ทีม BM)"], "owner": "PM", "s": 1, "e": 9, "prog": 0}, {"no": 13, "grp": 4, "item": ["예비품 ABC", "Spare parts ABC", "อะไหล่ ABC"], "detail": ["A등급 호기 Critical Spare · Min-Max", "Critical spares · Min-Max for A-grade machines", "อะไหล่สำคัญ · Min-Max สำหรับเครื่องเกรด A"], "owner": "DOC_PM", "s": 6, "e": 6, "prog": 0}, {"no": 14, "grp": 5, "item": ["자주보전", "Autonomous maintenance", "การบำรุงรักษาด้วยตนเอง"], "detail": ["준비→1단계 청소→2단계 이상 감지→3단계 표준화", "Prep→1 cleaning→2 abnormality detection→3 standardization", "เตรียม→1 ทำความสะอาด→2 ตรวจจับความผิดปกติ→3 กำหนดมาตรฐาน"], "owner": "PM_PROD", "s": 1, "e": 12, "prog": 0}, {"no": 15, "grp": 5, "item": ["정착", "Sustain", "ทำให้ยั่งยืน"], "detail": ["TPM 사무국, 단계 진단, OPL(한·태), 분기 시상", "TPM office, step audit, OPL (KR/TH), quarterly award", "สำนักงาน TPM ตรวจประเมินขั้น OPL (เกาหลี/ไทย) รางวัลรายไตรมาส"], "owner": "PM_PROD", "s": 1, "e": 12, "prog": 0}, {"no": 16, "grp": 6, "item": ["등록 · 이력", "Registration · history", "ลงทะเบียน · ประวัติ"], "detail": ["MC 13대·MCT 11대 CastNet 등록, LINE방·수리 원장 시트 추가", "Register 13 MC / 11 MCT in CastNet, add LINE room & ledger", "ลงทะเบียน MC 13 / MCT 11 เครื่องใน CastNet เพิ่มกลุ่ม LINE และทะเบียนซ่อม"], "owner": "PM", "s": 1, "e": 6, "prog": 0}, {"no": 17, "grp": 6, "item": ["ABC · PM", "ABC · PM", "ABC · PM"], "detail": ["MC/MCT ABC 평가·로스 원인 코드, 주 1회 순회 점검·8계통 PM", "MC/MCT ABC & loss codes, weekly patrol, 8-system PM", "ประเมิน ABC และรหัสสาเหตุ MC/MCT ตรวจเดินรอบสัปดาห์ละครั้ง PM 8 ระบบ"], "owner": "PM", "s": 4, "e": 9, "prog": 0}, {"no": 18, "grp": 6, "item": ["통합 관리", "Integrated management", "บริหารรวม"], "detail": ["FAC1+FAC2 MTTR/MTBF 통합 대시보드", "FAC1+FAC2 integrated MTTR/MTBF dashboard", "แดชบอร์ด MTTR/MTBF รวม FAC1+FAC2"], "owner": "PM", "s": 10, "e": 12, "prog": 0}];
+const GROUPS = {"1": ["① 안전", "① Safety", "① ความปลอดภัย"], "2": ["② 계획 관리", "② Planning", "② การวางแผน"], "3": ["③ 기록 관리", "③ Records", "③ การบันทึกข้อมูล"], "4": ["④ BM → PM", "④ BM → PM", "④ BM → PM"], "5": ["⑤ TPM", "⑤ TPM", "⑤ TPM"], "6": ["⑥ FAC2 확장", "⑥ FAC2 Expansion", "⑥ ขยายสู่ FAC2"]};
+const OWNERS = {"PM": ["PM 팀", "PM Team", "ทีม PM"], "ALL": ["전 팀", "All teams", "ทุกทีม"], "MGR_TH": ["Manager (Thai)", "Manager (Thai)", "Manager (Thai)"], "MGR": ["Manager", "Manager", "Manager"], "DOC": ["문서 팀", "Doc Team", "ทีมเอกสาร"], "DOC_PM": ["문서·PM 팀", "Doc · PM Team", "ทีมเอกสาร · PM"], "PM_PROD": ["PM 팀 + 생산", "PM Team + Production", "ทีม PM + ฝ่ายผลิต"]};
+
+/* ===== 다국어 ===== */
+const I18N = {
+ko:{title:'STC 설비보전팀 · 2027 MTN KPI 대시보드',slogan:'“2027, BM에서 PM으로 — 무고장 공장을 만드는 설비보전팀”',
+ weekly:'주간',monthly:'월간',year:'연도',period:'기간',reload:'새로고침',loading:'데이터를 불러오는 중…',
+ sec1:'핵심 KPI',sec1s:'선택 기간 실적 vs 2027 목표',sec2:'추이',sec2s:'목표선(빨강 점선) · 2026 기준(회색 점선)',
+ sec3:'운영 KPI',sec3s:'월별 입력값 (MTN_OPS 탭)',sec4:'6대 과제 진척',sec4s:'MTN_TASK 탭 · 빨간 선 = 오늘 기준 계획 진척',sec5:'고장시간 Worst 5 설비',sec5s:'선택 기간',
+ K_A:'가용률',K_MTBF:'MTBF',K_MTTR:'MTTR',K_NOF:'고장 건수',K_DT:'정지 시간',K_SAFE:'안전사고',
+ O_PM:'PM 준수율',O_LONG:'장기 고장설비',O_CASTNET:'CastNet 입력률',O_SPARE:'예비품 가용률',O_EDU:'교육 이수율',O_TPM:'TPM 자주보전',O_SAFE:'안전사고',
+ u_cnt:'건',u_h:'h',u_ea:'대',u_step:'단계','u_%':'%',
+ target:'목표',base:'2026',actual:'실적',ytd:'연누계',gap:'차이',owner:'담당',kpi:'KPI',
+ st_g:'목표 달성',st_a:'개선 중',st_r:'미달',st_n:'데이터 없음',
+ grp:'과제',item:'항목',plan:'일정',goal:'목표',prog:'진척',status:'상태',
+ t_done:'완료',t_on:'정상',t_late:'지연',t_wait:'예정',
+ mc:'설비',nof:'건수',udt:'고장시간',mttr:'MTTR',
+ wk:'주',days:'일',partial:'진행 중',
+ info:'데이터',upd:'갱신',rows:'행',
+ noops:'MTN_OPS 탭이 아직 없습니다 — 입력 템플릿의 탭을 OEE 시트에 추가하면 표시됩니다.',
+ notask:'MTN_TASK 탭이 없어 기본 과제(발표자료 p.6)로 표시합니다. 진척률은 MTN_TASK 탭에 입력하세요.',
+ err:'구글 시트를 읽지 못했습니다. 시트 공유가 「링크가 있는 모든 사용자 – 뷰어」인지 확인하세요.',
+ note:'정의 · 고장 = 계획외 고장(UDT) 9종: 설비수리·취출기수리·전기로수리·스프레이수리·래들수리·펌프이상·컨베이어수리·진공설비·히터수리 (로스 >0 인 행 = 1건) · MTBF = 실가동시간 ÷ 고장 건수 · MTTR = 고장시간 ÷ 고장 건수 · 가용률 = MTBF ÷ (MTBF + MTTR) · 정지 = UDT 고장시간 합계 · 주간 = 수요일~화요일 (주차 = 화요일 기준 ISO 주차) · 월간 = 1일~말일 · 건수·시간 목표는 월 목표를 기간 일수로 환산 · DC14 제외 · 2026 기준 = 7~10월 평균',
+ months:['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],mfmt:(y,m)=>`${y}년 ${m}월`},
+en:{title:'STC Maintenance Team · 2027 MTN KPI Dashboard',slogan:'“2027, From BM to PM — The Maintenance Team Building a Zero-Breakdown Factory”',
+ weekly:'Weekly',monthly:'Monthly',year:'Year',period:'Period',reload:'Refresh',loading:'Loading data…',
+ sec1:'Core KPIs',sec1s:'Selected period vs 2027 target',sec2:'Trends',sec2s:'Target (red dashed) · 2026 baseline (grey dotted)',
+ sec3:'Operating KPIs',sec3s:'Monthly inputs (MTN_OPS tab)',sec4:'6 Strategic Tasks',sec4s:'MTN_TASK tab · red line = planned progress as of today',sec5:'Worst 5 Machines by Downtime',sec5s:'Selected period',
+ K_A:'Availability',K_MTBF:'MTBF',K_MTTR:'MTTR',K_NOF:'Breakdowns',K_DT:'Downtime',K_SAFE:'Safety Incidents',
+ O_PM:'PM Compliance',O_LONG:'Long-term Down Machines',O_CASTNET:'CastNet Input Rate',O_SPARE:'Spare Availability',O_EDU:'Training Completion',O_TPM:'TPM Autonomous Maint.',O_SAFE:'Safety Incidents',
+ u_cnt:'',u_h:'h',u_ea:'units',u_step:'step','u_%':'%',
+ target:'Target',base:'2026',actual:'Actual',ytd:'YTD',gap:'Gap',owner:'Owner',kpi:'KPI',
+ st_g:'On target',st_a:'Improving',st_r:'Below',st_n:'No data',
+ grp:'Task',item:'Item',plan:'Schedule',goal:'Goal',prog:'Progress',status:'Status',
+ t_done:'Done',t_on:'On track',t_late:'Delayed',t_wait:'Planned',
+ mc:'Machine',nof:'Count',udt:'Downtime',mttr:'MTTR',
+ wk:'W',days:'days',partial:'in progress',
+ info:'Data',upd:'Updated',rows:'rows',
+ noops:'MTN_OPS tab not found — add the template tabs to the OEE sheet to show this.',
+ notask:'MTN_TASK tab not found; showing default tasks (deck p.6). Enter progress in the MTN_TASK tab.',
+ err:'Could not read the Google Sheet. Check that sharing is "Anyone with the link – Viewer".',
+ note:'Definitions · Breakdown = unplanned downtime (UDT), 9 codes: machine, extractor, furnace, spray, ladle, pump, conveyor, vacuum, heater repair (row with loss >0 = 1 event) · MTBF = run time ÷ breakdowns · MTTR = downtime ÷ breakdowns · Availability = MTBF ÷ (MTBF + MTTR) · Downtime = sum of UDT · Week = Wednesday–Tuesday (week no. = ISO week of the Tuesday) · Month = 1st–last day · Count/hour targets prorated from the monthly target by days · DC14 excluded · 2026 baseline = Jul–Oct average',
+ months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],mfmt:(y,m)=>`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]} ${y}`},
+th:{title:'ทีมซ่อมบำรุง STC · แดชบอร์ด KPI MTN 2027',slogan:'“2027 จาก BM สู่ PM — ทีมซ่อมบำรุงผู้สร้างโรงงานไร้การเสีย”',
+ weekly:'รายสัปดาห์',monthly:'รายเดือน',year:'ปี',period:'ช่วงเวลา',reload:'รีเฟรช',loading:'กำลังโหลดข้อมูล…',
+ sec1:'KPI หลัก',sec1s:'ผลช่วงที่เลือก เทียบเป้าหมาย 2027',sec2:'แนวโน้ม',sec2s:'เป้าหมาย (เส้นประแดง) · ฐาน 2026 (เส้นจุดเทา)',
+ sec3:'KPI การดำเนินงาน',sec3s:'ค่ารายเดือน (แท็บ MTN_OPS)',sec4:'ความคืบหน้า 6 ภารกิจ',sec4s:'แท็บ MTN_TASK · เส้นแดง = ความคืบหน้าตามแผน ณ วันนี้',sec5:'5 เครื่องที่หยุดนานที่สุด',sec5s:'ช่วงที่เลือก',
+ K_A:'อัตราความพร้อมใช้',K_MTBF:'MTBF',K_MTTR:'MTTR',K_NOF:'จำนวนครั้งเสีย',K_DT:'เวลาหยุด',K_SAFE:'อุบัติเหตุ',
+ O_PM:'PM ตามแผน',O_LONG:'เครื่องเสียระยะยาว',O_CASTNET:'อัตราบันทึก CastNet',O_SPARE:'ความพร้อมอะไหล่',O_EDU:'อัตราผ่านการอบรม',O_TPM:'TPM บำรุงรักษาด้วยตนเอง',O_SAFE:'อุบัติเหตุ',
+ u_cnt:'ครั้ง',u_h:'ชม.',u_ea:'เครื่อง',u_step:'ขั้น','u_%':'%',
+ target:'เป้าหมาย',base:'2026',actual:'ผลจริง',ytd:'สะสมทั้งปี',gap:'ส่วนต่าง',owner:'ผู้รับผิดชอบ',kpi:'KPI',
+ st_g:'ถึงเป้า',st_a:'กำลังดีขึ้น',st_r:'ต่ำกว่าเป้า',st_n:'ไม่มีข้อมูล',
+ grp:'ภารกิจ',item:'หัวข้อ',plan:'กำหนดการ',goal:'เป้าหมาย',prog:'ความคืบหน้า',status:'สถานะ',
+ t_done:'เสร็จ',t_on:'ตามแผน',t_late:'ล่าช้า',t_wait:'รอเริ่ม',
+ mc:'เครื่อง',nof:'ครั้ง',udt:'เวลาหยุด',mttr:'MTTR',
+ wk:'W',days:'วัน',partial:'ยังไม่ครบช่วง',
+ info:'ข้อมูล',upd:'อัปเดต',rows:'แถว',
+ noops:'ยังไม่มีแท็บ MTN_OPS — เพิ่มแท็บจากเทมเพลตลงในชีต OEE แล้วจะแสดงผล',
+ notask:'ไม่พบแท็บ MTN_TASK จึงแสดงภารกิจเริ่มต้น (สไลด์ p.6) กรอกความคืบหน้าในแท็บ MTN_TASK',
+ err:'อ่าน Google Sheet ไม่ได้ ตรวจสอบว่าแชร์เป็น "ทุกคนที่มีลิงก์ – ผู้ดู"',
+ note:'นิยาม · การเสีย = การหยุดนอกแผน (UDT) 9 รหัส: ซ่อมเครื่อง เครื่องดึงชิ้นงาน เตาหลอม สเปรย์ ทัพพี ปั๊ม คอนเวเยอร์ สุญญากาศ ฮีตเตอร์ (แถวที่มีลอส >0 = 1 ครั้ง) · MTBF = เวลาเดินเครื่อง ÷ จำนวนครั้งเสีย · MTTR = เวลาหยุด ÷ จำนวนครั้งเสีย · ความพร้อมใช้ = MTBF ÷ (MTBF + MTTR) · เวลาหยุด = ผลรวม UDT · สัปดาห์ = พุธ–อังคาร (เลขสัปดาห์ = ISO ของวันอังคาร) · เดือน = วันที่ 1–สิ้นเดือน · เป้าจำนวน/ชั่วโมงคิดตามสัดส่วนวัน · ไม่รวม DC14 · ฐาน 2026 = เฉลี่ย ก.ค.–ต.ค.',
+ months:['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mfmt:(y,m)=>`${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y}`}
+};
+const LIX = {ko:0,en:1,th:2};
+let S = { lang: lsGet('mtn_lang')||'ko', view: lsGet('mtn_view')||'w', year:null, period:null };
+let D = null; // loaded data
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+const t = k => (I18N[S.lang][k] ?? I18N.ko[k] ?? k);
+
+/* ===== CSV ===== */
+function parseCSV(txt){
+  const out=[];let row=[],f='',q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){ if(c==='"'){ if(txt[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"') q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'){row.push(f);out.push(row);row=[];f=''}
+    else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){row.push(f);out.push(row)}
+  return out;
+}
+function num(v){ if(v==null||v==='') return 0; const n=parseFloat(String(v).replace(/[, %]/g,'')); return isFinite(n)?n:0 }
+function parseDate(v){
+  if(v==null) return null; const s=String(v).trim(); if(!s) return null;
+  const m=s.match(/(\d{1,4})\D+(\d{1,2})\D+(\d{1,4})/); if(!m) return null;
+  let a=+m[1],b=+m[2],c=+m[3],y,mo,d;
+  if(m[1].length===4){y=a;mo=b;d=c} else { y=c; if(a>12){d=a;mo=b} else {mo=a;d=b} }
+  if(y>2400) y-=543; if(y<100) y+=2000;
+  const dt=new Date(Date.UTC(y,mo-1,d)); return isNaN(dt)?null:dt;
+}
+const ymd = d => d.toISOString().slice(0,10);
+function isoWeek(d){ const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())); const day=(x.getUTCDay()+6)%7; x.setUTCDate(x.getUTCDate()-day+3);
+  const y=x.getUTCFullYear(); const f=new Date(Date.UTC(y,0,4)); return {y, w:1+Math.round(((x-f)/864e5-3+((f.getUTCDay()+6)%7))/7)} }
+function weekOf(d){ // 수요일 시작
+  const back=(d.getUTCDay()-3+7)%7; const s=new Date(d.getTime()-back*864e5); const e=new Date(s.getTime()+6*864e5);
+  const iw=isoWeek(e); return {key:`${iw.y}-W${String(iw.w).padStart(2,'0')}`, y:iw.y, w:iw.w, s, e};
+}
+
+async function fetchTab(name){
+  const u=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const r=await fetch(u,{cache:'no-store'}); if(!r.ok) throw new Error(name+' '+r.status);
+  return parseCSV(await r.text());
+}
+function hidx(h,names){ for(const n of names){ const i=h.findIndex(x=>String(x).trim()===n); if(i>=0) return i } return -1 }
+
+/* ===== 로드 ===== */
+async function load(){
+  const P=new URLSearchParams(location.search);
+  document.getElementById('msg').style.display='none';
+  let raw, tgt=null, ops=null, task=null;
+  try{
+    raw = P.get('raw') ? parseCSV(await (await fetch(P.get('raw'))).text()) : await fetchTab(TAB.raw);
+  }catch(e){ showMsg(t('err')+' ('+e.message+')'); document.getElementById('main').innerHTML=''; return }
+  const opt = async (name,key,must)=>{ try{ const rows = P.get(key) ? parseCSV(await (await fetch(P.get(key))).text()) : await fetchTab(name);
+      if(rows.length && must.every(m=>rows[0].some(h=>String(h).trim()===m))) return rows; }catch(e){} return null };
+  [tgt,ops,task] = await Promise.all([opt(TAB.target,'target',['KPI','2027']), opt(TAB.ops,'ops',['날짜','KPI','값']), opt(TAB.task,'task',['No','진척률'])]);
+  D = build(raw,tgt,ops,task);
+  if(!D) return;
+  const years=[...new Set(Object.values(D.M).map(p=>p.y))].sort();
+  if(!S.year || !years.includes(+S.year)) S.year = years[years.length-1];
+  S.period=null;
+  render();
+}
+function showMsg(s){const m=document.getElementById('msg');m.textContent=s;m.style.display='block'}
+
+function build(raw,tgt,ops,task){
+  const h=raw[0].map(x=>String(x).trim());
+  const iD=hidx(h,['일자','날짜','Date']), iM=hidx(h,['설비명','설비','MC']), iRun=hidx(h,['가동시간_분','가동시간']);
+  const iU=UDT.map(n=>h.indexOf(n));
+  if(iD<0||iM<0||iRun<0){ showMsg(t('err')+' (header)'); return null }
+  const W={},M={},MCw={},MCm={}; let n=0,maxD=null,minD=null;
+  const add=(o,k,meta)=>o[k]||(o[k]={...meta,run:0,nof:0,udt:0,days:new Set()});
+  for(let r=1;r<raw.length;r++){ const row=raw[r]; const mc=String(row[iM]||'').trim(); if(!mc||EXCLUDE.includes(mc)) continue;
+    const d=parseDate(row[iD]); if(!d) continue; n++;
+    if(!maxD||d>maxD) maxD=d; if(!minD||d<minD) minD=d;
+    const run=num(row[iRun]); let c=0,m=0; iU.forEach(i=>{ if(i<0) return; const v=num(row[i]); if(v>0){c++;m+=v} });
+    const wk=weekOf(d), mk=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;
+    for(const [o,k,meta] of [[W,wk.key,{type:'w',key:wk.key,y:wk.y,w:wk.w,s:wk.s,e:wk.e}],[M,mk,{type:'m',key:mk,y:d.getUTCFullYear(),m:d.getUTCMonth()+1}]]){
+      const a=add(o,k,meta); a.run+=run; a.nof+=c; a.udt+=m; a.days.add(ymd(d)) }
+    for(const [o,k] of [[MCw,wk.key],[MCm,mk]]){ const a=(o[k]||(o[k]={})); const b=a[mc]||(a[mc]={nof:0,udt:0}); b.nof+=c; b.udt+=m }
+  }
+  // 목표
+  const KP=KPI_DEF.map(k=>({...k,monthly:Array(12).fill(k.target)}));
+  if(tgt){ const th=tgt[0].map(x=>String(x).trim()); const ik=th.indexOf('KPI'), ib=th.indexOf('2026'), it=th.indexOf('2027');
+    const im=[...Array(12)].map((_,i)=>th.indexOf(String(i+1)+'월')>=0?th.indexOf(String(i+1)+'월'):th.indexOf('M'+(i+1)));
+    const map={'가용률':'A','MTBF':'MTBF','MTTR':'MTTR','고장':'NOF','고장건수':'NOF','정지':'DT','정지시간':'DT','안전사고':'SAFE'};
+    tgt.slice(1).forEach(r=>{ const id=map[String(r[ik]).trim()]||String(r[ik]).trim(); const k=KP.find(x=>x.id===id); if(!k) return;
+      if(ib>=0&&r[ib]!=='') k.base=num(r[ib]); if(it>=0&&r[it]!=='') k.target=num(r[it]);
+      k.monthly=im.map(i=> (i>=0&&r[i]!=='')?num(r[i]):k.target) });
+  }
+  // 운영 KPI
+  let OPS=null;
+  if(ops){ const oh=ops[0].map(x=>String(x).trim()); const i0=oh.indexOf('날짜'),i1=oh.indexOf('KPI'),i2=oh.indexOf('값'); OPS=[];
+    ops.slice(1).forEach(r=>{ const d=parseDate(r[i0]); let k=String(r[i1]||'').trim(); k=OPS_ALIAS[k]||OPS_ALIAS[k.replace(/\s/g,'')]||k.toUpperCase();
+      if(!d||!OPS_DEF.find(o=>o.id===k)||r[i2]==='') return; OPS.push({d,k,v:num(r[i2])}) }); }
+  // 과제
+  let TASKS=DEFAULT_TASKS.map(x=>({...x})), taskFromSheet=false;
+  if(task){ const th=task[0].map(x=>String(x).trim()); const g=n=>th.indexOf(n); taskFromSheet=true;
+    TASKS=task.slice(1).filter(r=>r[g('No')]!=='').map(r=>{ const no=num(r[g('No')]); const def=DEFAULT_TASKS.find(x=>x.no===no)||{};
+      const pick=(c,fb)=> g(c)>=0&&r[g(c)]!==''? r[g(c)] : fb;
+      return {...def, no, grp: num(pick('과제번호',def.grp)), item:[pick('항목',def.item?.[0]),pick('항목_EN',def.item?.[1]),pick('항목_TH',def.item?.[2])],
+        detail:[pick('실행내용',def.detail?.[0]),pick('실행내용_EN',def.detail?.[1]),pick('실행내용_TH',def.detail?.[2])],
+        owner: pick('담당',def.owner), s:num(pick('시작월',def.s)), e:num(pick('종료월',def.e)), prog:num(pick('진척률',0)), memo:pick('비고','') } }); }
+  return {W,M,MCw,MCm,KP,OPS,TASKS,taskFromSheet,n,maxD,minD,loaded:new Date()};
+}
+
+/* ===== 계산 ===== */
+function metrics(p){ if(!p||!p.nof&&!p.run) return null;
+  const run=p.run/60, udt=p.udt/60, n=p.nof; const mtbf=n?run/n:null, mttr=n?udt/n:null;
+  return {A: n? mtbf/(mtbf+mttr)*100 : 100, MTBF:mtbf, MTTR:mttr, NOF:n, DT:udt, days:p.days.size} }
+function periodDays(p){ if(p.type==='w') return 7; return new Date(Date.UTC(p.y,p.m,0)).getUTCDate() }
+function periodComplete(p){ if(!D.maxD) return true; const end = p.type==='w'? p.e : new Date(Date.UTC(p.y,p.m,0)); return D.maxD>=end }
+function targetFor(k,p){ // 기간별 목표
+  const mi = p.type==='m'? p.m-1 : p.e.getUTCMonth(); let v = (p.y===2027||!k.monthly)? k.monthly[mi] : k.target;
+  if(k.flow){ const days = Math.min(periodDays(p), Math.max(1, p.days? p.days.size : 1)); v = v*days/(365/12) }
+  return v }
+function baseFor(k,p){ let v=k.base; if(k.flow){ const days = Math.min(periodDays(p), Math.max(1,p.days?p.days.size:1)); v=v*days/(365/12)} return v }
+function status(dir,v,tg,bs){ if(v==null||isNaN(v)) return 'n'; if(dir>0? v>=tg : v<=tg) return 'g'; if(bs!=null && (dir>0? v>=bs : v<=bs)) return 'a'; return 'r' }
+function fmt(v,dec){ if(v==null||isNaN(v)) return '–'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}) }
+function plabel(p,short){ if(p.type==='m') return short? t('months')[p.m-1] : t('mfmt')(p.y,p.m);
+  const md=d=>`${d.getUTCMonth()+1}/${d.getUTCDate()}`; return short? `W${p.w}` : `W${p.w} (${md(p.s)}~${md(p.e)})` }
+function opsValue(id,y,m,sum){ if(!D.OPS) return null; const xs=D.OPS.filter(o=>o.k===id&&o.d.getUTCFullYear()===y&&o.d.getUTCMonth()+1===m).sort((a,b)=>a.d-b.d);
+  if(!xs.length) return null; return sum? xs.reduce((s,o)=>s+o.v,0) : xs[xs.length-1].v }
+function opsValueP(id,p,sum){ if(!D.OPS) return null; const inP=o=> p.type==='m'? (o.d.getUTCFullYear()===p.y&&o.d.getUTCMonth()+1===p.m) : (o.d>=p.s&&o.d<=p.e);
+  const xs=D.OPS.filter(o=>o.k===id&&inP(o)).sort((a,b)=>a.d-b.d); if(!xs.length) return null; return sum? xs.reduce((s,o)=>s+o.v,0) : xs[xs.length-1].v }
+
+/* ===== 렌더 ===== */
+function applyI18n(){ document.documentElement.lang=S.lang; document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
+  document.querySelectorAll('#view button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view)); }
+function render(){
+  applyI18n(); if(!D) return;
+  const src = S.view==='w'? D.W : D.M;
+  const years=[...new Set(Object.values(D.M).map(p=>p.y))].sort();
+  const ys=document.getElementById('year'); ys.innerHTML=years.map(y=>`<option ${y==S.year?'selected':''}>${y}</option>`).join('');
+  const keys=Object.keys(src).filter(k=>src[k].y==S.year).sort();
+  if(!S.period||!keys.includes(S.period)) S.period=keys[keys.length-1];
+  const ps=document.getElementById('period'); ps.innerHTML=keys.slice().reverse().map(k=>`<option value="${k}" ${k===S.period?'selected':''}>${plabel(src[k])}${periodComplete(src[k])?'':' · '+t('partial')}</option>`).join('');
+  document.getElementById('info').textContent=`${t('info')}: ${ymd(D.minD)} ~ ${ymd(D.maxD)} · ${D.n.toLocaleString()} ${t('rows')} · ${t('upd')} ${D.loaded.toTimeString().slice(0,5)}`;
+  const P=src[S.period]; const mx=metrics(P);
+  // YTD
+  const ytdP=Object.values(D.M).filter(p=>p.y==S.year && (P.type==='m'? p.m<=P.m : p.m<=P.e.getUTCMonth()+1)).reduce((a,p)=>{a.run+=p.run;a.nof+=p.nof;a.udt+=p.udt;p.days.forEach(d=>a.days.add(d));return a},{run:0,nof:0,udt:0,days:new Set()});
+  const ytd=metrics(ytdP); const ytdMonths=new Set([...ytdP.days].map(d=>d.slice(0,7))).size||1;
+  let h='';
+  // 1. 카드
+  h+=`<h2>${t('sec1')} <small>${t('sec1s')} · ${plabel(P)}</small></h2><div class="cards">`;
+  for(const k of D.KP){
+    let v, ytv;
+    if(k.ops){ v=opsValueP('SAFE',P,true); ytv = D.OPS? D.OPS.filter(o=>o.k==='SAFE'&&o.d.getUTCFullYear()==S.year).reduce((s,o)=>s+o.v,0) : null }
+    else { v=mx?mx[k.id]:null; ytv = ytd? (k.flow? ytd[k.id]/ytdMonths : ytd[k.id]) : null }
+    const tg = k.ops? k.target : targetFor(k,P), bs = k.ops? null : baseFor(k,P); const rd=x=>x==null?x:+(+x).toFixed(k.dec); const st=status(k.dir,rd(v),rd(tg),rd(bs));
+    const u=t('u_'+k.unit);
+    h+=`<div class="card ${st}" title="${t('st_'+st)}"><span class="dot st-${st}"></span><div class="k">${t('K_'+k.id)}</div>
+      <div class="v">${fmt(v,k.dec)}<u>${u}</u></div>
+      <div class="t">${t('target')} <b>${fmt(tg,k.dec)}${u}</b> · ${t('base')} ${k.ops?fmt(k.base,0):fmt(bs,k.dec)}${u}</div>
+      <div class="t"><span class="tag ${st}">${t('st_'+st)}</span></div>
+      <div class="ytd">${t('ytd')} ${S.year}: <b>${fmt(ytv,k.dec)}${u}</b>${k.flow?' /'+(S.lang==='en'?'mo':S.lang==='th'?'เดือน':'월'):''}</div></div>`;
+  }
+  h+='</div>';
+  // 2. 추이
+  h+=`<h2>${t('sec2')} <small>${t('sec2s')}</small></h2><div class="charts">`;
+  const series=keys.map(k=>({p:src[k],m:metrics(src[k])}));
+  for(const k of D.KP.filter(x=>!x.ops)) h+=chart(k,series);
+  h+=opsChart(series);
+  h+='</div>';
+  // 3. 운영 KPI + 5. worst
+  h+=`<div class="grid2"><div><h2>${t('sec3')} <small>${t('sec3s')}</small></h2>${opsTable()}</div><div><h2>${t('sec5')} <small>${t('sec5s')} · ${plabel(P)}</small></h2>${worst()}</div></div>`;
+  // 4. 과제
+  h+=`<h2>${t('sec4')} <small>${t('sec4s')}</small></h2>${taskTable()}`;
+  h+=`<div class="note">${t('note')}</div>`;
+  document.getElementById('main').innerHTML=h;
+}
+function chart(k,series){
+  const W=600,H=230,L=46,R=10,T=14,B=34; const n=series.length||1; const bw=(W-L-R)/n;
+  const vals=series.map(s=>s.m?s.m[k.id]:null); const tg=series.map(s=>targetFor(k,s.p)), bs=series.map(s=>baseFor(k,s.p));
+  const all=[...vals,...tg,...bs].filter(v=>v!=null&&isFinite(v)); let mn=Math.min(...all), mxv=Math.max(...all);
+  if(k.id==='A'){ mn=Math.max(0,Math.floor(mn-1)); mxv=Math.min(100,Math.ceil(mxv+0.5)) } else { mn=0; mxv=mxv*1.12 }
+  if(mxv<=mn) mxv=mn+1;
+  const y=v=>T+(H-T-B)*(1-(v-mn)/(mxv-mn));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){ const v=mn+(mxv-mn)*i/4, yy=y(v); s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#eef0f4"/><text x="${L-6}" y="${yy+4}" font-size="11" text-anchor="end" fill="#8a93a3">${fmt(v,k.id==='A'?1:(mxv<10?1:0))}</text>` }
+  series.forEach((sr,i)=>{ const v=vals[i]; const x=L+i*bw; const st=status(k.dir,v,tg[i],bs[i]);
+    const col= st==='g'?'#1e8e3e': st==='a'?'#e6a100': st==='r'?'#d93025':'#c9ced8';
+    if(v!=null&&isFinite(v)){ const y0=y(Math.max(v,mn)); s+=`<rect x="${x+bw*.18}" y="${y0}" width="${bw*.64}" height="${Math.max(0,y(mn)-y0)}" fill="${col}" opacity="${sr.p.key===S.period?1:.55}" rx="2"><title>${plabel(sr.p)}: ${fmt(v,k.dec)} / ${t('target')} ${fmt(tg[i],k.dec)}</title></rect>`;
+      if(n<=16) s+=`<text x="${x+bw/2}" y="${y0-4}" font-size="10.5" text-anchor="middle" fill="#3a4252">${fmt(v,k.id==='A'?1:(k.dec>0?1:0))}</text>` }
+    const every=Math.ceil(n/13); if(i%every===0) s+=`<text x="${x+bw/2}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#5b6475">${plabel(sr.p,true)}</text>`;
+  });
+  const path=arr=>arr.map((v,i)=>`${i?'L':'M'}${L+i*bw+(i===0?0:bw/2)} ${y(v)}`).join(' ')+` L${W-R} ${y(arr[arr.length-1])}`;
+  const path2=arr=>{ let d=''; arr.forEach((v,i)=>{ const x0=L+i*bw,x1=x0+bw; d+=`${i?'L':'M'}${x0} ${y(v)} L${x1} ${y(v)} ` }); return d };
+  if(series.length){ s+=`<path d="${path2(bs)}" fill="none" stroke="#9aa3b2" stroke-width="1.6" stroke-dasharray="2 3"/>`;
+    s+=`<path d="${path2(tg)}" fill="none" stroke="#C00000" stroke-width="1.8" stroke-dasharray="6 4"/>` }
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(mn)}" y2="${y(mn)}" stroke="#c9ced8"/></svg>`;
+  const u=t('u_'+k.unit);
+  return `<div class="chart"><div class="ct">${t('K_'+k.id)} <span>${t('target')} ${fmt(k.monthly? k.target:k.target,k.dec)}${u}${k.flow?' /'+(S.lang==='en'?'mo':S.lang==='th'?'เดือน':'월'):''} · ${t('base')} ${fmt(k.base,k.dec)}${u}</span></div>${s}</div>`;
+}
+function opsChart(series){ // PM 준수율 추이 (운영 KPI 대표)
+  const W=600,H=230,L=46,R=10,T=14,B=34; const n=series.length||1; const bw=(W-L-R)/n; const y=v=>T+(H-T-B)*(1-v/110);
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let i=0;i<=4;i++){ const v=110*i/4, yy=y(v); s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#eef0f4"/><text x="${L-6}" y="${yy+4}" font-size="11" text-anchor="end" fill="#8a93a3">${fmt(v,0)}</text>` }
+  const lines=[['PM','#3b5b92'],['CASTNET','#0f9d8f'],['SPARE','#8e5bb5'],['EDU','#e07b00']];
+  lines.forEach(([id,col])=>{ let d='',dots=''; series.forEach((sr,i)=>{ const v=opsValueP(id,sr.p,false); if(v==null) return; const x=L+i*bw+bw/2; d+=`${d?'L':'M'}${x} ${y(v)} `; dots+=`<circle cx="${x}" cy="${y(v)}" r="3" fill="${col}"><title>${t('O_'+id)} ${plabel(sr.p)}: ${v}%</title></circle>` });
+    s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>${dots}` });
+  series.forEach((sr,i)=>{ const every=Math.ceil(n/13); if(i%every===0) s+=`<text x="${L+i*bw+bw/2}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="#5b6475">${plabel(sr.p,true)}</text>` });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(95)}" y2="${y(95)}" stroke="#C00000" stroke-dasharray="6 4" stroke-width="1.5"/><line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#c9ced8"/>`;
+  if(!D.OPS||!D.OPS.length) s+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="#8a93a3">${t('st_n')}</text>`;
+  s+='</svg>';
+  const lg=lines.map(([id,col])=>`<span><i class="s" style="background:${col}"></i>${t('O_'+id)}</span>`).join('');
+  return `<div class="chart"><div class="ct">${t('sec3')} (%) <span>${t('target')} 95~100%</span></div><div class="legend">${lg}</div>${s}</div>`;
+}
+function opsTable(){
+  const y=+S.year; let h=''; if(!D.OPS) h+=`<div class="msg" style="display:block;margin-bottom:8px">${t('noops')}</div>`;
+  const curM = D.maxD && D.maxD.getUTCFullYear()===y ? D.maxD.getUTCMonth()+1 : 0;
+  h+=`<div style="overflow-x:auto"><table><tr><th>${t('kpi')}</th><th>${t('target')}</th>${t('months').map(m=>`<th>${m}</th>`).join('')}<th>${t('owner')}</th></tr>`;
+  for(const o of OPS_DEF){ const u=t('u_'+o.unit);
+    h+=`<tr><td class="l">${t('O_'+o.id)}</td><td><b>${o.dir>0?'≥':'≤'} ${o.target}${u}</b></td>`;
+    for(let m=1;m<=12;m++){ const v=opsValue(o.id,y,m,o.sum); const st=v==null?'':' c'+status(o.dir,v,o.target,null).replace('n','');
+      h+=`<td class="${st.trim()} ${m===curM?'cur':''}">${v==null?'':fmt(v,o.unit==='%'?(v%1?1:0):0)}</td>` }
+    h+=`<td>${(OWNERS[o.owner]||[o.owner])[LIX[S.lang]]||o.owner}</td></tr>` }
+  return h+'</table></div>';
+}
+function worst(){
+  const src=S.view==='w'?D.MCw:D.MCm; const a=src[S.period]||{};
+  const rows=Object.entries(a).filter(([,v])=>v.nof>0).sort((x,y)=>y[1].udt-x[1].udt).slice(0,5);
+  if(!rows.length) return `<table><tr><td>${t('st_n')}</td></tr></table>`;
+  const mx=rows[0][1].udt;
+  return `<table><tr><th>#</th><th>${t('mc')}</th><th>${t('udt')} (h)</th><th>${t('nof')}</th><th>${t('mttr')} (h)</th></tr>`+
+    rows.map(([mc,v],i)=>`<tr><td>${i+1}</td><td><b>${mc}</b></td><td class="l"><div style="display:flex;align-items:center;gap:6px"><div class="pbar" style="flex:1"><i style="width:${v.udt/mx*100}%;background:#d93025"></i></div>${fmt(v.udt/60,1)}</div></td><td>${v.nof}</td><td>${fmt(v.udt/60/v.nof,2)}</td></tr>`).join('')+'</table>';
+}
+function taskTable(){
+  const L=LIX[S.lang]; const today=new Date(); const ty=today.getFullYear(), tm=today.getMonth()+1+(today.getDate()-1)/31;
+  const planned=x=>{ const y=+S.year<2027?2027:+S.year; if(ty<y) return 0; if(ty>y) return 100; if(tm<x.s) return 0; if(tm>=x.e+1) return 100; return Math.round((tm-x.s)/(x.e+1-x.s)*100) };
+  const mrange=x=>{ const ms=t('months'); return x.s===x.e? ms[x.s-1] : `${ms[x.s-1]}–${ms[x.e-1]}` };
+  let h=''; if(!D.taskFromSheet) h+=`<div class="msg" style="display:block;margin-bottom:8px">${t('notask')}</div>`;
+  h+=`<table class="grp"><tr><th>${t('grp')}</th><th>${t('item')}</th><th>${t('plan')}</th><th>${t('owner')}</th><th style="width:22%">${t('prog')}</th><th>${t('status')}</th><th>${t('goal')}</th></tr>`;
+  const gs=[...new Set(D.TASKS.map(x=>x.grp))];
+  for(const g of gs){ const xs=D.TASKS.filter(x=>x.grp===g); const avg=Math.round(xs.reduce((s,x)=>s+(x.prog||0),0)/xs.length);
+    xs.forEach((x,i)=>{ const pl=planned(x); const pr=x.prog||0;
+      const st= pr>=100?'done' : pl===0&&pr===0?'wait' : pr>=pl-10?'on':'late'; const cls={done:'g',on:'g',late:'r',wait:'n'}[st];
+      const det=(x.detail&&(x.detail[L]||x.detail[0]))||''; const own=(OWNERS[x.owner]||[x.owner,x.owner,x.owner])[L]||x.owner;
+      h+='<tr>'; if(i===0) h+=`<td class="gname" rowspan="${xs.length}">${(GROUPS[g]||[g])[L]}<div style="font-weight:400;font-size:11px;color:#5b6475;margin-top:4px">${avg}%</div></td>`;
+      h+=`<td class="l" title="${det.replace(/"/g,'&quot;')}"><b>${(x.item&&(x.item[L]||x.item[0]))||''}</b><div style="color:#5b6475;font-size:11.5px">${det}</div></td>
+        <td>${mrange(x)}</td><td>${own}</td>
+        <td><div style="display:flex;align-items:center;gap:6px"><div class="pbar" style="flex:1"><i style="width:${Math.min(100,pr)}%"></i><s style="left:${Math.min(99,pl)}%"></s></div><b>${pr}%</b></div></td>
+        <td><span class="tag ${cls}">${t('t_'+st)}</span></td>`;
+      if(i===0) h+=`<td class="l" rowspan="${xs.length}" style="font-size:12px">${(GOALS[g]||[''])[L]}</td>`;
+      h+='</tr>' }) }
+  return h+'</table>';
+}
+const GOALS = {"1": ["누전·감전 0건 · 이행률 4Q 100%", "0 leakage/shock · 100% by 4Q", "ไฟรั่ว/ไฟดูด 0 ครั้ง · 100% ภายใน 4Q"], "2": ["MTTR 1.29 h", "MTTR 1.29 h", "MTTR 1.29 ชม."], "3": ["CastNet 입력률 100%", "CastNet input 100%", "บันทึก CastNet 100%"], "4": ["PM 준수율 95% · 장기 고장 0대", "PM compliance 95% · 0 long-term down", "PM ตามแผน 95% · เครื่องเสียนาน 0 เครื่อง"], "5": ["시범라인 자주보전 3단계", "Pilot line AM step 3", "ไลน์นำร่อง AM ขั้นที่ 3"], "6": ["FAC2 이력 100% · 통합 대시보드", "FAC2 history 100% · integrated dashboard", "ประวัติ FAC2 100% · แดชบอร์ดรวม"]};
+
+/* ===== 이벤트 ===== */
+document.getElementById('lang').onclick=e=>{const l=e.target.dataset.l; if(!l) return; S.lang=l; lsSet('mtn_lang',l); render()};
+document.getElementById('view').onclick=e=>{const v=e.target.dataset.v; if(!v) return; S.view=v; lsSet('mtn_view',v); S.period=null; render()};
+document.getElementById('year').onchange=e=>{S.year=+e.target.value; S.period=null; render()};
+document.getElementById('period').onchange=e=>{S.period=e.target.value; render()};
+document.getElementById('reload').onclick=()=>{document.getElementById('main').innerHTML=`<div class="loading">${t('loading')}</div>`; load()};
+applyI18n(); load();
+</script>
+</body>
+</html>
