@@ -230,7 +230,7 @@
   <section>
     <div class="section-title">
       <h2>📊 FAC별 종합 성과 <span class="wk-badge" id="wkBadgeFac"></span></h2>
-      <span class="desc">FAC 별 고장횟수, 고장시간, MTBF, MTTR, 가용률 종합 현황</span>
+      <span class="desc">FAC 별 고장횟수, 고장시간, MTBF, MTTR, 가용률 종합 현황 · 고장 = 4계통 로스 전체 (MTTR 주간보고 4번과 같은 기준)</span>
       <span class="rk-ctl" title="카드의 '누적 1위' 를 셀 주차 범위">🥇 1위 누적 기간 <select id="rkFrom"></select> ~ <select id="rkTo"></select>
         <button type="button" data-rkn="4">4주</button><button type="button" data-rkn="8">8주</button><button type="button" data-rkn="12">12주</button><button type="button" data-rkn="0">전체</button></span>
       <span class="pill-stc">STC</span>
@@ -597,10 +597,17 @@ function render(){
   document.getElementById('kpiLowASub').textContent=`< ${aTarget}% Avail.`;
 
   /* ---- FAC 카드 ---- */
+  /* FAC별 종합 성과 = 4계통 로스 전체 (설비-전기 · 설비-라인 · 금형 · 관리, ${MIN_STOP}분 이상) — MTTR 주간보고 「4. FAC별 종합 성과」와 같은 기준
+     (위 Hero KPI · 설비별 표 · 고장유형 표는 그대로 「지표 산출 기준」(UDT) 사용) */
+  const FAC_BRK = new Set(Object.values(LOSS_CAT).flat().map(nCode));
+  const allOf = codes => Object.entries(codes).reduce((a,[k,c])=>{ if(FAC_BRK.has(nCode(k))){ a.n += c.n; a.m += c.m; } return a; }, { n:0, m:0 });
+  const reAll = x => { const t = allOf(x.codes); const y = { ...x, brkCount:t.n, brkMin:t.m };
+    y.a = (y.run+y.brkMin)>0 ? y.run/(y.run+y.brkMin)*100 : 0; y.mtbf = y.brkCount>0 ? (y.run/60)/y.brkCount : null; y.mttr = y.brkCount>0 ? (y.brkMin/60)/y.brkCount : null; return y; };
+  const facCards = facArr.map(reAll), equipAll = equipArr.map(reAll);
   const facGrid=document.getElementById('facGrid');
   facGrid.innerHTML='';
   /* 가용률 순위 (높을수록 1위) */
-  const facRank={}; [...facArr].sort((a,b)=>b.a-a.a).forEach((g,i)=>facRank[g.fac]=i+1);
+  const facRank={}; [...facCards].sort((a,b)=>b.a-a.a).forEach((g,i)=>facRank[g.fac]=i+1);
   /* 로스 4분류별 내역 (설비-전기 · 설비-라인 · 금형 · 관리) — 세 FAC 같은 순서 · 같은 눈금 · 색 = 아래 고장유형 표와 같음 */
   const catSum = (g, cat) => LOSS_CAT[cat].reduce((a,k)=>{ const c = Object.entries(g.codes).find(([x])=>nCode(x)===nCode(k)); if(c){ a.n += c[1].n; a.m += c[1].m; } return a; }, { n:0, m:0 });
   const CATS = Object.keys(LOSS_CAT);
@@ -608,7 +615,7 @@ function render(){
     const vals = CATS.map(c=>catSum(g,c)[f]), tot = vals.reduce((a,v)=>a+v,0);
     const mx = Math.max(1, ...facArr.flatMap(h=>CATS.map(c=>catSum(h,c)[f])));
     return `<div class="fbr">${CATS.map((c,i)=>{ const v = vals[i], txt = f==='n' ? v : (v/60).toFixed(1), sh = tot ? Math.round(v/tot*100) : 0;
-      const nb = LOSS_CAT[c].filter(k=>BRK.has(nCode(k))).length, isBrk = nb===LOSS_CAT[c].length;
+      const nb = LOSS_CAT[c].length, isBrk = true;   /* 종합 성과 = 4계통 전체가 고장 */
       return `<span class="n${v?'':' z'}"><i class="dot" style="background:${CAT_COLORS[c]}"></i>${c}${nb?`<em title="고장횟수 · 고장시간 합계에 들어가는 코드 수">${isBrk?'고장':'고장 '+nb+'종'}</em>`:''}</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:${CAT_COLORS[c]}"></i></span><b class="${v?'':'z'}">${v?txt:'·'}<small>${v?sh+'%':''}</small></b>`; }).join('')}</div>`; };
   /* ---- 누적 1위 현황 : 데이터 첫 주 ~ 선택 주차(없으면 기간 마지막 주)까지 주마다 가용률 순위를 매겨 센다 (같은 고장 기준) ---- */
   const RK = (()=>{ const wn = w => parseInt(String(w).slice(1),10)||0;
@@ -624,7 +631,7 @@ function render(){
     const W = {}; RAW_A.forEach(r=>{ const w = wkOf(r), f = facOf(r['설비명']); if(!w || !f || f==='기타' || (endW && wn(w) > wn(endW)) || (fromW && wn(w) < wn(fromW))) return;
       const o = (W[w] = W[w] || {})[f] || (W[w][f] = { run:0, brk:0, plan:0 });
       o.run += toNum(r['가동시간_분']); o.plan += toNum(r['계획시간_분']);
-      LOSS_CODES.forEach(col=>{ const v = toNum(r[col]); if(v>=MIN_STOP && BRK.has(nCode(col))) o.brk += v; }); });
+      LOSS_CODES.forEach(col=>{ const v = toNum(r[col]); if(v>=MIN_STOP && FAC_BRK.has(nCode(col))) o.brk += v; }); });
     const weeks = Object.keys(W).sort((a,b)=>wn(a)-wn(b)), cnt = {}, hist = {};
     weeks.forEach(w=>{ const L = Object.entries(W[w]).filter(([,o])=>o.plan>0).map(([f,o])=>({ f, a: (o.run+o.brk)>0 ? o.run/(o.run+o.brk) : 0 })).sort((x,y)=>y.a-x.a);
       if(L.length < 2) return;
@@ -632,14 +639,14 @@ function render(){
     const used = weeks.filter(w=>Object.values(W[w]).filter(o=>o.plan>0).length >= 2);
     return { cnt, hist, n: used.length, span: used.length ? (used.length>1 ? used[0]+' ~ '+used[used.length-1] : used[0]) : '' }; })();
   const rkStrip = f => { const c = RK.cnt[f] || [0,0,0], H = RK.hist[f] || [];
-    return `<div class="fac-cum" title="주마다 FAC 가용률 1위 — 고장 기준: ${BRK_LBL} · ${MIN_STOP}분 이상"><div class="fc-h"><b>🥇 누적 1위</b><small>${RK.span} · ${RK.n}주</small></div>
+    return `<div class="fac-cum" title="주마다 FAC 가용률 1위 — 고장 기준: 4계통 로스 전체 · ${MIN_STOP}분 이상"><div class="fc-h"><b>🥇 누적 1위</b><small>${RK.span} · ${RK.n}주</small></div>
       <div class="fc-c"><span class="g1"><b>${c[0]}</b>회</span><span class="fc-p">1위율 <b>${RK.n?Math.round(c[0]/RK.n*100):0}%</b></span></div>
       <div class="fc-s">${H.map(x=>`<i class="${x.r===1?'r1':''}" title="${x.w} · ${x.r===1?'1위':'—'} · 가용률 ${x.a.toFixed(1)}%">${x.w.replace('W','')}</i>`).join('')}</div></div>`; };
   /* 고장횟수 Worst 1·2·3 설비 (그 FAC 안, 같은 고장 기준) — 건수 같으면 고장시간 긴 순 */
-  const worstN = f => { const L = equipArr.filter(e=>e.fac===f && e.brkCount>0).sort((a,b)=>b.brkCount-a.brkCount || b.brkMin-a.brkMin).slice(0,3);
+  const worstN = f => { const L = equipAll.filter(e=>e.fac===f && e.brkCount>0).sort((a,b)=>b.brkCount-a.brkCount || b.brkMin-a.brkMin).slice(0,3);
     if(!L.length) return '';
     return `<div class="fwst"><span class="wl">Worst</span>${L.map((e,i)=>`<span class="w w${i+1}" title="${e.name} · 고장 ${e.brkCount}회 · ${(e.brkMin/60).toFixed(1)}h · MTTR ${e.mttr!=null?e.mttr.toFixed(1):'-'}h"><i>${i+1}</i>${e.name}<b>${e.brkCount}</b></span>`).join('')}</div>`; };
-  facArr.forEach(g=>{
+  facCards.forEach(g=>{
     const color=FAC_COLORS[g.fac]||'#7F8C8D', rk=facRank[g.fac], medal=['🥇','🥈','🥉'][rk-1]||'';
     const div=document.createElement('div');
     div.className='fac-card';
@@ -647,7 +654,7 @@ function render(){
       <div class="fac-head" style="background:${color};">
         <span class="fh-name">FAC-${g.fac}${WL_CUR?`<small class="fh-wk">${WL_CUR}</small>`:''}</span>
         <span class="fh-av" title="가용률 = 가동 ÷ (가동 + 고장)"><small>가용률</small><b>${g.a.toFixed(1)}<i>%</i></b></span>
-        <span class="fh-rk${rk===1?' top':''}">${medal} ${rk}위<small>/${facArr.length}</small></span>
+        <span class="fh-rk${rk===1?' top':''}">${medal} ${rk}위<small>/${facCards.length}</small></span>
       </div>
       <div class="fac-body">
         ${rkStrip(g.fac)}
