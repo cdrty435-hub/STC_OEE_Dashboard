@@ -124,7 +124,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1640</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1700</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -255,11 +255,29 @@ function inMaintRoom() {
     return true;
   } catch (e) { return false; }
 }
+/* 로그인 토큰은 1시간이면 만료됨 → PC 브라우저에 남은 오래된 토큰이면 자동으로 다시 로그인 */
+function tokenFresh() {
+  try { const d = liff.getDecodedIDToken(); return !!(d && d.exp && d.exp * 1000 > Date.now() + 60000); } catch (e) { return false; }
+}
+function relogin() {
+  let n = 0;
+  try { n = +(sessionStorage.getItem('wkRelogin') || 0); } catch (e) {}
+  if (n >= 2) return false;                         // 무한 반복 방지
+  try { sessionStorage.setItem('wkRelogin', String(n + 1)); } catch (e) {}
+  $('load').classList.remove('hide');
+  $('load').textContent = '다시 로그인하는 중… · กำลังเข้าสู่ระบบใหม่…';
+  try { if (!liff.isInClient()) liff.logout(); } catch (e) {}
+  liff.login({ redirectUri: location.href.split('#')[0] });
+  return true;
+}
 async function api(name, data) {
+  if (!tokenFresh() && relogin()) throw new Error('relogin');
   const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: inMaintRoom() }, data || {});
   const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(body) });
   const j = await r.json();
+  if (!j.ok && /만료/.test(j.error || '') && relogin()) throw new Error('relogin');
   if (!j.ok) throw new Error(j.error || '오류');
+  try { sessionStorage.removeItem('wkRelogin'); } catch (e) {}
   return j;
 }
 
@@ -703,6 +721,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
       try { const r2 = await api('list'); JOBS = r2.jobs || JOBS; show(); } catch (e) {}
     }, 60000);
   } catch (e) {
+    if (e.message === 'relogin') return;
     $('load').textContent = '열지 못했습니다 · เปิดไม่ได้: ' + e.message;
   }
 })();
