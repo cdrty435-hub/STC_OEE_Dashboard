@@ -24,7 +24,7 @@
    purple   : #8b5cf6
 ════════════════════════════════════════ */
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:'Malgun Gothic','맑은 고딕','Sarabun',Arial,sans-serif;background:#eef1f5;color:#111827;font-size:14px;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR','Malgun Gothic','Sarabun',Helvetica,Arial,sans-serif;background:radial-gradient(1200px 500px at 15% -10%, #e8ecf3 0%, transparent 60%),#f4f6f9;color:#111827;font-size:14px;}
 .th{font-size:11px;color:#9ca3af;display:block;font-family:Sarabun,sans-serif;}
 
 /* ── 헤더 ── */
@@ -48,7 +48,8 @@ body{font-family:'Malgun Gothic','맑은 고딕','Sarabun',Arial,sans-serif;back
 .nav-tab:hover:not(.active){color:#374151;background:#ffffff;}
 
 /* ── 메인 영역 ── */
-.main{padding:12px 14px;max-width:none;margin:0;}
+.main{max-width:1400px;margin:0 auto;padding:32px 28px 70px;}
+.main:has(#tab-week.active){max-width:1900px;}
 
 /* ── 필터 바 ── */
 .filter-bar{background:#ffffff;border-radius:10px;border:1px solid #d9dee7;padding:12px 18px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
@@ -289,10 +290,10 @@ tr:hover td{background:#f1f4f8;}
 @media(max-width:900px){.cbanner{grid-template-columns:1fr;text-align:left}.cbanner .r,.cbanner .c{text-align:left}.cbanner .util{justify-content:flex-start}}
 
 /* ── 왼쪽 메뉴 ── */
-.layout{display:flex;gap:16px;align-items:flex-start;}
+.layout{display:flex;gap:18px;align-items:flex-start;}
 .panes{flex:1 1 auto;min-width:0;}
-.tabbar{display:flex;flex-direction:column;gap:3px;padding:8px;background:#ffffff;border:1px solid #d9dee7;border-radius:12px;position:sticky;top:10px;z-index:30;flex:0 0 200px;width:200px;}
-.tabbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:#33404f;font-size:13px;font-weight:600;padding:9px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+.tabbar{display:flex;flex-direction:column;gap:3px;padding:8px;background:#eef2f6;border-radius:12px;position:sticky;top:10px;z-index:30;flex:0 0 196px;width:196px;}
+.tabbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:#33404f;font-size:13px;font-weight:600;padding:10px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;}
 .tabbtn .no{flex:0 0 20px;height:20px;line-height:20px;text-align:center;border-radius:6px;background:#d7dee7;color:#33404f;font-size:12px;font-weight:800;}
 .tabbtn .tx{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}
 .tabbtn .tx small{display:block;font-size:9px;font-weight:400;color:#6b7280;font-family:Sarabun;}
@@ -311,32 +312,43 @@ tr:hover td{background:#f1f4f8;}
 #partsMatrix td.pmx:hover{outline:1px solid #3b82f6;}
 #partsMatrix th{text-align:center;cursor:default;}
 
-/* ── 주간보고 (A4 가로 1장, 밝은 종이) ── */
-.wk-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
-.wk-paper{background:#fff;color:#1f2937;border-radius:8px;padding:18px 22px;font-size:11.5px;}
-.wk-paper h2{font-size:18px;margin:0;color:#1f3864;}
-.wk-paper .wk-sub{font-size:11px;color:#6b7280;margin-top:2px;}
-.wk-ban{margin:0 0 10px;}
-.wk-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1f3864;padding-bottom:8px;margin-bottom:10px;}
-.wk-kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;}
-.wk-kpi{border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;}
-.wk-kpi .l{font-size:10px;color:#6b7280;}
-.wk-kpi .v{font-size:17px;font-weight:800;color:#111827;margin-top:2px;}
-.wk-kpi .f{font-size:9.5px;color:#6b7280;}
-.wk-sec{font-size:12px;font-weight:800;color:#1f3864;margin:10px 0 4px;border-left:4px solid #1f3864;padding-left:6px;}
-.wk-paper table{font-size:11px;}
-.wk-paper th{background:#1f3864;color:#fff;font-size:10.5px;padding:5px 6px;text-align:center;cursor:default;border:1px solid #1f3864;}
-.wk-paper td{color:#1f2937;padding:4px 6px;border:1px solid #d1d5db;text-align:center;}
+/* ── 주간보고 (A4 가로 1장) — MTTR 주간보고와 같은 값 ── */
+.wk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;}
+.wk-paper{background:#fff;border:1px solid #d8dfe7;border-radius:10px;padding:14px 16px;color:#1a2230;font-size:14px;}
+.wk-ban{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:#1e2a44;color:#fff;padding:12px 18px;border-radius:6px 6px 0 0;margin-top:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.wk-ban .k{font-size:11px;font-weight:800;color:#aeb6c4;letter-spacing:.3px;} .wk-ban .t{font-size:26px;font-weight:900;line-height:1.25;} .wk-ban .s{font-size:12px;color:#c9d0db;}
+.wk-ban .c{text-align:center;} .wk-ban .c .k{color:#f5b800;} .wk-ban .c .w{font-size:34px;font-weight:900;color:#f5b800;line-height:1.05;}
+.wk-ban .r{text-align:right;} .wk-ban .r .co{font-size:17px;font-weight:900;} .wk-ban .r .d{font-size:12px;font-weight:800;color:#f5b800;}
+.wk-ban .chip{display:inline-block;margin-top:4px;border:1px solid #5b6b8c;border-radius:4px;padding:1px 7px;font-size:11.5px;color:#e5e7eb;}
+.wk-ban .chip b{margin-right:4px;}
+.wk-ban .badge{display:inline-block;margin:3px 0;background:#f5b800;color:#1a1206;border-radius:10px;padding:1px 9px;font-size:11px;font-weight:800;}
+.wk-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:#5a6674;border-bottom:1px solid #e6ebf1;padding:8px 2px 7px;margin-bottom:4px;}
+.wk-sec{font-size:19px;font-weight:900;color:#14284b;letter-spacing:-.01em;line-height:1.35;border-left:5px solid #e8a33d;padding-left:10px;margin:18px 0 10px;}
+.wk-sec small{font-size:12.5px;font-weight:600;color:#5a6674;margin-left:6px;}
+.wk-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.wk-kpi{border:1px solid #e6ebf1;border-radius:9px;padding:12px 14px;background:#fbfcfe;}
+.wk-kpi .l{font-size:13px;color:#5a6674;font-weight:700;} .wk-kpi .l small{display:block;font-size:11px;color:#2563eb;font-weight:600;}
+.wk-kpi .v{font-size:28px;font-weight:800;color:#1a2230;line-height:1.25;} .wk-kpi .v .u{font-size:13.5px;color:#5a6674;font-weight:600;margin-left:2px;}
+.wk-kpi .f{font-size:13.5px;font-weight:700;color:#5a6674;}
+.wk-paper table{width:100%;border-collapse:collapse;font-size:13.5px;}
+.wk-paper th{background:#eef2f7;color:#1f2937;font-weight:700;font-size:13px;padding:9px 8px;border:1px solid #e2e8f0;text-align:center;cursor:default;}
+.wk-paper td{padding:8px 8px;border:1px solid #eef2f7;text-align:center;color:#1f2937;}
 .wk-paper tr:hover td{background:transparent;}
 .wk-paper td.l{text-align:left;}
 .wk-paper td:first-child{white-space:nowrap;}
-.wk-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.wk-b{display:inline-block;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;}
-.wk-ok{background:#d1fae5;color:#065f46;}
-.wk-warn{background:#fef3c7;color:#92400e;}
-.wk-danger{background:#fee2e2;color:#991b1b;}
-.wk-none{background:#f3f4f6;color:#6b7280;}
-.wk-foot{margin-top:10px;font-size:9.5px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:5px;}
+.wk-paper td.mc{font-weight:800;color:#1f3864;}
+.wk-2col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.wk-b{display:inline-block;padding:2px 8px;border-radius:9px;font-size:11.5px;font-weight:800;}
+.wk-ok{background:#d1fae5;color:#065f46;} .wk-warn{background:#fef3c7;color:#92400e;} .wk-danger{background:#fee2e2;color:#991b1b;} .wk-none{background:#f3f4f6;color:#6b7280;}
+.wk-foot{margin-top:12px;font-size:12px;color:#8a95a1;border-top:1px solid #e6ebf1;padding-top:6px;}
+/* 인쇄는 작은 글자로 (A4 가로 1장) */
+@media print{
+  .wk-paper{font-size:11px;border:0;padding:0;}
+  .wk-sec{font-size:13px;margin:8px 0 4px;border-left-width:4px;padding-left:6px;}
+  .wk-kpi{padding:6px 8px;} .wk-kpi .l{font-size:10px;} .wk-kpi .v{font-size:17px;} .wk-kpi .f{font-size:10px;}
+  .wk-paper table{font-size:10.5px;} .wk-paper th{font-size:10px;padding:4px 5px;} .wk-paper td{padding:3px 5px;}
+  .wk-paper th,.wk-b{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
 
 @media print{
   @page{size:A4 landscape;margin:8mm;}
@@ -345,7 +357,7 @@ tr:hover td{background:#f1f4f8;}
   .main{padding:0 !important;max-width:none !important;}
   .tabpane{display:none !important;}
   #tab-week{display:block !important;}
-  .wk-paper{max-width:none;padding:0;border-radius:0;zoom:.78;}
+  .wk-paper{max-width:none;border-radius:0;zoom:.72;}
   .wk-paper th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .wk-b,.wk-head{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 }
@@ -1378,7 +1390,7 @@ function renderWeekly(){
   const stLbl = {ok:'정상',warn:'주의',danger:'이상',none:'점검없음'};
 
   box.innerHTML = `
-  <div class="cbanner wk-ban">
+  <div class="wk-ban">
     <div class="l">
       <div class="k">MAINTENANCE REPORT</div>
       <div class="t">컴프레샤 점검 / Air Compressor 주간 보고서</div>
@@ -1394,22 +1406,23 @@ function renderWeekly(){
     </div>
   </div>
 
+  <div class="wk-meta"><span>STC Co., Ltd. · Air Compressor · 설비보전팀</span>
+    <span>${wk.key} (${wk.start} ~ ${wk.end}) · 원천: Facility Management 2 「4.Compressor_history」 · 주차: 월~일</span></div>
+
+  <div class="wk-sec">1. 주간 요약 <small>รายงานสรุปประจำสัปดาห์ · 운전 ${active.length} / ${COMP_MASTER.length}대</small></div>
   <div class="wk-kpis">
-    <div class="wk-kpi"><div class="l">운전 설비</div><div class="v">${active.length} / ${COMP_MASTER.length}</div><div class="f">점검 기록 있는 호기</div></div>
-    <div class="wk-kpi"><div class="l">점검 실시율</div><div class="v">${rate.toFixed(0)}%</div><div class="f">${checks}회 / ${active.length}대×${workDays}일</div></div>
-    <div class="wk-kpi"><div class="l">주간 가동시간 합계</div><div class="v">${runSum.toLocaleString()} H</div><div class="f">누적시간 증가분</div></div>
-    <div class="wk-kpi"><div class="l">평균 공기압력</div><div class="v">${f1(pAvgAll,2)}</div><div class="f">MPa (운전 호기 평균)</div></div>
-    <div class="wk-kpi"><div class="l">최고 온도</div><div class="v" style="color:${tTop&&tTop.tMax>=TEMP_DANGER?'#b91c1c':tTop&&tTop.tMax>=TEMP_WARN?'#b45309':'#111827'}">${tTop?tTop.tMax+' ℃':'-'}</div><div class="f">${tTop?tTop.c.name.replace('AIR COMPRESSOR','#'):'온도 기록 없음'}</div></div>
-    <div class="wk-kpi"><div class="l">이상 점검 건수</div><div class="v" style="color:${abn?'#b45309':'#111827'}">${abn}</div><div class="f">온도 ≥${TEMP_WARN}℃ · 오일 이상</div></div>
-    <div class="wk-kpi"><div class="l">교체 실시 / 예정</div><div class="v">${done.length} / ${due.length}</div><div class="f">예정 = 초과·4주 이내</div></div>
+    <div class="wk-kpi"><div class="l">점검 실시율<small>อัตราการตรวจสอบ</small></div><div class="v">${rate.toFixed(0)}<span class="u">%</span></div><div class="f">${checks}회 / ${active.length}대 × ${workDays}일</div></div>
+    <div class="wk-kpi"><div class="l">주간 가동시간 합계<small>ชั่วโมงเดินเครื่องรวม</small></div><div class="v">${runSum.toLocaleString()}<span class="u">H</span></div><div class="f">평균 공기압력 ${f1(pAvgAll,2)} MPa</div></div>
+    <div class="wk-kpi"><div class="l">최고 온도<small>อุณหภูมิสูงสุด</small></div><div class="v" style="color:${tTop&&tTop.tMax>=TEMP_DANGER?'#b91c1c':tTop&&tTop.tMax>=TEMP_WARN?'#b45309':'#1a2230'}">${tTop?tTop.tMax:'-'}<span class="u">℃</span></div><div class="f">${tTop?tTop.c.name:'온도 기록 없음'}</div></div>
+    <div class="wk-kpi"><div class="l">이상 점검 / 교체 예정<small>ผิดปกติ / ต้องเปลี่ยน</small></div><div class="v" style="color:${abn||due.length?'#b45309':'#1a2230'}">${abn}<span class="u">건</span> / ${due.length}<span class="u">건</span></div><div class="f">교체 실시 ${done.length}건 · 온도 ≥${TEMP_WARN}℃·오일 이상</div></div>
   </div>
 
-  <div class="wk-sec">1. 호기별 주간 현황 / สถานะรายเครื่อง</div>
+  <div class="wk-sec">2. 호기별 주간 현황 <small>สถานะรายเครื่อง</small></div>
   <table><thead><tr>
     <th>호기</th><th>FAC</th><th>누적시간(H)</th><th>주간 가동(H)</th><th>공기압력 평균<br>(최소~최대)</th><th>온도 평균 / 최고(℃)</th><th>오일 이상</th><th>점검일수</th><th>가장 급한 부품</th><th>판정</th>
   </tr></thead><tbody>
   ${units.map(u=>`<tr>
-    <td class="l"><b>${u.c.name}</b> <span style="color:#9ca3af;font-size:10px">${u.c.serial}</span></td>
+    <td class="l mc">${u.c.name} <span style="color:#9ca3af;font-size:11px;font-weight:500">${u.c.serial}</span></td>
     <td>${u.c.plant}</td>
     <td>${u.endH!==null?u.endH.toLocaleString():'-'}</td>
     <td><b>${u.run!==null?u.run.toLocaleString():'-'}</b></td>
@@ -1424,7 +1437,7 @@ function renderWeekly(){
 
   <div class="wk-2col">
     <div>
-      <div class="wk-sec">2. 부품 교체 예정 (초과·4주 이내) / อะไหล่ที่ต้องเปลี่ยน</div>
+      <div class="wk-sec">3. 부품 교체 예정 <small>초과·4주 이내 · อะไหล่ที่ต้องเปลี่ยน</small></div>
       <table><thead><tr><th>호기</th><th>부품</th><th>다음 교체(H)</th><th>남은 시간</th><th>예상일</th></tr></thead><tbody>
       ${due.length? due.slice(0,10).map(d=>`<tr>
         <td class="l">${d.c.name.replace('AIR COMPRESSOR','COMP')}</td><td class="l">${d.p.name}</td>
@@ -1434,7 +1447,7 @@ function renderWeekly(){
       ${due.length>10?'<tr><td colspan="5" style="color:#6b7280">외 '+(due.length-10)+'건</td></tr>':''}
       </tbody></table>
 
-      <div class="wk-sec">3. 이번 주 교체 실시 / การเปลี่ยนในสัปดาห์นี้</div>
+      <div class="wk-sec">4. 이번 주 교체 실시 <small>การเปลี่ยนในสัปดาห์นี้</small></div>
       <table><thead><tr><th>날짜</th><th>호기</th><th>부품</th><th>회차</th><th>교체시간(H)</th><th>비고</th></tr></thead><tbody>
       ${done.length? done.map(d=>`<tr><td>${d.h.date.slice(5)}</td><td class="l">${d.c.name.replace('AIR COMPRESSOR','COMP')}</td><td class="l">${d.p.name}</td>
         <td>${d.no}회</td><td>${Number(d.h.hours).toLocaleString()}</td>
@@ -1443,7 +1456,7 @@ function renderWeekly(){
       </tbody></table>
     </div>
     <div>
-      <div class="wk-sec">4. 특이사항 / หมายเหตุ</div>
+      <div class="wk-sec">5. 특이사항 <small>หมายเหตุ</small></div>
       <table><thead><tr><th>날짜</th><th>호기</th><th>온도</th><th>오일</th><th>내용</th></tr></thead><tbody>
       ${notes.length? notes.slice(0,12).map(r=>`<tr>
         <td>${r.date.slice(5)}</td><td class="l">${nameOf(r.serial).replace('AIR COMPRESSOR','COMP')}</td>
