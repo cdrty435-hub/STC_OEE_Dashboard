@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STC 설비보전 입력</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--sub:#5f5e5a;--mut:#888780;--line:#dddbd3;--acc:#185FA5;--accbg:#e6f1fb;--ok:#3B6D11;--okbg:#eaf3de;--warn:#854F0B;--warnbg:#faeeda;--bad:#A32D2D;--badbg:#fcebeb;--pro:#3C3489;--probg:#eeedfe}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Noto Sans Thai","Noto Sans KR",system-ui,sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:16px;margin:0}
+.me{font-size:12px;color:var(--sub)}
+.role{font-size:11px;padding:1px 8px;border-radius:10px;margin-left:4px}
+.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto}
+.tabs button{flex:1;border:0;background:none;padding:9px 6px;font:inherit;font-size:13px;color:var(--sub);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.tabs .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--badbg);color:var(--bad);font-size:11px;margin-left:3px}
+main{padding:12px 14px}
+.lb{font-size:12px;color:var(--sub);margin:14px 0 6px;font-weight:600}
+.lb small{font-weight:400;color:var(--mut)}
+.g{display:grid;gap:6px}
+.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g2{grid-template-columns:1fr 1fr}
+.b{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 2px;text-align:center;font:inherit;font-size:13px;color:var(--ink);line-height:1.25;cursor:pointer;min-height:40px}
+.b small{display:block;font-size:10.5px;color:var(--mut)}
+.b.on{background:var(--accbg);border:1.5px solid var(--acc);color:var(--acc);font-weight:600}
+.b.on small{color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips .b{flex:none;padding:6px 12px;min-height:34px;border-radius:17px}
+input[type=text],input[type=datetime-local],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;background:var(--card);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.hint{font-size:11.5px;color:var(--mut);margin-top:3px}
+.photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.photos img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.pbtn{display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--mut);border-radius:8px;padding:10px;color:var(--sub);font-size:13px;cursor:pointer}
+.go{width:100%;margin-top:18px;border:0;border-radius:10px;padding:13px;background:var(--ink);color:#fff;font:inherit;font-size:15px;font-weight:600}
+.go:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card.urg{border:1.5px solid var(--bad)}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ct{font-weight:600}
+.cm{font-size:12px;color:var(--sub);margin-top:2px}
+.ctext{margin-top:6px;white-space:pre-wrap;word-break:break-word}
+.ctr{font-size:12.5px;color:var(--sub);white-space:pre-wrap}
+.st{font-size:11px;padding:1px 8px;border-radius:9px;white-space:nowrap}
+.s-미배정{background:var(--badbg);color:var(--bad)}.s-배정{background:var(--probg);color:var(--pro)}.s-진행{background:var(--accbg);color:var(--acc)}.s-부품대기{background:var(--warnbg);color:var(--warn)}.s-완료{background:var(--okbg);color:var(--ok)}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts .b{flex:1;min-width:70px;min-height:36px;padding:6px}
+.sub{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.filters .b{flex:none;padding:5px 12px;min-height:32px;border-radius:16px;font-size:12.5px}
+.empty{text-align:center;color:var(--mut);padding:30px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;max-width:90%;z-index:20;display:none}
+.copy{background:var(--warnbg);border-radius:10px;padding:10px;margin-top:12px;font-size:12.5px}
+.copy pre{white-space:pre-wrap;margin:6px 0;font:inherit}
+.load{position:fixed;inset:0;background:rgba(246,245,241,.85);display:flex;align-items:center;justify-content:center;z-index:30;font-size:14px;color:var(--sub)}
+a{color:var(--acc)}
+.hide{display:none!important}
+.trb{margin-top:8px;padding:8px;border-radius:8px;background:#efede6}
+.trb .chips .b{min-height:28px;padding:3px 10px;font-size:12px}
+.trb textarea{min-height:56px;margin-top:6px;background:#fff}
+.trb .row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.trb .row .b{flex:1;min-height:32px;padding:4px}
+</style>
+</head>
+<body>
+<div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
+<header>
+  <div class="top"><h1>STC 설비보전 입력 · แจ้งงาน</h1><div class="me" id="me"></div></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <!-- 입력 -->
+  <section id="t-new">
+    <div class="lb">1. 분류 · ประเภท</div>
+    <div class="g g3" id="kinds"></div>
+
+    <div id="eqWrap">
+      <div class="lb" id="eqLabel">2. 설비 · เครื่องจักร</div>
+      <div class="chips" id="groups"></div>
+      <div class="g g5" id="eqs" style="margin-top:8px"></div>
+      <input type="text" id="eqFree" class="hide" placeholder="번호 또는 이름 · หมายเลข" style="margin-top:8px">
+    </div>
+
+    <div class="lb">3. 내용 · รายละเอียด <small>태국어·한국어 모두 가능, 자동 번역</small></div>
+    <textarea id="text" placeholder="예) ปั๊มมีเสียงดัง / 펌프 소음"></textarea>
+    <div id="trNew"></div>
+
+    <div id="reqOpts">
+      <div class="lb">긴급도 · ความเร่งด่วน</div>
+      <div class="g g3" id="urg"></div>
+      <div class="lb">완료 기한 · กำหนดเสร็จ <small>선택</small></div>
+      <input type="datetime-local" id="due">
+    </div>
+
+    <div id="stateOpts">
+      <div class="lb">상태 · สถานะ</div>
+      <div class="g g3" id="states"></div>
+    </div>
+
+    <div id="prOpts" class="hide">
+      <div class="lb">PR 번호 · เลข PR <small>있으면</small></div>
+      <input type="text" id="pr" placeholder="PR-0000">
+      <div class="lb">필요 부품 · อะไหล่ที่ต้องการ</div>
+      <input type="text" id="parts" placeholder="예) 유압 밸브 1EA">
+    </div>
+
+    <div id="asgOpts">
+      <div class="lb">담당 기술자 · ผู้รับผิดชอบ <small>선택, 여러 명 가능</small></div>
+      <div class="g g3" id="asg"></div>
+    </div>
+
+    <div class="lb" id="photoLabel">사진 · รูปภาพ <small>최대 6장</small></div>
+    <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">📷 사진 추가 · เพิ่มรูป</label>
+    <div class="photos" id="photoPrev"></div>
+
+    <button class="go" id="send">보내기 · ส่ง</button>
+  </section>
+
+  <!-- 목록 -->
+  <section id="t-list" class="hide">
+    <div class="filters" id="filters"></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- 내 작업 / 내 요청 -->
+  <section id="t-mine" class="hide"><div id="mine"></div></section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 설정: 두 값만 바꾸면 됩니다 ===== */
+const LIFF_ID = '2013018861-WbH3xXOa'; // LINE Developers → STC 작업입력 → LIFF
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzmKgVmd2fuGfDIJS2ImMxzGBXXjuodifGQH5XgmPnQva91_AO4SzrUBAr5d4vjQBpX/exec'; // LINE수집기 웹앱 (손실 달력·통역 회의와 같은 주소)
+/* ===================================== */
+
+const KINDS = [
+  ['요청','แจ้งซ่อม'],['설비 이상','ผิดปกติ'],['수리','ซ่อม'],
+  ['PM','บำรุงรักษา'],['안전','ความปลอดภัย'],['전기','ไฟฟ้า'],
+  ['개선','ปรับปรุง'],['5S','5ส'],['부품대기','รออะไหล่']
+];
+const pad = n => String(n).padStart(2,'0');
+const DCN = [1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,17,18,19,20,21,22,23];
+const GROUPS = {
+  'DC': DCN.map(n => ['DC'+pad(n), 'DC'+pad(n)]),
+  '전기로': DCN.map(n => ['DC'+pad(n)+' 전기로', '전기로', 'DC'+pad(n)]),
+  '컴프레서': [1,2,3,4,5].map(n => ['CP'+n, 'CP'+n]),
+  'TP': null,
+  '진공': [1,2,3,4,5,6].map(n => ['VC'+n, 'VC'+n]),
+  'MC': [2,3,4,5,6,7,8,11,12,13,14,15,16].map(n => ['MC'+pad(n), 'MC'+pad(n)]),
+  'MCT': [3,4,5,6,7,8,9,10,11].map(n => ['MCT'+n, 'MCT'+n]),
+  '기타': null
+};
+const ZONES = ['FAC C','FAC D','FAC E','컴프레서실','FAC2 MC','FAC2 MCT','공무실','창고','기타'].map(z => [z, z]);
+const URG = [['긴급','ด่วน'],['보통','ปกติ'],['낮음','ไม่ด่วน']];
+const STATES = [['완료','เสร็จ'],['진행','กำลังทำ'],['부품대기','รออะไหล่']];
+
+let ME = null, TECHS = [], JOBS = [];
+const F = { kind:'요청', group:'DC', eq:'', urgent:'보통', state:'완료', asg:[], photos:[] };
+let TAB = 'new', FILTER = '미배정';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 2500); };
+const loading = on => $('load').classList.toggle('hide', !on);
+
+async function api(name, data) {
+  const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: liff.isInClient() }, data || {});
+  const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '오류');
+  return j;
+}
+
+/* 방에 올리기 (비용 없음)
+   - 휴대폰 LINE: 본인 이름으로 방에 게시
+   - PC·브라우저 또는 실패 시: 서버 '방게시' 대기열 → 다음 방 대화 때 봇이 무료 답장으로 게시 */
+async function postToChat(r) {
+  if (!r || !r.msg) return 'none';
+  if (liff.isInClient()) {
+    try { await liff.sendMessages([{ type: 'text', text: r.msg.slice(0, 4900) }]); return 'self'; }
+    catch (e) { try { await api('queue', { key: r.key }); } catch (_) {} return 'queued'; }
+  }
+  return 'queued';
+}
+const postedMsg = how => how === 'self' ? '저장하고 방에 올렸습니다 · บันทึกและส่งแล้ว'
+  : how === 'queued' ? '저장했습니다. 방에는 다음 대화 때 봇이 올립니다 · บันทึกแล้ว' : '저장했습니다 · บันทึกแล้ว';
+
+/* ===== 탭 ===== */
+function renderTabs() {
+  const tech = ME.role === '보전팀';
+  const unassigned = JOBS.filter(j => j.state === '미배정').length;
+  const mineN = tech ? JOBS.filter(j => isMine(j) && j.state !== '완료').length : JOBS.filter(j => j.requesterId === ME.id && j.state !== '완료').length;
+  const tabs = tech
+    ? [['new','입력'],['list','요청 목록' + (unassigned ? '<span class="n">' + unassigned + '</span>' : '')],['mine','내 작업' + (mineN ? '<span class="n">' + mineN + '</span>' : '')]]
+    : [['new','작업 요청'],['mine','내 요청' + (mineN ? '<span class="n">' + mineN + '</span>' : '')]];
+  $('tabs').innerHTML = tabs.map(([k, l]) => '<button data-t="' + k + '" class="' + (TAB === k ? 'on' : '') + '">' + l + '</button>').join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.t; show(); });
+}
+function show() {
+  ['new','list','mine'].forEach(k => $('t-' + k).classList.toggle('hide', TAB !== k));
+  renderTabs();
+  if (TAB === 'list') renderList();
+  if (TAB === 'mine') renderMine();
+}
+const isMine = j => (j.assigneeIds || '').split(',').indexOf(ME.id) >= 0;
+
+/* ===== 입력 화면 ===== */
+function btns(el, items, cur, onPick, multi) {
+  el.innerHTML = items.map(([v, s, lab]) => {
+    const on = multi ? cur.indexOf(v) >= 0 : cur === v;
+    const main = lab || v;
+    return '<button class="b' + (on ? ' on' : '') + '" data-v="' + esc(v) + '">' + esc(main) + (s && s !== main ? '<small>' + esc(s) + '</small>' : '') + '</button>';
+  }).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => onPick(b.dataset.v));
+}
+function renderForm() {
+  const tech = ME.role === '보전팀';
+  const kinds = tech ? KINDS : KINDS.filter(k => k[0] === '요청');
+  if (!tech) F.kind = '요청';
+  btns($('kinds'), kinds, F.kind, v => { F.kind = v; F.eq = ''; renderForm(); });
+  $('kinds').className = 'g ' + (kinds.length > 1 ? 'g3' : 'g2');
+
+  const is5S = F.kind === '5S';
+  $('eqLabel').textContent = is5S ? '2. 구역 · พื้นที่' : '2. 설비 · เครื่องจักร';
+  $('groups').classList.toggle('hide', is5S);
+  if (is5S) {
+    $('eqFree').classList.add('hide');
+    btns($('eqs'), ZONES, F.eq, v => { F.eq = v; F.group = '구역'; renderForm(); });
+    $('eqs').className = 'g g3';
+  } else {
+    btns($('groups'), Object.keys(GROUPS).map(g => [g, '']), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
+    const list = GROUPS[F.group];
+    $('eqFree').classList.toggle('hide', !!list);
+    $('eqFree').placeholder = F.group === 'TP' ? 'TP 번호 · หมายเลข TP (예: 3)' : '설비 이름 · ชื่อเครื่อง';
+    if (list) { btns($('eqs'), list, F.eq, v => { F.eq = v; renderForm(); }); $('eqs').className = 'g ' + (F.group === 'MCT' || F.group === '컴프레서' || F.group === '진공' ? 'g3' : 'g5'); }
+    else $('eqs').innerHTML = '';
+  }
+
+  const isReq = F.kind === '요청';
+  $('reqOpts').classList.toggle('hide', !isReq);
+  btns($('urg'), URG, F.urgent, v => { F.urgent = v; renderForm(); });
+  const showState = !isReq && F.kind !== '부품대기';
+  $('stateOpts').classList.toggle('hide', !showState);
+  btns($('states'), STATES, F.state, v => { F.state = v; renderForm(); });
+  $('prOpts').classList.toggle('hide', !(F.kind === '부품대기' || (showState && F.state === '부품대기')));
+  $('asgOpts').classList.toggle('hide', !(tech && isReq));
+  btns($('asg'), TECHS.map(t => [t.id, '', t.name]), F.asg, v => {
+    const i = F.asg.indexOf(v); i >= 0 ? F.asg.splice(i, 1) : F.asg.push(v); renderForm();
+  }, true);
+  $('photoLabel').firstChild.textContent = is5S ? '사진 (전·후) · รูปก่อน-หลัง ' : '사진 · รูปภาพ ';
+}
+
+/* ===== 번역 확인·수정 상자 =====
+   root: 넣을 자리, srcEl: 원문 입력칸. get() → { to, textTr } */
+const TRL = [['', '자동'], ['ko', '한국어'], ['th', 'ไทย'], ['en', 'English']];
+function trBlock(root, srcEl) {
+  const st = { to: '', shown: false };
+  root.innerHTML = '<div class="trb"><div style="font-size:11.5px;color:var(--sub)">번역 · แปล <span style="color:var(--mut)">— 확인하고 고칠 수 있습니다 · แก้ไขได้</span></div>' +
+    '<div class="chips" style="margin-top:6px"></div>' +
+    '<div class="row"><button class="b tb">번역 보기 · ดูคำแปล</button></div>' +
+    '<textarea class="tt hide" placeholder="번역문 · คำแปล"></textarea></div>';
+  const chips = root.querySelector('.chips'), ta = root.querySelector('.tt'), btn = root.querySelector('.tb');
+  const draw = () => {
+    chips.innerHTML = TRL.map(([v, l]) => '<button class="b' + (st.to === v ? ' on' : '') + '" data-v="' + v + '">' + l + '</button>').join('');
+    chips.querySelectorAll('button').forEach(b => b.onclick = () => { st.to = b.dataset.v; draw(); if (st.shown) doTr(); });
+  };
+  const doTr = async () => {
+    const t = srcEl.value.trim();
+    if (!t) return toast('내용을 먼저 입력해 주세요');
+    btn.disabled = true; btn.textContent = '번역 중…';
+    try { const r = await api('translate', { text: t, to: st.to }); ta.value = r.tr || ''; ta.classList.remove('hide'); st.shown = true; }
+    catch (e) { toast('번역 실패: ' + e.message); }
+    btn.disabled = false; btn.textContent = '다시 번역 · แปลใหม่';
+  };
+  btn.onclick = doTr;
+  srcEl.addEventListener('input', () => { if (st.shown) { st.shown = false; ta.value = ''; ta.classList.add('hide'); btn.textContent = '번역 보기 · ดูคำแปล'; } });
+  draw();
+  return {
+    get: () => ({ to: st.to, textTr: st.shown ? ta.value.trim() : '' }),
+    reset: () => { st.shown = false; ta.value = ''; ta.classList.add('hide'); btn.textContent = '번역 보기 · ดูคำแปล'; }
+  };
+}
+let TR_NEW = null;
+
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function addPhotos(files, arr, prevEl) {
+  for (const f of Array.from(files)) {
+    if (arr.length >= 6) { toast('사진은 6장까지입니다'); break; }
+    try { arr.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다'); }
+  }
+  prevEl.innerHTML = arr.map((d, i) => '<img src="' + d + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '">').join('');
+  prevEl.querySelectorAll('img').forEach(im => im.onclick = () => { arr.splice(+im.dataset.i, 1); addPhotos([], arr, prevEl); });
+}
+const b64 = arr => arr.map(d => d.split(',')[1]);
+
+async function send() {
+  const eq = (F.kind !== '5S' && !GROUPS[F.group])
+    ? ((F.group === 'TP' && $('eqFree').value.trim()) ? 'TP' + $('eqFree').value.trim().replace(/^tp/i, '') : $('eqFree').value.trim())
+    : F.eq;
+  const text = $('text').value.trim();
+  if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요' : '설비를 골라 주세요');
+  if (!text) return toast('내용을 입력해 주세요');
+  $('send').disabled = true; loading(true);
+  try {
+    const names = F.asg.map(id => (TECHS.find(t => t.id === id) || {}).name || id);
+    const r = await api('create', {
+      kind: F.kind, group: F.kind === '5S' ? '구역' : F.group, eq, text,
+      urgent: F.urgent, due: $('due').value || '', state: F.state,
+      pr: $('pr').value.trim(), parts: $('parts').value.trim(),
+      ids: F.asg, names, photos: b64(F.photos),
+      trTo: TR_NEW.get().to, textTr: TR_NEW.get().textTr
+    });
+    JOBS.unshift(r.job);
+    loading(false);
+    toast(postedMsg(await postToChat(r)), 3500);
+    $('text').value = ''; $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
+    F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
+    renderForm(); renderTabs();
+  } catch (e) {
+    loading(false); toast('실패: ' + e.message, 4000);
+  } finally {
+    $('send').disabled = false;
+  }
+}
+
+/* ===== 목록 ===== */
+function card(j, opts) {
+  const tech = ME.role === '보전팀';
+  const urg = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
+  const photos = (arr, label) => arr && arr.length ? ' · ' + arr.map((u, i) => '<a href="' + esc(u) + '" target="_blank">' + label + (i + 1) + '</a>').join(' ') : '';
+  let h = '<div class="card' + (urg ? ' urg' : '') + '" data-id="' + esc(j.id) + '">' +
+    '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(j.kind) + (urg ? ' · <span style="color:var(--bad)">긴급</span>' : '') + '</div>' +
+    '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
+    '<span class="st s-' + esc(j.state) + '">' + esc(j.state) + '</span></div>' +
+    '<div class="ctext">' + esc(j.text) + '</div>' + (j.textTr ? '<div class="ctr">' + esc(j.textTr) + '</div>' : '') +
+    '<div class="cm">담당: ' + esc(j.assignees || '미배정') + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · 부품: ' + esc(j.parts) : '') + photos(j.photoR, '사진') + '</div>';
+  if (j.memo) h += '<div class="sub" style="font-size:12.5px"><b>메모</b><div class="ctr">' + esc(j.memo) + '</div></div>';
+  if (j.state === '완료' && j.action) h += '<div class="sub"><b>조치</b> ' + esc(j.action) + (j.actionTr ? '<div class="ctr">' + esc(j.actionTr) + '</div>' : '') + '<div class="cm">' + esc(j.doneAt) + photos(j.photoD, '완료사진') + '</div></div>';
+  const a = [];
+  if (tech && j.state !== '완료') {
+    if (j.state === '미배정') a.push(['take', '내가 맡기']);
+    a.push(['assign', j.state === '미배정' ? '담당 지정' : '담당 변경']);
+    if (j.state === '미배정' || j.state === '배정' || j.state === '부품대기') a.push(['진행', j.state === '부품대기' ? '작업 재개' : '시작']);
+    if (j.state !== '부품대기') a.push(['부품대기', '부품대기']);
+    a.push(['완료', '완료 입력']);
+  }
+  if (tech || j.requesterId === ME.id) { a.push(['memo', '메모 추가']); a.push(['tr', '번역 수정']); }
+  if (a.length) h += '<div class="acts">' + a.map(([k, l]) => '<button class="b" data-a="' + k + '">' + l + '</button>').join('') + '</div>';
+  return h + '<div class="subform"></div></div>';
+}
+function bindCards(root) {
+  root.querySelectorAll('.card').forEach(c => {
+    const id = c.dataset.id;
+    c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(id, b.dataset.a, c));
+  });
+}
+function renderList() {
+  const fs = [['미배정'],['배정'],['진행'],['부품대기'],['완료'],['전체']];
+  const cnt = s => s === '전체' ? JOBS.filter(j => j.state !== '완료').length : JOBS.filter(j => j.state === s).length;
+  $('filters').innerHTML = fs.map(([s]) => '<button class="b' + (FILTER === s ? ' on' : '') + '" data-f="' + s + '">' + s + ' ' + cnt(s) + '</button>').join('');
+  $('filters').querySelectorAll('button').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderList(); });
+  const rows = JOBS.filter(j => FILTER === '전체' ? j.state !== '완료' : j.state === FILTER)
+    .sort((a, b) => (b.urgent === '긴급') - (a.urgent === '긴급'));
+  $('list').innerHTML = rows.length ? rows.map(j => card(j)).join('') : '<div class="empty">해당 건이 없습니다</div>';
+  bindCards($('list'));
+}
+function renderMine() {
+  const tech = ME.role === '보전팀';
+  const rows = tech ? JOBS.filter(isMine) : JOBS.filter(j => j.requesterId === ME.id);
+  const open = rows.filter(j => j.state !== '완료'), done = rows.filter(j => j.state === '완료').slice(0, 10);
+  $('mine').innerHTML = (open.length ? open.map(j => card(j)).join('') : '<div class="empty">진행 중인 건이 없습니다</div>') +
+    (done.length ? '<div class="lb">최근 완료</div>' + done.map(j => card(j)).join('') : '');
+  bindCards($('mine'));
+}
+
+/* ===== 카드 동작 ===== */
+function act(id, a, c) {
+  const box = c.querySelector('.subform');
+  if (a === 'take') return run('take', { id });
+  if (a === '진행') return run('status', { id, to: '진행' });
+  if (a === 'assign') {
+    const sel = [];
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">담당 기술자</div><div class="g g3 asgB"></div><button class="go" style="margin-top:10px;padding:10px">지정 · มอบหมาย</button></div>';
+    const g = box.querySelector('.asgB');
+    const draw = () => { g.innerHTML = TECHS.map(t => '<button class="b' + (sel.indexOf(t.id) >= 0 ? ' on' : '') + '" data-v="' + esc(t.id) + '"></button>').join('');
+      g.querySelectorAll('button').forEach(b => { b.textContent = (TECHS.find(t => t.id === b.dataset.v) || {}).name; b.onclick = () => { const i = sel.indexOf(b.dataset.v); i >= 0 ? sel.splice(i, 1) : sel.push(b.dataset.v); draw(); }; }); };
+    draw();
+    box.querySelector('.go').onclick = () => { if (!sel.length) return toast('담당자를 골라 주세요'); run('assign', { id, ids: sel, names: sel.map(x => (TECHS.find(t => t.id === x) || {}).name || x) }); };
+    return;
+  }
+  if (a === '부품대기') {
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">PR 번호 · เลข PR</div><input type="text" class="pr" placeholder="PR-0000"><div class="lb">필요 부품 · อะไหล่</div><input type="text" class="pt" placeholder="예) 유압 밸브 1EA"><button class="go" style="margin-top:10px;padding:10px">부품대기로 변경</button></div>';
+    box.querySelector('.go').onclick = () => run('status', { id, to: '부품대기', pr: box.querySelector('.pr').value.trim(), parts: box.querySelector('.pt').value.trim() });
+    return;
+  }
+  if (a === 'memo') {
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">메모 · บันทึกเพิ่มเติม</div><textarea class="mx" placeholder="진행 상황, 추가 지시 등"></textarea><div class="trm"></div><button class="go" style="margin-top:10px;padding:10px">메모 저장 · บันทึก</button></div>';
+    const tb = trBlock(box.querySelector('.trm'), box.querySelector('.mx'));
+    box.querySelector('.go').onclick = () => {
+      const tx = box.querySelector('.mx').value.trim();
+      if (!tx) return toast('메모를 입력해 주세요');
+      const t = tb.get();
+      run('memo', { id, text: tx, trTo: t.to, textTr: t.textTr });
+    };
+    return;
+  }
+  if (a === 'tr') {
+    const j = JOBS.find(x => x.id === id) || {};
+    const fld = (j.state === '완료' && j.action) ? [['text', '내용 번역', j.textTr], ['action', '조치 번역', j.actionTr]] : [['text', '내용 번역', j.textTr]];
+    box.innerHTML = '<div class="sub">' + fld.map(([k, l]) => '<div class="lb" style="margin-top:4px">' + l + ' · แก้คำแปล</div><textarea data-f="' + k + '"></textarea>').join('') +
+      '<button class="go" style="margin-top:10px;padding:10px">번역 저장 · บันทึก</button></div>';
+    fld.forEach(([k, , v]) => { box.querySelector('textarea[data-f="' + k + '"]').value = v || ''; });
+    box.querySelector('.go').onclick = async () => {
+      loading(true);
+      try {
+        let r;
+        for (const [k] of fld) r = await api('editTr', { id, field: k, value: box.querySelector('textarea[data-f="' + k + '"]').value });
+        const i = JOBS.findIndex(x => x.id === id); if (i >= 0 && r) JOBS[i] = r.job;
+        loading(false); toast('번역을 고쳤습니다 · แก้แล้ว'); show();
+      } catch (e) { loading(false); toast('실패: ' + e.message, 4000); }
+    };
+    return;
+  }
+  if (a === '완료') {
+    const ph = [];
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진</div><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">📷 사진 추가</label><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    box.querySelector('.fi').onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; };
+    const tb = trBlock(box.querySelector('.trc'), box.querySelector('.tx'));
+    box.querySelector('.go').onclick = () => {
+      const tx = box.querySelector('.tx').value.trim();
+      if (!tx) return toast('조치 내용을 입력해 주세요');
+      const t = tb.get();
+      run('status', { id, to: '완료', text: tx, parts: box.querySelector('.pt').value.trim(), photos: b64(ph), trTo: t.to, textTr: t.textTr });
+    };
+  }
+}
+async function run(name, data) {
+  loading(true);
+  try {
+    const r = await api(name, data);
+    const i = JOBS.findIndex(j => j.id === r.job.id);
+    if (i >= 0) JOBS[i] = r.job; else JOBS.unshift(r.job);
+    loading(false);
+    toast(postedMsg(await postToChat(r)), 3500);
+    show();
+  } catch (e) { loading(false); toast('실패: ' + e.message, 4000); }
+}
+
+/* ===== 시작 ===== */
+(async function start() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    const r = await api('init');
+    ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
+    $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? 'var(--accbg);color:var(--acc)' : 'var(--probg);color:var(--pro)') + '">' + esc(ME.role) + '</span>';
+    $('photo').onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; };
+    $('send').onclick = send;
+    TR_NEW = trBlock($('trNew'), $('text'));
+    renderForm(); show();
+    loading(false);
+    setInterval(async () => {
+      if (document.hidden || TAB === 'new') return;
+      if (document.querySelector('.subform .sub')) return; // 입력 중이면 건너뜀
+      try { const r2 = await api('list'); JOBS = r2.jobs || JOBS; show(); } catch (e) {}
+    }, 60000);
+  } catch (e) {
+    $('load').textContent = '열지 못했습니다: ' + e.message;
+  }
+})();
+</script>
+</body>
+</html>
