@@ -120,9 +120,13 @@ button.pbtn{font:inherit;width:100%}
   .top{padding:14px 22px 12px}
   h1{font-size:18px}
   main{padding:16px}
-  #t-new{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
-  #t-new .sec{margin-bottom:14px}
-  .sendbar .go{max-width:1208px}
+  /* 왼쪽 메뉴 + 오른쪽 내용 */
+  .wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+  main{padding:0}
+  #side{display:block;position:sticky;top:76px}
+  #tabs,#filters,.sendbar{display:none}
+  #t-new{max-width:900px}
+  #t-new .sec{margin-bottom:14px;scroll-margin-top:80px}
   #list,#mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
   #list .card,#mine .card{margin-bottom:0}
   #mine .lb,#mine .empty,#list .empty,#mine .copy{grid-column:1/-1}
@@ -130,26 +134,46 @@ button.pbtn{font:inherit;width:100%}
 }
 @media(min-width:1500px){
   body{max-width:1480px}
-  .sendbar .go{max-width:1448px}
 }
+@media(max-width:999px){#side{display:none}}
+.side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.side .tab{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.side .tab small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+.side .tab:hover{background:#f3f5f8}
+.side .tab.on{background:var(--navy);color:#fff}
+.side .tab.on small{color:#cfd8ea}
+.side .tab .n{margin-left:auto;min-width:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;line-height:19px;text-align:center}
+.side .subs{margin:6px 0 10px 14px;border-left:2px solid var(--line);padding-left:6px}
+.side .it{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:8px;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left;color:var(--sub)}
+.side .it:hover{background:#f3f5f8}
+.side .it.on{background:var(--accbg);color:var(--navy);font-weight:700}
+.side .it .no{width:22px;height:22px;border-radius:50%;border:1.5px solid #b8c0cc;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--sub);font-weight:700}
+.side .it.ok .no{background:var(--navy);border-color:var(--navy);color:#fff}
+.side .it .tx small{display:block;font-size:10.5px;font-weight:400;color:var(--mut)}
+.side .it .val{margin-left:auto;font-size:11.5px;color:var(--mut);max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.side .it .cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink);background:#eef0f3;border-radius:10px;padding:0 8px;line-height:20px}
+.side .it.on .cnt{background:var(--navy);color:#fff}
+.side .go{margin-top:8px}
 </style>
 </head>
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2045</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2130</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
+<div class="wrap">
+<aside id="side"></aside>
 <main>
   <!-- 입력 -->
   <section id="t-new">
    <div class="col">
-    <div class="sec">
+    <div class="sec" id="sec1">
       <div class="lb"><span class="no">1</span>분류 <span class="th">ประเภท</span></div>
       <div class="g g3" id="kinds"></div>
     </div>
 
-    <div class="sec" id="eqWrap">
+    <div class="sec" id="eqWrap" data-step="2">
       <div class="lb"><span class="no">2</span><span id="eqLabel">설비</span> <span class="th" id="eqLabelTh">เครื่องจักร</span></div>
       <div class="chips" id="groups"></div>
       <div class="g g5" id="eqs"></div>
@@ -158,13 +182,13 @@ button.pbtn{font:inherit;width:100%}
 
    </div>
    <div class="col">
-    <div class="sec">
+    <div class="sec" id="sec3">
       <div class="lb"><span class="no">3</span>내용 <span class="th">รายละเอียด</span><small>태국어·한국어 모두 가능 · พิมพ์ไทยหรือเกาหลีได้</small></div>
       <div id="fields"></div>
       <div id="trNew"></div>
     </div>
 
-    <div class="sec">
+    <div class="sec" id="sec4">
       <div class="lb"><span class="no">4</span>상세 <span class="th">ข้อมูลเพิ่มเติม</span></div>
       <div id="reqOpts">
         <div class="sub-lb" style="margin-top:0">긴급도 · ความเร่งด่วน</div>
@@ -209,6 +233,7 @@ button.pbtn{font:inherit;width:100%}
   <!-- 내 작업 / 내 요청 -->
   <section id="t-mine" class="hide"><div id="mine"></div></section>
 </main>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -367,12 +392,79 @@ function renderTabs() {
   $('tabs').innerHTML = tabs.map(([k, l, n]) => '<button data-t="' + k + '" class="' + (TAB === k ? 'on' : '') + '">' + esc(l) + (n ? '<span class="n">' + n + '</span>' : '') + '<small>' + (TH[l] || '') + '</small></button>').join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.t; show(); });
 }
+/* ===== PC 왼쪽 메뉴 ===== */
+const isPC = () => window.matchMedia('(min-width:1000px)').matches;
+let SIDE_STEP = 1;
+function stepInfo() {
+  const eq = (F.kind !== '5S' && !GROUPS[F.group]) ? ($('eqFree').value || '').trim() : F.eq;
+  const first = (FS[F.kind] || FS['요청'])[0];
+  const v3 = (FV[first[0]] || '').trim();
+  const extra = [F.urgent && F.kind === '요청' ? F.urgent : '', F.asg.length ? '담당 ' + F.asg.length : '', F.photos.length ? '📎' + F.photos.length : ''].filter(Boolean).join(' · ');
+  return [
+    [1, '분류', 'ประเภท', 'sec1', F.kind, true],
+    [2, F.kind === '5S' ? '구역' : '설비', F.kind === '5S' ? 'พื้นที่' : 'เครื่องจักร', 'eqWrap', eq || '선택', !!eq],
+    [3, '내용', 'รายละเอียด', 'sec3', v3 ? '✔' : '필수', !!v3],
+    [4, '상세', 'ข้อมูลเพิ่มเติม', 'sec4', extra || '선택', !!extra]
+  ];
+}
+function renderSide() {
+  if (!isPC() || !ME.id) return;
+  const tech = ME.role === '보전팀';
+  const unassigned = JOBS.filter(j => j.state === '미배정').length;
+  const mineRows = tech ? JOBS.filter(isMine) : JOBS.filter(j => j.requesterId === ME.id);
+  const mineOpen = mineRows.filter(j => j.state !== '완료').length;
+  const tabs = tech ? [['new','입력'],['list','요청 목록', unassigned],['mine','내 작업', mineOpen]] : [['new','작업 요청'],['mine','내 요청', mineOpen]];
+  let h = '<div class="side">';
+  tabs.forEach(([k, l, n]) => {
+    h += '<button class="tab' + (TAB === k ? ' on' : '') + '" data-t="' + k + '"><span>' + esc(l) + '<small>' + (TH[l] || '') + '</small></span>' + (n ? '<span class="n">' + n + '</span>' : '') + '</button>';
+    if (TAB !== k) return;
+    h += '<div class="subs">';
+    if (k === 'new') {
+      stepInfo().forEach(([no, ko, th, sec, val, ok]) => {
+        h += '<button class="it' + (ok ? ' ok' : '') + (SIDE_STEP === no ? ' on' : '') + '" data-sec="' + sec + '" data-no="' + no + '"><span class="no">' + no + '</span><span class="tx">' + ko + '<small>' + th + '</small></span><span class="val">' + esc(val) + '</span></button>';
+      });
+      h += '<button class="go" id="sideSend">보내기 · ส่ง</button>';
+    } else if (k === 'list') {
+      const cnt = st => st === '전체' ? JOBS.filter(j => j.state !== '완료').length : JOBS.filter(j => j.state === st).length;
+      ['미배정','배정','진행','부품대기','완료','전체'].forEach(st => {
+        h += '<button class="it' + (FILTER === st ? ' on' : '') + '" data-f="' + st + '"><span class="tx">' + esc(st) + '<small>' + (TH[st] || '') + '</small></span><span class="cnt">' + cnt(st) + '</span></button>';
+      });
+    } else {
+      const done = mineRows.filter(j => j.state === '완료').slice(0, 10).length;
+      h += '<button class="it" data-go="mineTop"><span class="tx">진행 중<small>กำลังทำ</small></span><span class="cnt">' + mineOpen + '</span></button>';
+      h += '<button class="it" data-go="mineDone"><span class="tx">최근 완료<small>เสร็จล่าสุด</small></span><span class="cnt">' + done + '</span></button>';
+    }
+    h += '</div>';
+  });
+  $('side').innerHTML = h + '</div>';
+  $('side').querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; show(); window.scrollTo({ top: 0 }); });
+  $('side').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => {
+    SIDE_STEP = +b.dataset.no; const el = $(b.dataset.sec);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    renderSide();
+  });
+  $('side').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderList(); renderSide(); });
+  $('side').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const el = $(b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  const ss = $('sideSend'); if (ss) ss.onclick = send;
+}
+// 입력 화면을 내리면 지금 보고 있는 단계를 왼쪽 메뉴에 표시
+window.addEventListener('scroll', () => {
+  if (!isPC() || TAB !== 'new') return;
+  let cur = 1;
+  ['sec1', 'eqWrap', 'sec3', 'sec4'].forEach((id, i) => { const el = $(id); if (el && el.getBoundingClientRect().top < 160) cur = i + 1; });
+  if ((window.innerHeight + window.scrollY) >= document.body.scrollHeight - 4) cur = 4;
+  if (cur !== SIDE_STEP) { SIDE_STEP = cur; renderSide(); }
+}, { passive: true });
+window.addEventListener('resize', () => renderSide());
+document.addEventListener('input', e => { if (TAB === 'new' && e.target.closest && e.target.closest('#t-new')) { clearTimeout(window._sideT); window._sideT = setTimeout(renderSide, 250); } });
+
 function show() {
   ['new','list','mine'].forEach(k => $('t-' + k).classList.toggle('hide', TAB !== k));
   document.body.style.paddingBottom = TAB === 'new' ? '96px' : '24px';
   renderTabs();
   if (TAB === 'list') renderList();
   if (TAB === 'mine') renderMine();
+  renderSide();
 }
 const isMine = j => (j.assigneeIds || '').split(',').indexOf(ME.id) >= 0;
 
@@ -421,6 +513,7 @@ function renderForm() {
     const i = F.asg.indexOf(v); i >= 0 ? F.asg.splice(i, 1) : F.asg.push(v); renderForm();
   }, true);
   $('photoLabel').textContent = is5S ? '사진·동영상 (전·후) · รูปก่อน-หลัง (최대 6개)' : '사진·동영상 · รูป/วิดีโอ (최대 6개)';
+  renderSide();
 }
 
 /* ===== 번역 확인·수정 상자 =====
@@ -592,6 +685,7 @@ function drawPrev(arr, prevEl) {
     ? '<div class="vid" data-i="' + i + '" title="눌러서 빼기 · แตะเพื่อลบ"><video src="' + x.src + '" muted playsinline preload="metadata"></video><b>▶</b><span>' + (x.size / 1048576).toFixed(1) + 'MB</span></div>'
     : '<img src="' + x.src + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '" title="눌러서 빼기 · แตะเพื่อลบ">').join('');
   prevEl.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { arr.splice(+el.dataset.i, 1); drawPrev(arr, prevEl); });
+  renderSide();
 }
 async function addPhotos(files, arr, prevEl) {
   let ok = 0;
@@ -767,8 +861,8 @@ function renderMine() {
   const tech = ME.role === '보전팀';
   const rows = tech ? JOBS.filter(isMine) : JOBS.filter(j => j.requesterId === ME.id);
   const open = rows.filter(j => j.state !== '완료'), done = rows.filter(j => j.state === '완료').slice(0, 10);
-  $('mine').innerHTML = (open.length ? open.map(j => card(j)).join('') : '<div class="empty">진행 중인 건이 없습니다 · ไม่มีงานค้าง</div>') +
-    (done.length ? '<div class="lb">최근 완료 · เสร็จล่าสุด</div>' + done.map(j => card(j)).join('') : '');
+  $('mine').innerHTML = '<span id="mineTop" style="grid-column:1/-1;scroll-margin-top:80px"></span>' + (open.length ? open.map(j => card(j)).join('') : '<div class="empty">진행 중인 건이 없습니다 · ไม่มีงานค้าง</div>') +
+    (done.length ? '<div class="lb" id="mineDone" style="scroll-margin-top:80px">최근 완료 · เสร็จล่าสุด</div>' + done.map(j => card(j)).join('') : '');
   bindCards($('mine'));
 }
 
