@@ -13,7 +13,7 @@
 :root{--bg:#eef0f3;--card:#fff;--ink:#1d2433;--sub:#5b6474;--mut:#8a93a3;--line:#dde1e7;--navy:#1f3864;--navy2:#2b4a80;--acc:#1f3864;--accbg:#e8eef8;--ok:#2f6d12;--okbg:#e7f3dc;--warn:#8a5208;--warnbg:#fbefd9;--bad:#b42323;--badbg:#fde9e9;--pro:#4b3fa8;--probg:#eeecfd}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0 auto;max-width:600px;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI","Noto Sans Thai","Noto Sans KR","Malgun Gothic",sans-serif;padding-bottom:96px}
+body{margin:0 auto;max-width:600px;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI","Noto Sans Thai","Noto Sans KR","Malgun Gothic",sans-serif;padding-bottom:120px}
 header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px 10px}
 h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.2px}
@@ -48,9 +48,16 @@ input[type=text],input[type=datetime-local],textarea{width:100%;border:1px solid
 input:focus,textarea:focus{outline:2px solid #c9d6ee;border-color:var(--navy);background:#fff}
 textarea{min-height:90px;resize:vertical}
 .photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.photos img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.photos img,.photos .vid{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.photos .vid{position:relative;display:inline-flex;align-items:center;justify-content:center;background:#1f2937;color:#fff;font-size:11px;overflow:hidden}
+.photos .vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.photos .vid b{position:relative;font-size:22px}
+.photos .vid span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);text-align:center;font-size:10px}
+.fhide{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none}
+.pbtns.drag{outline:2px dashed var(--navy);outline-offset:4px;border-radius:12px}
+.phint{font-size:11.5px;color:var(--mut);margin-top:4px}
 .fld textarea{min-height:52px}
-.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .pbtn small{display:block;font-size:11px;color:var(--mut)}
 .pbtn{flex-direction:column;text-align:center;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #b8c0cc;border-radius:10px;padding:12px;color:var(--sub);font-size:14px;cursor:pointer;background:#fafbfc}
 .sendbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(to top,var(--bg) 70%,rgba(238,240,243,0));padding:14px 12px calc(12px + env(safe-area-inset-bottom))}
@@ -124,7 +131,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1700</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1930</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -173,11 +180,13 @@ button.pbtn{font:inherit;width:100%}
         <div class="sub-lb">담당 기술자 · ผู้รับผิดชอบ (선택, 여러 명 가능)</div>
         <div class="g g3" id="asg"></div>
       </div>
-      <div class="sub-lb" id="photoLabel">사진 · รูปภาพ (최대 6장)</div>
-      <div class="pbtns">
-        <button type="button" class="pbtn" id="camBtn">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" id="photoCam" accept="image/*" capture="environment" class="hide">
-        <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label>
+      <div class="sub-lb" id="photoLabel">사진·동영상 · รูป/วิดีโอ (최대 6개)</div>
+      <div class="pbtns" id="pbNew">
+        <button type="button" class="pbtn" id="camBtn">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" id="photoCam" accept="image/*" capture="environment" class="fhide">
+        <button type="button" class="pbtn" id="albumBtn">🖼 사진·동영상<small>อัลบั้ม/วิดีโอ</small></button><input type="file" id="photo" accept="image/*,video/*" multiple class="fhide">
+        <button type="button" class="pbtn" id="pasteBtn">📋 붙여넣기<small>วาง</small></button>
       </div>
+      <div class="phint">PC: 사진을 복사한 뒤 <b>Ctrl+V</b> 또는 끌어다 놓기 · คัดลอกแล้วกด Ctrl+V หรือลากมาวาง · 동영상 30MB까지</div>
       <div class="photos" id="photoPrev"></div>
     </div>
    </div>
@@ -227,7 +236,7 @@ const TH = {
   '미배정':'ยังไม่มอบหมาย','배정':'มอบหมายแล้ว','진행':'กำลังทำ','부품대기':'รออะไหล่','완료':'เสร็จ','전체':'ทั้งหมด',
   '요청':'แจ้งซ่อม','설비 이상':'ผิดปกติ','수리':'ซ่อม','PM':'บำรุงรักษา','안전':'ความปลอดภัย','전기':'ไฟฟ้า','개선':'ปรับปรุง','5S':'5ส',
   '내가 맡기':'รับงานเอง','담당 지정':'มอบหมาย','담당 변경':'เปลี่ยนผู้รับผิดชอบ','시작':'เริ่มงาน','작업 재개':'ทำต่อ',
-  '완료 입력':'บันทึกเสร็จ','메모 추가':'เพิ่มบันทึก','번역 수정':'แก้คำแปล',
+  '완료 입력':'บันทึกเสร็จ','메모 추가':'เพิ่มบันทึก','방에 올리기':'ส่งเข้ากลุ่ม','번역 수정':'แก้คำแปล',
   '긴급':'ด่วน','보통':'ปกติ','낮음':'ไม่ด่วน','보전팀':'ทีมซ่อมบำรุง','일반':'ทั่วไป',
   '전기로':'เตาหลอม','컴프레서':'ปั๊มลม','진공':'สุญญากาศ','기타':'อื่นๆ','컴프레서실':'ห้องปั๊มลม','공무실':'ห้องซ่อมบำรุง','창고':'คลังสินค้า','구역':'พื้นที่'
 };
@@ -251,10 +260,11 @@ function inMaintRoom() {
     if (!liff.isInClient()) return false;
     const c = liff.getContext ? liff.getContext() : null;
     if (!c || (c.type !== 'group' && c.type !== 'room')) return false;   // 1:1·Keep 메모(저장방) 등은 제외
-    if (c.groupId && c.groupId !== MAINT_GROUP) return false;           // 다른 단체방도 제외
     return true;
   } catch (e) { return false; }
 }
+/* 방 밖(PC·휴대폰 브라우저·다른 방)에서도: '공유'로 STC Maintenance 방을 골라 본인 이름으로 올림 (무료) */
+function canShare() { try { return !!(liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')); } catch (e) { return false; } }
 /* 로그인 토큰은 1시간이면 만료됨 → PC 브라우저에 남은 오래된 토큰이면 자동으로 다시 로그인 */
 function tokenFresh() {
   try { const d = liff.getDecodedIDToken(); return !!(d && d.exp && d.exp * 1000 > Date.now() + 60000); } catch (e) { return false; }
@@ -272,7 +282,7 @@ function relogin() {
 }
 async function api(name, data) {
   if (!tokenFresh() && relogin()) throw new Error('relogin');
-  const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: inMaintRoom() }, data || {});
+  const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: inMaintRoom() || canShare() }, data || {});
   const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(body) });
   const j = await r.json();
   if (!j.ok && /만료/.test(j.error || '') && relogin()) throw new Error('relogin');
@@ -284,16 +294,32 @@ async function api(name, data) {
 /* 방에 올리기 (비용 없음)
    - 휴대폰 LINE: 본인 이름으로 방에 게시
    - PC·브라우저 또는 실패 시: 서버 '방게시' 대기열 → 다음 방 대화 때 봇이 무료 답장으로 게시 */
-async function postToChat(r) {
+async function postToChat(r, ups) {
   if (!r || !r.msg) return 'none';
   if (inMaintRoom()) {
-    try { await liff.sendMessages([{ type: 'text', text: r.msg.slice(0, 4900) }]); return 'self'; }
+    const txt = { type: 'text', text: r.msg.slice(0, 4900) };
+    // 사진은 방에 이미지로도 보이게 (최대 4장). 안 되면 글만 (링크 포함)
+    const imgs = (ups || []).filter(u => u.type === 'image' && u.pub).slice(0, 4).map(u => ({
+      type: 'image',
+      originalContentUrl: 'https://lh3.googleusercontent.com/d/' + u.id + '=w1600',
+      previewImageUrl: 'https://lh3.googleusercontent.com/d/' + u.id + '=w480'
+    }));
+    if (imgs.length) { try { await liff.sendMessages([txt].concat(imgs)); return 'self'; } catch (e) {} }
+    try { await liff.sendMessages([txt]); return 'self'; }
     catch (e) { try { await api('queue', { key: r.key }); } catch (_) {} return 'queued'; }
+  }
+  if (canShare()) {
+    toast('공유 창에서 "STC Maintenance" 방을 골라 주세요 · เลือกกลุ่ม STC Maintenance', 4000);
+    try {
+      const res = await liff.shareTargetPicker([{ type: 'text', text: r.msg.slice(0, 4900) }], { isMultiple: false });
+      if (res && res.status === 'success') return 'self';
+    } catch (e) {}
+    try { await api('queue', { key: r.key }); } catch (_) {}
   }
   return 'queued';
 }
 const postedMsg = how => how === 'self' ? '저장하고 방에 올렸습니다 · บันทึกและส่งแล้ว'
-  : how === 'queued' ? '저장했습니다. STC Maintenance 방에는 다음 대화 때 봇이 올립니다 · บันทึกแล้ว' : '저장했습니다 · บันทึกแล้ว';
+  : how === 'queued' ? '저장했습니다. 방에는 아직 안 올라갔습니다 → 카드의 "방에 올리기"를 누르거나, 방에 아무 글이나 쓰면 봇이 올립니다 · ยังไม่ได้ส่งเข้ากลุ่ม' : '저장했습니다 · บันทึกแล้ว';
 
 /* ===== 탭 ===== */
 function renderTabs() {
@@ -359,7 +385,7 @@ function renderForm() {
   btns($('asg'), TECHS.map(t => [t.id, '', t.name]), F.asg, v => {
     const i = F.asg.indexOf(v); i >= 0 ? F.asg.splice(i, 1) : F.asg.push(v); renderForm();
   }, true);
-  $('photoLabel').textContent = is5S ? '사진 (전·후) · รูปก่อน-หลัง (최대 6장)' : '사진 · รูปภาพ (최대 6장)';
+  $('photoLabel').textContent = is5S ? '사진·동영상 (전·후) · รูปก่อน-หลัง (최대 6개)' : '사진·동영상 · รูป/วิดีโอ (최대 6개)';
 }
 
 /* ===== 번역 확인·수정 상자 =====
@@ -456,7 +482,8 @@ async function openCamera(arr, prevEl, fallbackInput) {
   const thumb = ov.querySelector('.camthumb');
   const upd = () => {
     ov.querySelector('.camcnt').textContent = '📷 ' + arr.length + ' / 6';
-    if (arr.length) thumb.src = arr[arr.length - 1]; else thumb.removeAttribute('src');
+    const last = arr.filter(x => x.type === 'image').pop();
+    if (last) thumb.src = last.src; else thumb.removeAttribute('src');
   };
   upd();
   const close = () => { stream.getTracks().forEach(t => t.stop()); ov.remove(); addPhotos([], arr, prevEl); };
@@ -470,7 +497,7 @@ async function openCamera(arr, prevEl, fallbackInput) {
     const c = document.createElement('canvas');
     c.width = Math.round(w * sc); c.height = Math.round(h * sc);
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-    arr.push(c.toDataURL('image/jpeg', 0.8));
+    arr.push(imgItem(c.toDataURL('image/jpeg', 0.8)));
     upd();
     ov.classList.add('flash'); setTimeout(() => ov.classList.remove('flash'), 150);
     if (navigator.vibrate) navigator.vibrate(30);
@@ -514,22 +541,98 @@ async function shrink(file) {
   if ((b64h.indexOf('/9j/') === 0 || b64h.indexOf('iVBORw0K') === 0) && file.size < 5e6) return url;   // 진짜 JPG·PNG면 원본 그대로
   throw new Error(/heic|heif/i.test(file.type + file.name) ? 'heic' : 'decode');
 }
+/* 첨부 한 개 = { type: 'image'|'video', src: 미리보기, data: base64, mime, name } */
+const MAXN = 6, MAXV = 30 * 1024 * 1024;
+const imgItem = d => ({ type: 'image', src: d, data: d.split(',')[1], mime: 'image/jpeg', name: 'photo.jpg' });
+async function toItem(f) {
+  const isV = /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || '');
+  if (!isV) return imgItem(await shrink(f));
+  if (f.size > MAXV) throw new Error('big');
+  const url = await readUrl(f);
+  const mime = (f.type || (/\.mov$/i.test(f.name) ? 'video/quicktime' : 'video/mp4')).toLowerCase();
+  return { type: 'video', src: URL.createObjectURL(f), data: url.split(',')[1], mime, name: f.name || 'video.mp4', size: f.size };
+}
+function drawPrev(arr, prevEl) {
+  prevEl.innerHTML = arr.map((x, i) => x.type === 'video'
+    ? '<div class="vid" data-i="' + i + '" title="눌러서 빼기 · แตะเพื่อลบ"><video src="' + x.src + '" muted playsinline preload="metadata"></video><b>▶</b><span>' + (x.size / 1048576).toFixed(1) + 'MB</span></div>'
+    : '<img src="' + x.src + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '" title="눌러서 빼기 · แตะเพื่อลบ">').join('');
+  prevEl.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { arr.splice(+el.dataset.i, 1); drawPrev(arr, prevEl); });
+}
 async function addPhotos(files, arr, prevEl) {
+  let ok = 0;
   for (const f of Array.from(files || [])) {
-    if (arr.length >= 6) { toast('사진은 6장까지 · สูงสุด 6 รูป'); break; }
-    try { arr.push(await shrink(f)); }
+    if (arr.length >= MAXN) { toast('최대 6개 · สูงสุด 6 ไฟล์'); break; }
+    try { arr.push(await toItem(f)); ok++; }
     catch (e) {
       toast(e.message === 'heic'
         ? '아이폰 HEIC 사진은 읽을 수 없습니다. "사진 찍기"를 쓰거나 카메라 설정을 "호환성 우선"으로 바꿔 주세요 · ไฟล์ HEIC อ่านไม่ได้'
-        : '사진을 읽지 못했습니다. "사진 찍기"로 다시 찍어 주세요 · อ่านรูปไม่ได้', 5000);
+        : e.message === 'big' ? '동영상은 30MB까지입니다. 짧게 찍어 주세요 · วิดีโอไม่เกิน 30MB'
+        : '파일을 읽지 못했습니다 · อ่านไฟล์ไม่ได้', 5000);
     }
   }
-  prevEl.innerHTML = arr.map((d, i) => '<img src="' + d + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '">').join('');
-  prevEl.querySelectorAll('img').forEach(im => im.onclick = () => { arr.splice(+im.dataset.i, 1); addPhotos([], arr, prevEl); });
+  drawPrev(arr, prevEl);
+  if (ok) toast('📎 ' + arr.length + '개 첨부됨 · แนบแล้ว ' + arr.length);
 }
-/* 파일 칸: 사진을 다 읽은 뒤에 칸을 비움 (먼저 비우면 일부 휴대폰에서 읽기 실패) */
+/* 파일 칸: 다 읽은 뒤에 칸을 비움 */
 const onPick = (arr, prevEl) => async e => { const inp = e.target; await addPhotos(inp.files, arr, prevEl); inp.value = ''; };
-const b64 = arr => arr.map(d => d.split(',')[1]);
+
+/* 붙여넣기 대상: 지금 쓰고 있는 칸 (완료 입력 > 새 입력) */
+let PASTE_TARGET = null;
+async function pasteFromClipboard(arr, prevEl) {
+  if (!navigator.clipboard || !navigator.clipboard.read) return toast('PC에서는 Ctrl+V를 눌러 주세요 · กด Ctrl+V', 3500);
+  try {
+    const items = await navigator.clipboard.read(), files = [];
+    for (const it of items) {
+      const t = it.types.find(x => /^image\//.test(x));
+      if (t) { const bl = await it.getType(t); files.push(new File([bl], 'paste.' + t.split('/')[1], { type: t })); }
+    }
+    if (!files.length) return toast('복사된 사진이 없습니다 · ไม่มีรูปที่คัดลอก', 3000);
+    addPhotos(files, arr, prevEl);
+  } catch (e) { toast('붙여넣기 권한이 없습니다. Ctrl+V를 눌러 주세요 · กด Ctrl+V', 3500); }
+}
+function wireMedia(arr, prevEl, o) {
+  o.camIn.onchange = onPick(arr, prevEl);
+  o.albIn.onchange = onPick(arr, prevEl);
+  o.cam.onclick = () => openCamera(arr, prevEl, o.camIn);
+  o.alb.onclick = () => o.albIn.click();
+  o.paste.onclick = () => { PASTE_TARGET = { arr, prevEl }; pasteFromClipboard(arr, prevEl); };
+  const tgt = () => { PASTE_TARGET = { arr, prevEl, scope: o.scope }; };
+  (o.scope || o.drop).addEventListener('focusin', tgt);
+  (o.scope || o.drop).addEventListener('pointerdown', tgt);
+  const d = o.drop;
+  d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('drag'); });
+  d.addEventListener('dragleave', () => d.classList.remove('drag'));
+  d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('drag'); addPhotos(e.dataTransfer.files, arr, prevEl); });
+}
+document.addEventListener('paste', e => {
+  const cd = e.clipboardData; if (!cd) return;
+  const files = Array.from(cd.files || []).filter(f => /^(image|video)\//.test(f.type));
+  if (!files.length) return;                       // 글자 붙여넣기는 그대로
+  let t = PASTE_TARGET;
+  if (t && t.scope && !document.body.contains(t.scope)) t = null;   // 닫힌 완료 칸
+  if (!t && TAB === 'new') t = { arr: F.photos, prevEl: $('photoPrev') };
+  if (!t) return;
+  e.preventDefault();
+  addPhotos(files, t.arr, t.prevEl);
+});
+
+/* 보내기 전에 하나씩 서버(드라이브)에 올림 */
+async function uploadAll(arr) {
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const x = arr[i];
+    if (x.up) { out.push(x.up); continue; }       // 이미 올린 것
+    $('load').textContent = '올리는 중 · กำลังอัปโหลด ' + (i + 1) + ' / ' + arr.length + (x.type === 'video' ? ' 🎬' : ' 📷');
+    loading(true);
+    try {
+      const r = await api('upload', { mime: x.mime, name: x.name, data: x.data });
+      x.up = { id: r.id, url: r.url, type: r.type, pub: r.pub };
+      out.push(x.up);
+    } finally { loading(false); $('load').textContent = '불러오는 중 · กำลังโหลด…'; }
+  }
+  return out;
+}
+
 
 async function send() {
   const eq = (F.kind !== '5S' && !GROUPS[F.group])
@@ -539,19 +642,23 @@ async function send() {
   const first = (FS[F.kind] || FS['요청'])[0];
   if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요 · กรุณาเลือกพื้นที่' : '설비를 골라 주세요 · กรุณาเลือกเครื่อง');
   if (!nf.parts[first[0]]) return toast(first[1] + '을(를) 입력해 주세요 · กรุณากรอก' + first[2]);
-  $('send').disabled = true; loading(true);
+  $('send').disabled = true;
   try {
+    let ups;
+    try { ups = await uploadAll(F.photos); }
+    catch (e) { throw new Error('사진·동영상 올리기 실패 · อัปโหลดไม่สำเร็จ — ' + e.message); }
+    loading(true);
     const names = F.asg.map(id => (TECHS.find(t => t.id === id) || {}).name || id);
     const r = await api('create', {
       kind: F.kind, group: F.kind === '5S' ? '구역' : F.group, eq, text,
       urgent: F.urgent, due: $('due').value || '', state: F.state,
       pr: $('pr').value.trim(), parts: $('parts').value.trim(),
-      ids: F.asg, names, photos: b64(F.photos), fields: nf.parts,
+      ids: F.asg, names, media: ups, fields: nf.parts,
       trTo: TR_NEW.get().to, textTr: TR_NEW.get().textTr
     });
     JOBS.unshift(r.job);
     loading(false);
-    toast(postedMsg(await postToChat(r)), 3500);
+    toast(postedMsg(await postToChat(r, ups)), 3500);
     Object.keys(FV).forEach(k => delete FV[k]); renderFields(); $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
     F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
     renderForm(); renderTabs();
@@ -566,10 +673,10 @@ async function send() {
 function card(j, opts) {
   const tech = ME.role === '보전팀';
   const urg = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
-  const photos = (arr, label) => arr && arr.length ? ' · ' + arr.map((u, i) => '<a href="' + esc(u) + '" target="_blank">' + label + (i + 1) + '</a>').join(' ') : '';
+  const photos = (arr, label) => arr && arr.length ? ' · ' + arr.map((u, i) => '<a href="' + esc(String(u).replace(/^🎬/, '')) + '" target="_blank">' + (/^🎬/.test(u) ? '🎬' : label) + (i + 1) + '</a>').join(' ') : '';
   let h = '<div class="card' + (urg ? ' urg' : '') + '" data-id="' + esc(j.id) + '">' +
     '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(T(j.kind)) + (urg ? ' · <span style="color:var(--bad)">' + T('긴급') + '</span>' : '') + '</div>' +
-    '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
+    (j.pending ? '<div class="cm" style="color:#b45309;font-weight:600">⏳ 방에 아직 안 올라감 · ยังไม่ได้ส่งเข้ากลุ่ม</div>' : '') + '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
     '<span class="st s-' + esc(j.state) + '">' + esc(j.state) + '<br><span style="font-weight:400;font-size:10.5px">' + (TH[j.state] || '') + '</span></span></div>' +
     '<div class="ctext">' + esc(j.text) + '</div>' + (j.textTr ? '<div class="ctr">' + esc(j.textTr) + '</div>' : '') +
     '<div class="cm">담당 · ผู้รับผิดชอบ: ' + esc(j.assignees || T('미배정')) + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · 부품 · อะไหล่: ' + esc(j.parts) : '') + photos(j.photoR, '사진·รูป ') + '</div>';
@@ -584,6 +691,7 @@ function card(j, opts) {
     a.push(['완료', '완료 입력']);
   }
   if (tech || j.requesterId === ME.id) { a.push(['memo', '메모 추가']); a.push(['tr', '번역 수정']); }
+  if (j.pending) a.unshift(['repost', '방에 올리기']);
   if (a.length) h += '<div class="acts">' + a.map(([k, l]) => '<button class="b" data-a="' + k + '">' + TB(l) + '</button>').join('') + '</div>';
   return h + '<div class="subform"></div></div>';
 }
@@ -613,7 +721,7 @@ function renderMine() {
 }
 
 /* ===== 카드 동작 ===== */
-function act(id, a, c) {
+async function act(id, a, c) {
   const box = c.querySelector('.subform');
   if (a === 'take') return run('take', { id });
   if (a === '진행') return run('status', { id, to: '진행' });
@@ -630,6 +738,17 @@ function act(id, a, c) {
   if (a === '부품대기') {
     box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">PR 번호 · เลข PR</div><input type="text" class="pr" placeholder="PR-0000"><div class="lb">필요 부품 · อะไหล่</div><input type="text" class="pt" placeholder="예) 유압 밸브 1EA"><button class="go" style="margin-top:10px;padding:10px">부품대기로 변경 · เปลี่ยนเป็นรออะไหล่</button></div>';
     box.querySelector('.go').onclick = () => run('status', { id, to: '부품대기', pr: box.querySelector('.pr').value.trim(), parts: box.querySelector('.pt').value.trim() });
+    return;
+  }
+  if (a === 'repost') {
+    loading(true);
+    try {
+      const r = await api('repost', { id });
+      loading(false);
+      const how = await postToChat({ msg: r.msg, key: r.keys });
+      toast(how === 'self' ? '방에 올렸습니다 · ส่งแล้ว' : postedMsg(how), 4000);
+      if (how === 'self') { const j = JOBS.find(x => x.id === id); if (j) j.pending = 0; show(); }
+    } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
     return;
   }
   if (a === 'memo') {
@@ -662,27 +781,32 @@ function act(id, a, c) {
   }
   if (a === '완료') {
     const ph = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">완료 입력 · บันทึกเสร็จ</div><div class="dfs">' + fieldsHtml(FS_DONE, 'dv') + '</div><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><button type="button" class="pbtn camB">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" accept="image/*" capture="environment" class="hide fi fiCam"><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
-    box.querySelectorAll('.fi').forEach(fi => fi.onchange = onPick(ph, box.querySelector('.pv')));
-    box.querySelector('.camB').onclick = () => openCamera(ph, box.querySelector('.pv'), box.querySelector('.fiCam'));
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">완료 입력 · บันทึกเสร็จ</div><div class="dfs">' + fieldsHtml(FS_DONE, 'dv') + '</div><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진·동영상 · รูป/วิดีโอหลังซ่อม</div><div class="pbtns pbD"><button type="button" class="pbtn camB">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" accept="image/*" capture="environment" class="fhide fi fiCam"><button type="button" class="pbtn albB">🖼 사진·동영상<small>อัลบั้ม/วิดีโอ</small></button><input type="file" accept="image/*,video/*" multiple class="fhide fi fiAlb"><button type="button" class="pbtn pasB">📋 붙여넣기<small>วาง</small></button></div><div class="phint">PC: Ctrl+V · 끌어다 놓기 가능</div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    wireMedia(ph, box.querySelector('.pv'), {
+      cam: box.querySelector('.camB'), camIn: box.querySelector('.fiCam'),
+      alb: box.querySelector('.albB'), albIn: box.querySelector('.fiAlb'),
+      paste: box.querySelector('.pasB'), drop: box.querySelector('.pbD'), scope: box });
     const dget = () => composeFields(FS_DONE, k => (box.querySelector('.dv[data-k="' + k + '"]') || {}).value);
     const tb = trBlock(box.querySelector('.trc'), { get: () => dget().text, box: box.querySelector('.dfs') });
-    box.querySelector('.go').onclick = () => {
+    box.querySelector('.go').onclick = async () => {
       const d = dget();
       if (!d.parts.act) return toast('조치 내용을 입력해 주세요 · กรุณากรอกการแก้ไข');
       const t = tb.get();
-      run('status', { id, to: '완료', text: d.text, fields: d.parts, parts: box.querySelector('.pt').value.trim(), photos: b64(ph), trTo: t.to, textTr: t.textTr });
+      const go = box.querySelector('.go'); go.disabled = true;
+      let ups;
+      try { ups = await uploadAll(ph); } catch (e) { go.disabled = false; return toast('사진·동영상 올리기 실패 · อัปโหลดไม่สำเร็จ: ' + e.message, 5000); }
+      run('status', { id, to: '완료', text: d.text, fields: d.parts, parts: box.querySelector('.pt').value.trim(), media: ups, trTo: t.to, textTr: t.textTr }, ups);
     };
   }
 }
-async function run(name, data) {
+async function run(name, data, ups) {
   loading(true);
   try {
     const r = await api(name, data);
     const i = JOBS.findIndex(j => j.id === r.job.id);
     if (i >= 0) JOBS[i] = r.job; else JOBS.unshift(r.job);
     loading(false);
-    toast(postedMsg(await postToChat(r)), 3500);
+    toast(postedMsg(await postToChat(r, ups)), 3500);
     show();
   } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
 }
@@ -708,8 +832,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     const r = await api('init');
     ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
     $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(T(ME.role)) + '</span>';
-    ['photo', 'photoCam'].forEach(id => $(id).onchange = onPick(F.photos, $('photoPrev')));
-    $('camBtn').onclick = () => openCamera(F.photos, $('photoPrev'), $('photoCam'));
+    wireMedia(F.photos, $('photoPrev'), { cam: $('camBtn'), camIn: $('photoCam'), alb: $('albumBtn'), albIn: $('photo'), paste: $('pasteBtn'), drop: $('pbNew') });
     $('send').onclick = send;
     renderFields();
     TR_NEW = trBlock($('trNew'), { get: () => newFields().text, box: $('fields') });
