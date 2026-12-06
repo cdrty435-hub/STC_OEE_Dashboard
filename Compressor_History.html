@@ -270,6 +270,64 @@ tr:hover td{background:#242837;}
 .pm-add{background:#151821;border:1px solid #2e3248;border-radius:10px;padding:12px;}
 @media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:1000px){#compPartCards{grid-template-columns:1fr 1fr !important;}}
+/* ── 왼쪽 메뉴 ── */
+.layout{display:flex;gap:16px;align-items:flex-start;}
+.panes{flex:1 1 auto;min-width:0;}
+.tabbar{display:flex;flex-direction:column;gap:3px;padding:8px;background:#151821;border:1px solid #2e3248;border-radius:12px;position:sticky;top:10px;z-index:30;flex:0 0 200px;width:200px;}
+.tabbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:#c4c9d9;font-size:13px;font-weight:600;padding:9px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+.tabbtn .no{flex:0 0 20px;height:20px;line-height:20px;text-align:center;border-radius:6px;background:#2d3147;color:#c4c9d9;font-size:12px;font-weight:800;}
+.tabbtn .tx{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}
+.tabbtn .tx small{display:block;font-size:9px;font-weight:400;color:#8b92a8;font-family:Sarabun;}
+.tabbtn:hover{background:#242837;}
+.tabbtn.active{background:#1f3864;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);}
+.tabbtn.active .no{background:#e8a33d;color:#1a1206;}
+.tabbtn.active .tx small{color:#c7d2fe;}
+.tabpane{display:none;}
+.tabpane.active{display:block;}
+@media(max-width:960px){.layout{flex-direction:column;}.tabbar{flex-direction:row;flex-wrap:wrap;width:100%;flex:none;position:static;}.tabbtn{width:auto;}}
+
+/* ── 부품 교체 현황 표 ── */
+#partsMatrix td.pmx{cursor:pointer;text-align:center;font-size:11px;line-height:1.45;border-left:1px solid #1f2235;}
+#partsMatrix td.pmx:hover{outline:1px solid #3b82f6;}
+#partsMatrix th{text-align:center;cursor:default;}
+
+/* ── 주간보고 (A4 가로 1장, 밝은 종이) ── */
+.wk-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+.wk-paper{background:#fff;color:#1f2937;border-radius:8px;padding:18px 22px;font-size:11.5px;max-width:1180px;}
+.wk-paper h2{font-size:18px;margin:0;color:#1f3864;}
+.wk-paper .wk-sub{font-size:11px;color:#6b7280;margin-top:2px;}
+.wk-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1f3864;padding-bottom:8px;margin-bottom:10px;}
+.wk-kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;}
+.wk-kpi{border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;}
+.wk-kpi .l{font-size:10px;color:#6b7280;}
+.wk-kpi .v{font-size:17px;font-weight:800;color:#111827;margin-top:2px;}
+.wk-kpi .f{font-size:9.5px;color:#6b7280;}
+.wk-sec{font-size:12px;font-weight:800;color:#1f3864;margin:10px 0 4px;border-left:4px solid #1f3864;padding-left:6px;}
+.wk-paper table{font-size:11px;}
+.wk-paper th{background:#1f3864;color:#fff;font-size:10.5px;padding:5px 6px;text-align:center;cursor:default;border:1px solid #1f3864;}
+.wk-paper td{color:#1f2937;padding:4px 6px;border:1px solid #d1d5db;text-align:center;}
+.wk-paper tr:hover td{background:transparent;}
+.wk-paper td.l{text-align:left;}
+.wk-paper td:first-child{white-space:nowrap;}
+.wk-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.wk-b{display:inline-block;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;}
+.wk-ok{background:#d1fae5;color:#065f46;}
+.wk-warn{background:#fef3c7;color:#92400e;}
+.wk-danger{background:#fee2e2;color:#991b1b;}
+.wk-none{background:#f3f4f6;color:#6b7280;}
+.wk-foot{margin-top:10px;font-size:9.5px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:5px;}
+
+@media print{
+  @page{size:A4 landscape;margin:8mm;}
+  body{background:#fff !important;}
+  .header,.tabbar,.no-print,.footer,.loading-overlay,.pm-overlay{display:none !important;}
+  .main{padding:0 !important;max-width:none !important;}
+  .tabpane{display:none !important;}
+  #tab-week{display:block !important;}
+  .wk-paper{max-width:none;padding:0;border-radius:0;zoom:.78;}
+  .wk-paper th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .wk-b,.wk-head{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
 </style>
 </head>
 <body>
@@ -286,6 +344,38 @@ tr:hover td{background:#242837;}
 </div>
 
 <div class="main">
+ <div class="layout">
+  <nav class="tabbar" id="tabBar">
+    <button class="tabbtn" data-tab="tab-week"><span class="no">★</span><span class="tx">주간보고 (1장)<small>รายงานประจำสัปดาห์</small></span></button>
+    <button class="tabbtn active" data-tab="tab-status"><span class="no">1</span><span class="tx">설비 현황<small>สถานะเครื่อง</small></span></button>
+    <button class="tabbtn" data-tab="tab-parts"><span class="no">2</span><span class="tx">부품 교체 현황<small>สถานะการเปลี่ยนอะไหล่</small></span></button>
+    <button class="tabbtn" data-tab="tab-hist"><span class="no">3</span><span class="tx">점검 이력<small>ประวัติการตรวจสอบ</small></span></button>
+  </nav>
+  <div class="panes">
+
+  <!-- ===== ★ 주간보고 (A4 가로 1장) ===== -->
+  <section id="tab-week" class="tabpane">
+    <div class="wk-bar no-print">
+      <label style="font-size:12px;color:#8b92a8;">주차 / สัปดาห์</label>
+      <select id="weekSelect" class="pm-input" onchange="renderWeekly()"></select>
+      <span id="wkRangeLbl" style="font-size:12px;color:#c4c9d9;"></span>
+      <span style="flex:1"></span>
+      <button class="mini-btn" onclick="window.print()">🖨 인쇄 / PDF</button>
+    </div>
+    <div class="wk-paper" id="weeklyReport"></div>
+  </section>
+
+  <!-- ===== 2. 부품 교체 현황 (전 호기) ===== -->
+  <section id="tab-parts" class="tabpane">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#10b981"></span>부품 교체 현황 — 전 호기 / สถานะการเปลี่ยนอะไหล่ทุกเครื่อง
+        <span style="font-size:10px;color:#535870;font-weight:400;">칸을 누르면 교체 이력 입력</span></div>
+      <div style="overflow-x:auto;"><table id="partsMatrix"></table></div>
+    </div>
+  </section>
+
+  <!-- ===== 1. 설비 현황 ===== -->
+  <section id="tab-status" class="tabpane active">
   <div class="page active" id="page-compressor">
 
     <!-- 5대 설비 카드 -->
@@ -310,10 +400,21 @@ tr:hover td{background:#242837;}
             <label class="mini-btn" style="cursor:pointer;">📂 불러오기<input type="file" accept=".json" onchange="importReplaceData(this)" style="display:none;"></label>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;" id="compPartCards"></div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;" id="compPartCards"></div>
 
         <!-- 압력·온도 추이 -->
-        <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">📈 공기압력·온도 추이 / แนวโน้มความดัน·อุณหภูมิ<span style="font-size:9px;color:#535870;margin-left:6px;" id="compTrendNote"></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:600;color:#c4c9d9;">📈 공기압력·온도 추이 / แนวโน้มความดัน·อุณหภูมิ<span style="font-size:9px;color:#535870;margin-left:6px;" id="compTrendNote"></span></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="mini-btn" id="trBtnMonth" onclick="setTrendMode('month')">일별 (한 달)</button>
+            <button class="mini-btn" id="trBtnAvg" onclick="setTrendMode('avg')">월별 평균</button>
+            <span id="trMonthNav" style="display:flex;gap:4px;align-items:center;">
+              <button class="mini-btn" onclick="moveTrendMonth(-1)">◀</button>
+              <span id="trMonthLbl" style="font-size:13px;font-weight:700;color:#e8eaf0;min-width:74px;text-align:center;"></span>
+              <button class="mini-btn" onclick="moveTrendMonth(1)">▶</button>
+            </span>
+          </div>
+        </div>
         <div style="position:relative;height:240px;background:#151821;border:1px solid #2e3248;border-radius:10px;padding:10px;margin-bottom:14px;"><canvas id="compTrendChart"></canvas></div>
 
         <!-- 점검 타임라인 -->
@@ -322,6 +423,11 @@ tr:hover td{background:#242837;}
       </div>
     </div>
 
+  </div>
+  </section>
+
+  <!-- ===== 3. 점검 이력 ===== -->
+  <section id="tab-hist" class="tabpane">
     <!-- 전체 점검 이력 테이블 -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -353,7 +459,10 @@ tr:hover td{background:#242837;}
       </div>
       <div style="margin-top:8px;font-size:11px;color:#535870;" id="compHistoryCount"></div>
     </div>
+  </section>
+
   </div>
+ </div>
 
 
   <div class="footer">STC 설비보전팀 — Compressor History</div>
@@ -456,6 +565,7 @@ const PARTS_CYCLE = [
      {id:'oil_filter', name:'Oil Filter',     ko:'오일 필터',       th:'ฟิลเตอร์น้ำมัน'},
      {id:'air_filter', name:'Air Filter',     ko:'에어 필터',       th:'ฟิลเตอร์อากาศ'},
    ]},
+  {id:'thermo_valve', name:'Thermostat Valve', nameKo:'써모스탯 밸브', nameTh:'วาล์วเทอร์โมสตัท', hours:8000, alarmAt:800},   // 주기는 창 안에서 변경 가능
   {id:'screw',     name:'Screw Overhaul', nameKo:'스크류 오버홀',   nameTh:'สครูโอเวอร์ฮอล',    hours:25000, alarmAt:2000},
   {id:'main_motor',name:'Main Motor',     nameKo:'메인 모터',       nameTh:'มอเตอร์หลัก',       hours:25000, alarmAt:2000},
   {id:'fan_motor', name:'Fan Motor',      nameKo:'팬 모터',         nameTh:'พัดลมมอเตอร์',      hours:25000, alarmAt:2000},
@@ -969,31 +1079,82 @@ function selectComp(serial, noScroll) {
   if(!noScroll) panel.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-// 공기압력·온도 추이 차트 (최근 30회)
-function renderCompTrend(serial) {
+// 공기압력·온도 추이 차트
+//   month : 선택한 달의 일별 값 (◀ ▶ 로 달 이동)
+//   avg   : 월별 평균 (최근 12개월)
+let trendMode = 'month', trendMonth = null, trendSerial = null;
+
+function setTrendMode(m){ trendMode = m; if(trendSerial) renderCompTrend(trendSerial, true); }
+function moveTrendMonth(d){
+  if(!trendMonth) return;
+  let [y,mo] = trendMonth.split('-').map(Number);
+  mo += d; if(mo<1){mo=12;y--;} if(mo>12){mo=1;y++;}
+  trendMonth = y+'-'+String(mo).padStart(2,'0');
+  renderCompTrend(trendSerial, true);
+}
+
+function renderCompTrend(serial, keepMonth) {
   destroyChart('compTrendChart');
-  const rows = COMP_DATA.filter(r=>r.serial===serial && (r.pressVal!==null || r.tempVal!==null))
-                        .sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
-  const hasTemp = rows.some(r=>r.tempVal!==null);
+  const all = COMP_DATA.filter(r=>r.serial===serial && (r.pressVal!==null || r.tempVal!==null))
+                       .sort((a,b)=>a.date.localeCompare(b.date));
+  if(serial!==trendSerial || !keepMonth || !trendMonth){
+    trendMonth = all.length ? all[all.length-1].date.slice(0,7) : todayStr().slice(0,7);
+  }
+  trendSerial = serial;
+  document.getElementById('trBtnMonth').style.borderColor = trendMode==='month'?'#3b82f6':'#2e3248';
+  document.getElementById('trBtnAvg').style.borderColor   = trendMode==='avg'?'#3b82f6':'#2e3248';
+  document.getElementById('trMonthNav').style.display     = trendMode==='month'?'flex':'none';
+  document.getElementById('trMonthLbl').textContent       = trendMonth;
+
+  const avg = arr => { const v=arr.filter(x=>x!==null); return v.length? +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(trendMode==='avg'?2:1) : null; };
+  let labels=[], press=[], temp=[], note='';
+
+  if(trendMode==='month'){
+    const [y,mo] = trendMonth.split('-').map(Number);
+    const days = new Date(y, mo, 0).getDate();
+    const rows = all.filter(r=>r.date.slice(0,7)===trendMonth);
+    for(let d=1; d<=days; d++){
+      const ds = trendMonth+'-'+String(d).padStart(2,'0');
+      const dr = rows.filter(r=>r.date===ds);   // 같은 날 여러 번 점검하면 평균
+      labels.push(String(d));
+      press.push(avg(dr.map(r=>r.pressVal)));
+      temp.push(avg(dr.map(r=>r.tempVal)));
+    }
+    note = trendMonth+' · 점검 '+rows.length+'회';
+  } else {
+    const months = [...new Set(all.map(r=>r.date.slice(0,7)))].slice(-12);
+    months.forEach(m=>{
+      const mr = all.filter(r=>r.date.slice(0,7)===m);
+      labels.push(m);
+      press.push(avg(mr.map(r=>r.pressVal)));
+      temp.push(avg(mr.map(r=>r.tempVal)));
+    });
+    note = '최근 '+months.length+'개월 평균';
+  }
+
+  const hasTemp = temp.some(v=>v!==null);
   document.getElementById('compTrendNote').textContent =
-    '최근 '+rows.length+'회' + (hasTemp ? ' | 주의 '+TEMP_WARN+'℃ / 위험 '+TEMP_DANGER+'℃' : ' | 온도 데이터 아직 없음 / ยังไม่มีข้อมูลอุณหภูมิ');
-  const labels = rows.map(r=>r.date.slice(5));
+    note + (hasTemp ? ' | 주의 '+TEMP_WARN+'℃ / 위험 '+TEMP_DANGER+'℃' : ' | 온도 데이터 없음 / ไม่มีข้อมูลอุณหภูมิ');
+
   const datasets = [
-    {label:'공기압력(MPa)', data:rows.map(r=>r.pressVal), borderColor:'#3b82f6', backgroundColor:'#3b82f6', yAxisID:'y', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true},
+    {label:'공기압력(MPa)', data:press, borderColor:'#3b82f6', backgroundColor:'#3b82f6', yAxisID:'y', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true},
   ];
   if(hasTemp){
-    datasets.push({label:'온도(℃)', data:rows.map(r=>r.tempVal), borderColor:'#f97316', backgroundColor:'#f97316', yAxisID:'y1', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true});
-    datasets.push({label:'위험 '+TEMP_DANGER+'℃', data:rows.map(()=>TEMP_DANGER), borderColor:'rgba(239,68,68,0.6)', borderDash:[5,4], pointRadius:0, borderWidth:1, yAxisID:'y1'});
+    datasets.push({label:'온도(℃)', data:temp, borderColor:'#f97316', backgroundColor:'#f97316', yAxisID:'y1', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true});
+    datasets.push({label:'위험 '+TEMP_DANGER+'℃', data:labels.map(()=>TEMP_DANGER), borderColor:'rgba(239,68,68,0.6)', borderDash:[5,4], pointRadius:0, borderWidth:1, yAxisID:'y1'});
   }
   const scales = {
-    x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:0, autoSkip:true}},
+    x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:0, autoSkip:false},
+       title:{display:true, text: trendMode==='month' ? '일 / วันที่' : '월 / เดือน', font:{size:10}}},
     y:{position:'left', title:{display:true, text:'MPa'}, grid:{color:'rgba(255,255,255,0.05)'}, suggestedMin:5, suggestedMax:8},
   };
   if(hasTemp) scales.y1 = {position:'right', title:{display:true, text:'℃'}, grid:{display:false}, suggestedMin:40, suggestedMax:TEMP_DANGER+10};
   charts['compTrendChart'] = new Chart(document.getElementById('compTrendChart'), {
     type:'line', data:{labels, datasets},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
-      plugins:{legend:{display:true, position:'top', labels:{font:{size:10}, boxWidth:10}}}, scales}
+      plugins:{legend:{display:true, position:'top', labels:{font:{size:10}, boxWidth:10}},
+               tooltip:{callbacks:{title:(it)=> trendMode==='month' ? trendMonth+'-'+String(it[0].label).padStart(2,'0') : it[0].label}}},
+      scales}
   });
 }
 
@@ -1050,6 +1211,234 @@ function exportCompCSV() {
 }
 
 
+// ══════════════════════════════════════
+//  왼쪽 메뉴
+// ══════════════════════════════════════
+function showTab(id){
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id===id));
+  if(id==='tab-week')  renderWeekly();
+  if(id==='tab-parts') renderPartsMatrix();
+  try{ localStorage.setItem('comp_tab', id); }catch(e){}
+}
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click', ()=>showTab(b.dataset.tab)));
+
+// ══════════════════════════════════════
+//  공통 판정
+// ══════════════════════════════════════
+const ROUTINE_RE = /ประจำวัน|daily inspection|일상점검|정기점검/i;
+function oilAbnormal(v){
+  const t = String(v||'').trim();
+  return !!t && !/^(ปกติ|normal|정상|ok|-)$/i.test(t);
+}
+function worstPart(serial){
+  let w=null;
+  PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(serial,p.id,p.hours,p.alarmAt); if(!w || st.remain<w.st.remain) w={part:p, st}; });
+  return w;
+}
+const stCls = s => s==='danger'?'wk-danger':s==='warn'?'wk-warn':s==='ok'?'wk-ok':'wk-none';
+
+// ══════════════════════════════════════
+//  2. 부품 교체 현황 (호기 × 부품)
+// ══════════════════════════════════════
+function renderPartsMatrix(){
+  const tb = document.getElementById('partsMatrix'); if(!tb) return;
+  const head = '<thead><tr><th>호기<small>เครื่อง</small></th><th>현재(H)<small>ชั่วโมง</small></th>' +
+    PARTS_CYCLE.map(p=>`<th>${p.name}<small>${p.nameTh}</small></th>`).join('') + '</tr></thead>';
+  const body = COMP_MASTER.map(c=>{
+    const cur = getLatestHours(c.serial);
+    const cells = PARTS_CYCLE.map(p=>{
+      if(!cur) return `<td class="pmx" onclick="openPartModal('${c.serial}','${p.id}')"><span style="color:#535870">- 점검 데이터 없음 -</span></td>`;
+      const st = getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
+      const col = st.status==='danger'?'#fca5a5':st.status==='warn'?'#fcd34d':'#6ee7b7';
+      const bg  = st.status==='danger'?'#2a1212':st.status==='warn'?'#251d08':'transparent';
+      return `<td class="pmx" style="background:${bg}" onclick="openPartModal('${c.serial}','${p.id}')">
+        <b style="color:${col}">${st.remain<=0?'초과 '+Math.abs(st.remain).toFixed(0):st.remain.toFixed(0)}H</b><br>
+        <span style="color:#8b92a8">${st.remain<=0?'즉시 교체':(st.est||'-')}</span><br>
+        <span style="color:#535870;font-size:10px">${st.count}회 · 주기 ${st.cycle.toLocaleString()}</span></td>`;
+    }).join('');
+    return `<tr><td style="white-space:nowrap"><b style="color:#e8eaf0">${c.name}</b><br><span style="color:#535870;font-size:10px">${c.plant} · ${c.serial}</span></td>
+      <td style="text-align:center;font-weight:700;color:#93c5fd">${cur?cur.toLocaleString():'-'}</td>${cells}</tr>`;
+  }).join('');
+  tb.innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+
+// ══════════════════════════════════════
+//  ★ 주간보고 — ISO 주차 (월~일)
+// ══════════════════════════════════════
+function isoWeekInfo(ds){
+  const d = new Date(ds+'T00:00:00Z');
+  const dayNr = (d.getUTCDay()+6)%7;
+  const mon = new Date(d); mon.setUTCDate(d.getUTCDate()-dayNr);
+  const thu = new Date(mon); thu.setUTCDate(mon.getUTCDate()+3);
+  const y = thu.getUTCFullYear();
+  const jan4 = new Date(Date.UTC(y,0,4)); const j4 = (jan4.getUTCDay()+6)%7;
+  const w1 = new Date(jan4); w1.setUTCDate(jan4.getUTCDate()-j4);
+  const n = 1 + Math.round((mon-w1)/(7*86400000));
+  const sun = new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
+  return {key:'W'+String(n).padStart(2,'0'), year:y, start:mon.toISOString().slice(0,10), end:sun.toISOString().slice(0,10)};
+}
+let WEEKS = {};   // 'W49' → {start,end,year}
+function buildWeekList(){
+  WEEKS = {};
+  COMP_DATA.forEach(r=>{ const w=isoWeekInfo(r.date); if(!WEEKS[w.key] || WEEKS[w.key].year<w.year) WEEKS[w.key]=w; });
+  const keys = Object.keys(WEEKS).sort((a,b)=>WEEKS[a].start.localeCompare(WEEKS[b].start));
+  const sel = document.getElementById('weekSelect'); const keep = sel.value;
+  sel.innerHTML = keys.map(k=>`<option value="${k}">${k} (${WEEKS[k].start.slice(5).replace('-','/')}~${WEEKS[k].end.slice(5).replace('-','/')})</option>`).join('');
+  sel.value = keys.includes(keep) ? keep : (keys[keys.length-1]||'');
+}
+
+function renderWeekly(){
+  const box = document.getElementById('weeklyReport'); if(!box) return;
+  const wk = WEEKS[document.getElementById('weekSelect').value];
+  if(!wk){ box.innerHTML='<div style="padding:30px;text-align:center;color:#6b7280">데이터 없음</div>'; return; }
+  document.getElementById('wkRangeLbl').textContent = wk.start+' ~ '+wk.end+' (월~일)';
+  const inWk = r => r.date>=wk.start && r.date<=wk.end;
+  const wkRows = COMP_DATA.filter(inWk);
+  const workDays = new Set(wkRows.map(r=>r.date)).size;
+
+  // 호기별 집계
+  const units = COMP_MASTER.map(c=>{
+    const rows = wkRows.filter(r=>r.serial===c.serial).sort((a,b)=>a.date.localeCompare(b.date));
+    const hrs  = rows.filter(r=>r.hours>0).map(r=>r.hours);
+    const prev = COMP_DATA.filter(r=>r.serial===c.serial && r.hours>0 && r.date<wk.start).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const endH = hrs.length? Math.max(...hrs) : null;
+    const startH = prev ? prev.hours : (hrs.length? Math.min(...hrs) : null);
+    const run  = (endH!==null && startH!==null) ? Math.max(0,endH-startH) : null;
+    const pv = rows.map(r=>r.pressVal).filter(v=>v!==null);
+    const tv = rows.map(r=>r.tempVal).filter(v=>v!==null);
+    const oilBad = rows.filter(r=>oilAbnormal(r.oilLevel)).length;
+    const tMax = tv.length? Math.max(...tv) : null;
+    const tSt = tempStatus(tMax);
+    const wp = worstPart(c.serial);
+    let st = 'ok';
+    if(!rows.length) st='none';
+    else if((tSt&&tSt.status==='danger') || wp.st.status==='danger') st='danger';
+    else if((tSt&&tSt.status==='warn') || oilBad || wp.st.status==='warn') st='warn';
+    return {c, rows, days:new Set(rows.map(r=>r.date)).size, endH, run,
+      pAvg: pv.length? pv.reduce((a,b)=>a+b,0)/pv.length : null, pMin: pv.length?Math.min(...pv):null, pMax: pv.length?Math.max(...pv):null,
+      tAvg: tv.length? tv.reduce((a,b)=>a+b,0)/tv.length : null, tMax, oilBad, st, wp};
+  });
+  const active = units.filter(u=>u.rows.length);
+  const checks = active.reduce((a,u)=>a+u.days,0);
+  const rate   = active.length&&workDays ? checks/(active.length*workDays)*100 : 0;
+  const runSum = active.reduce((a,u)=>a+(u.run||0),0);
+  const allP   = active.filter(u=>u.pAvg!==null); const pAvgAll = allP.length? allP.reduce((a,u)=>a+u.pAvg,0)/allP.length : null;
+  const tTop   = active.filter(u=>u.tMax!==null).sort((a,b)=>b.tMax-a.tMax)[0];
+  const abn    = wkRows.filter(r=>COMP_MASTER.some(c=>c.serial===r.serial) && ((r.tempVal!==null && r.tempVal>=TEMP_WARN) || oilAbnormal(r.oilLevel))).length;
+
+  // 부품 교체 예정 (초과 또는 28일 이내)
+  const limit = new Date(new Date(wk.end).getTime()+28*86400000).toISOString().slice(0,10);
+  const due = [];
+  COMP_MASTER.forEach(c=>{ if(!getLatestHours(c.serial)) return;
+    PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
+      if(st.remain<=0 || st.status==='warn' || (st.est && st.est<=limit)) due.push({c,p,st}); }); });
+  due.sort((a,b)=>a.st.remain-b.st.remain);
+
+  // 이번 주 교체 실시
+  const done = [];
+  COMP_MASTER.forEach(c=>PARTS_CYCLE.forEach(p=>getReplaceHist(c.serial,p.id).forEach((h,i,arr)=>{
+    if(h.date>=wk.start && h.date<=wk.end){
+      const gap = i>0 ? h.hours-arr[i-1].hours : null; const cyc=getCycle(c.serial,p.id);
+      done.push({c,p,h,no:i+1, early: gap!==null && gap < cyc*0.95 ? cyc-gap : 0});
+    }})));
+
+  // 특이사항
+  const notes = wkRows.filter(r=>{
+    const abnT = r.tempVal!==null && r.tempVal>=TEMP_WARN;
+    const nonRoutine = r.note && !ROUTINE_RE.test(r.note);
+    const rep = r.replace && !/^(-|없음|ไม่มี|none)$/i.test(r.replace.trim());
+    return abnT || oilAbnormal(r.oilLevel) || nonRoutine || rep;
+  }).sort((a,b)=>a.date.localeCompare(b.date));
+  const nameOf = s => (COMP_MASTER.find(c=>c.serial===s)||{}).name || s;
+  const f1 = (v,d=1)=> v===null||v===undefined ? '-' : Number(v).toFixed(d);
+  const stLbl = {ok:'정상',warn:'주의',danger:'이상',none:'점검없음'};
+
+  box.innerHTML = `
+  <div class="wk-head">
+    <div><h2>Air Compressor 주간보고 — ${wk.key} <span style="font-size:13px;color:#374151;font-weight:600;">(${wk.start} ~ ${wk.end})</span></h2>
+      <div class="wk-sub">รายงานคอมเพรสเซอร์ประจำสัปดาห์ · FAC1 1~5호기 / FAC2 6~8호기 · 원천: Facility Management 2 「4.Compressor_history」</div></div>
+    <div style="text-align:right;font-size:10.5px;color:#374151;">STC 설비보전팀<br>작성 ${todayStr()}</div>
+  </div>
+
+  <div class="wk-kpis">
+    <div class="wk-kpi"><div class="l">운전 설비</div><div class="v">${active.length} / ${COMP_MASTER.length}</div><div class="f">점검 기록 있는 호기</div></div>
+    <div class="wk-kpi"><div class="l">점검 실시율</div><div class="v">${rate.toFixed(0)}%</div><div class="f">${checks}회 / ${active.length}대×${workDays}일</div></div>
+    <div class="wk-kpi"><div class="l">주간 가동시간 합계</div><div class="v">${runSum.toLocaleString()} H</div><div class="f">누적시간 증가분</div></div>
+    <div class="wk-kpi"><div class="l">평균 공기압력</div><div class="v">${f1(pAvgAll,2)}</div><div class="f">MPa (운전 호기 평균)</div></div>
+    <div class="wk-kpi"><div class="l">최고 온도</div><div class="v" style="color:${tTop&&tTop.tMax>=TEMP_DANGER?'#b91c1c':tTop&&tTop.tMax>=TEMP_WARN?'#b45309':'#111827'}">${tTop?tTop.tMax+' ℃':'-'}</div><div class="f">${tTop?tTop.c.name.replace('AIR COMPRESSOR','#'):'온도 기록 없음'}</div></div>
+    <div class="wk-kpi"><div class="l">이상 점검 건수</div><div class="v" style="color:${abn?'#b45309':'#111827'}">${abn}</div><div class="f">온도 ≥${TEMP_WARN}℃ · 오일 이상</div></div>
+    <div class="wk-kpi"><div class="l">교체 실시 / 예정</div><div class="v">${done.length} / ${due.length}</div><div class="f">예정 = 초과·4주 이내</div></div>
+  </div>
+
+  <div class="wk-sec">1. 호기별 주간 현황 / สถานะรายเครื่อง</div>
+  <table><thead><tr>
+    <th>호기</th><th>FAC</th><th>누적시간(H)</th><th>주간 가동(H)</th><th>공기압력 평균<br>(최소~최대)</th><th>온도 평균 / 최고(℃)</th><th>오일 이상</th><th>점검일수</th><th>가장 급한 부품</th><th>판정</th>
+  </tr></thead><tbody>
+  ${units.map(u=>`<tr>
+    <td class="l"><b>${u.c.name}</b> <span style="color:#9ca3af;font-size:10px">${u.c.serial}</span></td>
+    <td>${u.c.plant}</td>
+    <td>${u.endH!==null?u.endH.toLocaleString():'-'}</td>
+    <td><b>${u.run!==null?u.run.toLocaleString():'-'}</b></td>
+    <td>${u.pAvg!==null? f1(u.pAvg,2)+' <span style="color:#9ca3af">('+f1(u.pMin)+'~'+f1(u.pMax)+')</span>':'-'}</td>
+    <td>${u.tAvg!==null? f1(u.tAvg,0)+' / <b style="color:'+(u.tMax>=TEMP_DANGER?'#b91c1c':u.tMax>=TEMP_WARN?'#b45309':'#065f46')+'">'+u.tMax+'</b>':'-'}</td>
+    <td>${u.rows.length? (u.oilBad? '<b style="color:#b45309">'+u.oilBad+'회</b>':'0'):'-'}</td>
+    <td>${u.rows.length? u.days+' / '+workDays:'-'}</td>
+    <td class="l">${u.endH? u.wp.part.name+' <span style="color:#6b7280">('+(u.wp.st.remain<=0?'초과':u.wp.st.remain.toFixed(0)+'H')+')</span>':'-'}</td>
+    <td><span class="wk-b ${stCls(u.st)}">${stLbl[u.st]}</span></td>
+  </tr>`).join('')}
+  </tbody></table>
+
+  <div class="wk-2col">
+    <div>
+      <div class="wk-sec">2. 부품 교체 예정 (초과·4주 이내) / อะไหล่ที่ต้องเปลี่ยน</div>
+      <table><thead><tr><th>호기</th><th>부품</th><th>다음 교체(H)</th><th>남은 시간</th><th>예상일</th></tr></thead><tbody>
+      ${due.length? due.slice(0,10).map(d=>`<tr>
+        <td class="l">${d.c.name.replace('AIR COMPRESSOR','COMP')}</td><td class="l">${d.p.name}</td>
+        <td>${d.st.next.toLocaleString()}</td>
+        <td><span class="wk-b ${stCls(d.st.status)}">${d.st.remain<=0?'초과 '+Math.abs(d.st.remain).toFixed(0)+'H':d.st.remain.toFixed(0)+'H'}</span></td>
+        <td>${d.st.remain<=0?'즉시':(d.st.est||'-')}</td></tr>`).join('') : '<tr><td colspan="5" style="color:#6b7280">해당 없음</td></tr>'}
+      ${due.length>10?'<tr><td colspan="5" style="color:#6b7280">외 '+(due.length-10)+'건</td></tr>':''}
+      </tbody></table>
+
+      <div class="wk-sec">3. 이번 주 교체 실시 / การเปลี่ยนในสัปดาห์นี้</div>
+      <table><thead><tr><th>날짜</th><th>호기</th><th>부품</th><th>회차</th><th>교체시간(H)</th><th>비고</th></tr></thead><tbody>
+      ${done.length? done.map(d=>`<tr><td>${d.h.date.slice(5)}</td><td class="l">${d.c.name.replace('AIR COMPRESSOR','COMP')}</td><td class="l">${d.p.name}</td>
+        <td>${d.no}회</td><td>${Number(d.h.hours).toLocaleString()}</td>
+        <td class="l">${d.early?'<span class="wk-b wk-warn">조기 '+d.early.toLocaleString()+'H</span> ':''}${d.h.memo||''}</td></tr>`).join('')
+        : '<tr><td colspan="6" style="color:#6b7280">교체 실시 없음</td></tr>'}
+      </tbody></table>
+    </div>
+    <div>
+      <div class="wk-sec">4. 특이사항 / หมายเหตุ</div>
+      <table><thead><tr><th>날짜</th><th>호기</th><th>온도</th><th>오일</th><th>내용</th></tr></thead><tbody>
+      ${notes.length? notes.slice(0,12).map(r=>`<tr>
+        <td>${r.date.slice(5)}</td><td class="l">${nameOf(r.serial).replace('AIR COMPRESSOR','COMP')}</td>
+        <td>${r.tempVal!==null? '<b style="color:'+(r.tempVal>=TEMP_DANGER?'#b91c1c':r.tempVal>=TEMP_WARN?'#b45309':'#111827')+'">'+r.tempVal+'</b>':'-'}</td>
+        <td>${oilAbnormal(r.oilLevel)?'<b style="color:#b45309">'+r.oilLevel+'</b>':(r.oilLevel||'-')}</td>
+        <td class="l" style="max-width:260px">${[r.replace&&!/^(-|없음|ไม่มี)$/.test(r.replace)?'🔧 '+r.replace:'', r.note].filter(Boolean).join(' · ')}</td></tr>`).join('')
+        : '<tr><td colspan="5" style="color:#6b7280">특이사항 없음</td></tr>'}
+      ${notes.length>12?'<tr><td colspan="5" style="color:#6b7280">외 '+(notes.length-12)+'건 — 점검 이력 메뉴에서 확인</td></tr>':''}
+      </tbody></table>
+    </div>
+  </div>
+  <div class="wk-foot">판정: 이상 = 온도 ≥${TEMP_DANGER}℃ 또는 부품 교체주기 초과 · 주의 = 온도 ≥${TEMP_WARN}℃, 오일레벨 이상, 부품 교체 임박 · 주간 가동시간 = 주말 누적시간 − 전주 마지막 누적시간 · 부품 교체 기록은 이 브라우저 저장분 기준</div>`;
+}
+
+// 데이터 갱신 시 다른 화면도 다시 그리기
+const _renderCompressorBase = renderCompressor;
+renderCompressor = function(){
+  _renderCompressorBase();
+  buildWeekList();
+  const act = document.querySelector('.tabpane.active');
+  if(act && act.id==='tab-week')  renderWeekly();
+  if(act && act.id==='tab-parts') renderPartsMatrix();
+};
+// 교체 이력 창을 닫으면 표·보고서도 갱신
+const _closePartModalBase = closePartModal;
+closePartModal = function(){ _closePartModalBase(); renderPartsMatrix(); if(document.getElementById('tab-week').classList.contains('active')) renderWeekly(); };
+
+try{ const t=localStorage.getItem('comp_tab'); if(t && document.getElementById(t)) showTab(t); }catch(e){}
 loadData();
 </script>
 </body>
