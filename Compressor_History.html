@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STC — AI 설비 유지보수 대시보드 v6</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ════════════════════════════════════════
+   다크 테마 색상 팔레트
+   bg-base  : #0f1117  (최하위 배경)
+   bg-card  : #1a1d27  (카드 배경)
+   bg-sub   : #242837  (서브 섹션)
+   bg-hover : #2d3147  (hover)
+   border   : #2e3248  (테두리)
+   text-1   : #e8eaf0  (주 텍스트)
+   text-2   : #8b92a8  (보조 텍스트)
+   text-3   : #535870  (흐린 텍스트)
+   accent   : #3b82f6  (파랑)
+   green    : #10b981
+   amber    : #f59e0b
+   red      : #ef4444
+   purple   : #8b5cf6
+════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Malgun Gothic','맑은 고딕','Sarabun',Arial,sans-serif;background:#0f1117;color:#e8eaf0;font-size:14px;}
+.th{font-size:11px;color:#535870;display:block;font-family:Sarabun,sans-serif;}
+
+/* ── 헤더 ── */
+.header{background:#13151f;color:#e8eaf0;padding:13px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #2e3248;}
+.header h1{font-size:15px;font-weight:600;line-height:1.5;}
+.header h1 small{display:block;font-size:10px;color:#535870;font-weight:400;}
+.conn-status{display:flex;align-items:center;gap:8px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#535870;transition:background .3s;}
+.status-dot.ok{background:#10b981;box-shadow:0 0 6px #10b981;}
+.status-dot.err{background:#ef4444;}
+.status-dot.loading{background:#f59e0b;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.status-text{font-size:11px;color:#535870;}
+
+/* ── 네비게이션 ── */
+.nav{background:#13151f;border-bottom:1px solid #2e3248;padding:0 5%;display:flex;gap:0;overflow-x:auto;}
+.nav-tab{padding:11px 18px;font-size:12px;cursor:pointer;border-bottom:3px solid transparent;color:#8b92a8;white-space:nowrap;transition:all .2s;line-height:1.5;}
+.nav-tab small{display:block;font-size:11px;color:#535870;font-family:Sarabun,sans-serif;}
+.nav-tab.active{border-bottom-color:#3b82f6;color:#93c5fd;font-weight:600;}
+.nav-tab.active small{color:#60a5fa;}
+.nav-tab:hover:not(.active){color:#c4c9d9;background:#1a1d27;}
+
+/* ── 메인 영역 ── */
+.main{padding:16px 5%;max-width:1600px;margin:0 auto;}
+
+/* ── 필터 바 ── */
+.filter-bar{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:12px 18px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.filter-bar label{font-size:11px;color:#8b92a8;white-space:nowrap;}
+.filter-bar label small{display:block;font-size:11px;color:#535870;font-family:Sarabun,sans-serif;}
+.filter-bar input[type=date],.filter-bar select{padding:6px 8px;border:1px solid #2e3248;border-radius:7px;font-size:12px;color:#c4c9d9;background:#242837;}
+.filter-bar input[type=date]:focus,.filter-bar select:focus{outline:none;border-color:#3b82f6;}
+.quick-btns{display:flex;gap:4px;}
+.qbtn{padding:5px 11px;border:1px solid #2e3248;border-radius:20px;background:#242837;font-size:11px;cursor:pointer;color:#8b92a8;transition:all .15s;}
+.qbtn small{display:block;font-size:11px;color:#535870;font-family:Sarabun,sans-serif;}
+.qbtn.active,.qbtn:hover{background:#3b82f6;color:#fff;border-color:#3b82f6;}
+.qbtn.active small,.qbtn:hover small{color:#bfdbfe;}
+.divider{width:1px;height:26px;background:#2e3248;}
+.btn{padding:7px 16px;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .15s;}
+.btn-primary{background:#3b82f6;color:#fff;}
+.btn-primary:hover{background:#2563eb;}
+
+/* ── 메트릭 카드 ── */
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px;}
+.metric{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:13px 15px;}
+.metric-icon{font-size:18px;margin-bottom:5px;}
+.metric-label{font-size:10px;color:#8b92a8;margin-bottom:2px;line-height:1.4;}
+.metric-label small{display:block;font-size:11px;color:#535870;font-family:Sarabun,sans-serif;}
+.metric-value{font-size:21px;font-weight:700;color:#e8eaf0;}
+.metric-sub{font-size:10px;color:#535870;margin-top:2px;}
+.metric.accent{border-left:4px solid #3b82f6;}
+.metric.warn{border-left:4px solid #f59e0b;}
+.metric.danger{border-left:4px solid #ef4444;}
+.metric.success{border-left:4px solid #10b981;}
+.metric.info{border-left:4px solid #8b5cf6;}
+
+/* ── 차트 카드 ── */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.chart-grid-3{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;}
+.card{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:15px 17px;}
+.card-title{font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:11px;display:flex;align-items:center;gap:6px;}
+.card-title .dot{width:7px;height:7px;border-radius:50%;background:#3b82f6;flex-shrink:0;}
+.card-title small{display:block;font-size:11px;color:#535870;font-weight:400;font-family:Sarabun,sans-serif;}
+
+/* ── 히트맵 ── */
+.heatmap-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;}
+.hm-cell{border-radius:6px;padding:7px 4px;text-align:center;cursor:pointer;transition:transform .15s;}
+.hm-cell:hover{transform:scale(1.07);box-shadow:0 2px 12px rgba(0,0,0,0.4);}
+.hm-label{font-size:10px;font-weight:700;}
+.hm-val{font-size:12px;font-weight:700;margin-top:1px;}
+.hm-mins{font-size:11px;margin-top:1px;}
+.hm-ton{font-size:10px;margin-top:1px;opacity:0.8;}
+
+/* ── 테이블 ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:#242837;padding:8px 10px;text-align:left;font-size:11px;color:#8b92a8;font-weight:600;border-bottom:1px solid #2e3248;white-space:nowrap;cursor:pointer;}
+th small{display:block;font-size:11px;color:#535870;font-weight:400;font-family:Sarabun,sans-serif;}
+th:hover{background:#2d3147;}
+td{padding:7px 10px;border-bottom:1px solid #1f2235;color:#c4c9d9;vertical-align:middle;}
+tr:hover td{background:#242837;}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;}
+.b-dc{background:#1e3a6e;color:#93c5fd;}
+.b-ef{background:#064e3b;color:#6ee7b7;}
+.b-tp{background:#451a03;color:#fcd34d;}
+.b-other{background:#2d3147;color:#8b92a8;}
+.fac-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10px;background:#2d3147;color:#8b92a8;font-weight:600;}
+.mins-bar{display:flex;align-items:center;gap:5px;}
+.mins-fill{height:5px;border-radius:3px;background:#3b82f6;min-width:2px;}
+.empty-msg{text-align:center;padding:32px;color:#535870;font-size:13px;}
+
+/* ── 페이지 ── */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── 설비 히스토리 탭 ── */
+.type-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.type-tab{padding:7px 16px;border:1.5px solid #2e3248;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;color:#8b92a8;background:#1a1d27;transition:all .15s;line-height:1.5;}
+.type-tab small{display:block;font-size:11px;color:#535870;font-family:Sarabun,sans-serif;}
+.type-tab.active{color:#fff;border-color:transparent;}
+.type-tab.t-dc.active{background:#2563eb;}
+.type-tab.t-ef.active{background:#059669;}
+.type-tab.t-tp.active{background:#d97706;}
+
+/* ── D/C 설비 카드 ── */
+.dc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:16px;}
+.dc-card{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:14px 16px;cursor:pointer;transition:all .2s;}
+.dc-card:hover{border-color:#3b82f6;box-shadow:0 2px 16px rgba(59,130,246,0.15);}
+.dc-card.selected{border-color:#3b82f6;border-width:2px;background:#1c2240;}
+.dc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.dc-name{font-size:15px;font-weight:700;color:#e8eaf0;}
+.dc-info{font-size:10px;color:#8b92a8;text-align:right;}
+.dc-model{font-size:10px;color:#535870;margin-bottom:8px;}
+.dc-sections{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.dc-section{background:#242837;border-radius:8px;padding:8px 10px;}
+.dc-section-title{font-size:10px;font-weight:700;color:#c4c9d9;margin-bottom:5px;display:flex;align-items:center;gap:4px;}
+.dc-section-title .dot{width:6px;height:6px;border-radius:50%;}
+.dc-stat-row{display:flex;gap:6px;}
+.dc-stat{flex:1;text-align:center;background:#1a1d27;border-radius:6px;padding:4px;}
+.dc-stat-val{font-size:13px;font-weight:700;color:#e8eaf0;}
+.dc-stat-label{font-size:11px;color:#535870;}
+.dc-risk{height:3px;border-radius:2px;background:#2e3248;overflow:hidden;margin-top:6px;}
+.dc-risk-fill{height:100%;border-radius:2px;}
+.dc-last{font-size:10px;color:#535870;margin-top:5px;}
+.repeat-badge{display:inline-block;padding:2px 6px;border-radius:12px;font-size:10px;font-weight:700;background:#450a0a;color:#fca5a5;margin-left:4px;}
+
+/* ── AL-EF 카드 ── */
+.ef-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:16px;}
+.ef-group{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:14px 16px;}
+.ef-group-title{font-size:13px;font-weight:700;color:#e8eaf0;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2e3248;}
+.ef-item{background:#0d2218;border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;transition:all .2s;border:1px solid #134a30;}
+.ef-item:hover{border-color:#10b981;}
+.ef-item-name{font-size:12px;font-weight:600;color:#6ee7b7;}
+.ef-item-stats{display:flex;gap:8px;margin-top:4px;}
+.ef-stat{font-size:10px;color:#8b92a8;}
+
+/* ── TP 카드 ── */
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px;}
+.tp-card{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:12px 14px;cursor:pointer;transition:all .2s;}
+.tp-card:hover{border-color:#f59e0b;box-shadow:0 2px 12px rgba(245,158,11,0.15);}
+.tp-card.selected{border-color:#f59e0b;border-width:2px;background:#1f1a0d;}
+.tp-name{font-size:14px;font-weight:700;color:#e8eaf0;}
+.tp-dc{font-size:10px;color:#535870;margin-bottom:6px;}
+.tp-stats{display:flex;gap:6px;}
+.tp-stat{flex:1;text-align:center;background:#251d08;border-radius:6px;padding:5px;}
+.tp-stat-val{font-size:13px;font-weight:700;color:#fcd34d;}
+.tp-stat-label{font-size:11px;color:#535870;}
+
+/* ── 상세 패널 ── */
+.detail-panel{background:#1a1d27;border-radius:10px;border:2px solid #3b82f6;padding:16px 18px;margin-bottom:14px;}
+.detail-panel.ef-panel{border-color:#10b981;}
+.detail-panel.tp-panel{border-color:#f59e0b;}
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.detail-title{font-size:15px;font-weight:700;color:#e8eaf0;}
+.detail-close{padding:5px 12px;border:1px solid #2e3248;border-radius:8px;cursor:pointer;font-size:12px;color:#8b92a8;background:#242837;}
+.detail-close:hover{background:#2d3147;color:#c4c9d9;}
+.detail-metrics{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.dm{background:#242837;border-radius:8px;padding:9px 13px;min-width:85px;}
+.dm-val{font-size:17px;font-weight:700;color:#e8eaf0;}
+.dm-label{font-size:11px;color:#535870;margin-top:2px;}
+.dm-label small{display:block;font-size:11px;color:#3e4560;font-family:Sarabun,sans-serif;}
+
+/* ── 타임라인 ── */
+.timeline{position:relative;padding-left:18px;}
+.timeline::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:2px;background:#2e3248;}
+.tl-item{position:relative;margin-bottom:12px;}
+.tl-dot{position:absolute;left:-16px;top:4px;width:9px;height:9px;border-radius:50%;border:2px solid #1a1d27;box-shadow:0 0 0 2px #3b82f6;}
+.tl-dot.repeat{box-shadow:0 0 0 2px #ef4444;}
+.tl-date{font-size:10px;color:#535870;margin-bottom:2px;}
+.tl-content{background:#242837;border-radius:8px;padding:7px 10px;border-left:3px solid #3b82f6;}
+.tl-content.repeat-fail{border-left-color:#ef4444;background:#2a1212;}
+.tl-symptom{font-size:12px;font-weight:600;color:#e8eaf0;}
+.tl-result{font-size:11px;color:#34d399;margin-top:2px;}
+.tl-part{font-size:10px;color:#8b92a8;margin-top:1px;}
+.tl-time{font-size:10px;color:#535870;margin-top:2px;}
+
+/* ── 로딩 오버레이 ── */
+.loading-overlay{position:fixed;inset:0;background:rgba(15,17,23,0.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:14px;}
+.spinner{width:40px;height:40px;border:3px solid #2e3248;border-top-color:#3b82f6;border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:#c4c9d9;font-weight:600;}
+
+/* ── Air Compressor ── */
+.comp-card{background:#1a1d27;border-radius:10px;border:1px solid #2e3248;padding:14px 16px;}
+.comp-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.comp-name{font-size:13px;font-weight:700;color:#e8eaf0;}
+.comp-serial{font-size:10px;color:#535870;}
+.comp-model{font-size:10px;color:#8b92a8;margin-bottom:10px;}
+.comp-hours{display:flex;align-items:baseline;gap:4px;margin-bottom:6px;}
+.comp-hours-val{font-size:24px;font-weight:700;color:#e8eaf0;}
+.comp-hours-unit{font-size:12px;color:#8b92a8;}
+.comp-bar-wrap{background:#2e3248;border-radius:4px;height:6px;margin-bottom:8px;overflow:hidden;}
+.comp-bar-fill{height:100%;border-radius:4px;transition:width .4s;}
+.comp-parts-mini{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.part-chip{padding:3px 7px;border-radius:10px;font-size:10px;font-weight:600;}
+.part-ok{background:#064e3b;color:#6ee7b7;}
+.part-warn{background:#451a03;color:#fcd34d;}
+.part-danger{background:#450a0a;color:#fca5a5;}
+.comp-last{font-size:10px;color:#535870;margin-top:6px;}
+
+/* ── 교체주기 테이블 상태 ── */
+.status-cell{text-align:center;padding:6px 4px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap;}
+.s-ok{background:#064e3b;color:#6ee7b7;}
+.s-warn{background:#451a03;color:#fcd34d;}
+.s-danger{background:#450a0a;color:#fca5a5;}
+.s-none{background:#242837;color:#535870;}
+
+/* ── 푸터 ── */
+.footer{text-align:center;padding:12px;color:#535870;font-size:11px;border-top:1px solid #2e3248;margin-top:8px;}
+
+@media(max-width:900px){
+  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .chart-grid,.chart-grid-3{grid-template-columns:1fr;}
+  .heatmap-grid{grid-template-columns:repeat(4,1fr);}
+  .dc-grid,.ef-grid,.tp-grid{grid-template-columns:1fr;}
+  .dc-sections{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 style="color:#ffffff;">⚙️ ระบบวิเคราะห์การบำรุงรักษาเครื่องจักร STC — AI v6
+    <small style="font-size:12px;font-family:'Malgun Gothic','맑은 고딕',sans-serif;color:#60a5fa;">STC — AI 설비 유지보수 대시보드</small>
+  </h1>
+  <div class="conn-status">
+    <div class="status-dot" id="connDot"></div>
+    <span class="status-text" id="connText">로드 중...</span>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="showPage('overview',this)">📊 전체 현황<small>ภาพรวม</small></div>
+  <div class="nav-tab" onclick="showPage('heatmap',this)">🗺 설비 히트맵<small>แผนที่เครื่อง</small></div>
+  <div class="nav-tab" onclick="showPage('history',this)">📂 설비별 히스토리<small>ประวัติแยกเครื่อง</small></div>
+  <div class="nav-tab" onclick="showPage('detail',this)">📋 상세 이력<small>ประวัติรายละเอียด</small></div>
+  <div class="nav-tab" onclick="showPage('compressor',this)">💨 Compressor History<small>ประวัติคอมเพรสเซอร์</small></div>
+  <div class="nav-tab" onclick="showPage('kpi',this)">📈 KPI<small>ตัวชี้วัด</small></div>
+  <div class="nav-tab" onclick="showPage('report',this)">🧾 분석 리포트<small>รายงานวิเคราะห์</small></div>
+  <div class="nav-tab" onclick="showPage('weekly',this)">📅 주간 비교<small>เปรียบเทียบรายสัปดาห์</small></div>
+  <div class="nav-tab" onclick="showPage('ai',this)">🤖 AI 설비 분석<small>AI วิเคราะห์</small></div>
+</div>
+
+<div class="main">
+
+  <!-- 필터 바 -->
+  <div class="filter-bar">
+    <label>기간<small>ช่วงเวลา</small></label>
+    <input type="date" id="dateFrom" min="2026-06-01">
+    <span style="color:#9ca3af">~</span>
+    <input type="date" id="dateTo">
+    <div class="quick-btns">
+      <button class="qbtn" onclick="setQuick(1,this)">오늘<small>วันนี้</small></button>
+      <button class="qbtn" onclick="setQuick(7,this)">7일<small>7วัน</small></button>
+      <button class="qbtn active" onclick="setQuick(30,this)">30일<small>30วัน</small></button>
+      <button class="qbtn" onclick="setQuick(90,this)">3개월<small>3เดือน</small></button>
+      <button class="qbtn" onclick="setQuick(0,this)">전체<small>ทั้งหมด</small></button>
+    </div>
+    <div class="divider"></div>
+    <label>FAC<small>โรงงาน</small></label>
+    <select id="selFac" onchange="applyFilter()">
+      <option value="">전체/ทั้งหมด</option>
+      <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
+    </select>
+    <button class="btn btn-primary" onclick="applyFilter()">조회<small style="display:inline;font-size:11px;font-family:Sarabun;"> / ค้นหา</small></button>
+  </div>
+
+  <!-- ══ 전체 현황 ══ -->
+  <div class="page active" id="page-overview">
+    <div class="metrics" id="metricsRow"></div>
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>일별 고장건수 추이<small>แนวโน้มความเสีย/วัน</small></div>
+        <div style="position:relative;height:200px;"><canvas id="trendChart" role="img" aria-label="추이">추이</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>설비유형별 작업시간 비율<small>สัดส่วนเวลาซ่อม</small></div>
+        <div style="position:relative;height:200px;"><canvas id="typeDonut" role="img" aria-label="유형별">유형별</canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid-3">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#f59e0b"></span>FAC별 고장건수 / 작업시간<small>ตามโรงงาน</small></div>
+        <div style="position:relative;height:175px;"><canvas id="facBar" role="img" aria-label="FAC별">FAC</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#10b981"></span>작업자별 담당건수<small>ตามช่าง</small></div>
+        <div style="position:relative;height:175px;"><canvas id="workerBar" role="img" aria-label="작업자별">작업자</canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 히트맵 ══ -->
+  <div class="page" id="page-heatmap">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title"><span class="dot"></span>D/C 설비 히트맵 — 클릭하면 히스토리로 이동<small>คลิกเพื่อดูประวัติ | สีเข้ม = เสียบ่อย</small></div>
+      <div class="heatmap-grid" id="heatmapGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#f59e0b"></span>설비별 고장건수 / 총 작업시간<small>จำนวนครั้งและเวลารวม</small></div>
+      <div style="position:relative;" id="machineChartWrap"><canvas id="machineBar" role="img" aria-label="설비별">설비별</canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ 설비별 히스토리 ══ -->
+  <div class="page" id="page-history">
+    <div class="type-tabs">
+      <div class="type-tab t-dc active" onclick="setTypeTab('DC',this)">⚙️ D/C 다이캐스팅<small>ไดแคสต์ D/C1~23</small></div>
+      <div class="type-tab t-ef" onclick="setTypeTab('EF',this)">🔥 AL-Electric Furnce<small>เตาหลอมไฟฟ้า</small></div>
+      <div class="type-tab t-tp" onclick="setTypeTab('TP',this)">✂️ Trimming Press<small>เครื่องตัดแต่ง</small></div>
+    </div>
+
+    <!-- D/C 카드 -->
+    <div id="tab-DC">
+      <div class="dc-grid" id="dcGrid"></div>
+    </div>
+
+    <!-- AL-EF 카드 -->
+    <div id="tab-EF" style="display:none;">
+      <div class="ef-grid" id="efGrid"></div>
+    </div>
+
+    <!-- Trimming Press 카드 -->
+    <div id="tab-TP" style="display:none;">
+      <div class="tp-grid" id="tpGrid"></div>
+    </div>
+
+    <!-- 상세 패널 -->
+    <div class="detail-panel" id="detailPanel" style="display:none;">
+      <div class="detail-header">
+        <div>
+          <div class="detail-title" id="detailTitle"></div>
+          <div style="font-size:12px;color:#535870;font-family:Sarabun,sans-serif;margin-top:2px;" id="detailSub"></div>
+        </div>
+        <button class="detail-close" onclick="closeDetail()">✕ 닫기/ปิด</button>
+      </div>
+      <div class="detail-metrics" id="detailMetrics"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:8px;">📅 고장 타임라인 <span style="font-size:11px;color:#94a3b8;font-family:Sarabun;">ประวัติการเสีย</span></div>
+          <div class="timeline" id="detailTimeline"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:8px;">📊 교체부품 분포 <span style="font-size:11px;color:#94a3b8;font-family:Sarabun;">อะไหล่ที่เปลี่ยน</span></div>
+          <div style="position:relative;height:170px;"><canvas id="detailPie" role="img" aria-label="부품">부품</canvas></div>
+          <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin:12px 0 7px;">🔄 반복 고장 분석 <span style="font-size:11px;color:#94a3b8;font-family:Sarabun;">วิเคราะห์ความเสียซ้ำ</span></div>
+          <div id="repeatAnalysis"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 상세 이력 ══ -->
+  <div class="page" id="page-detail">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin:0;"><span class="dot"></span>전체 작업 이력<small>ประวัติการซ่อมทั้งหมด</small></div>
+        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="searchBox" placeholder="🔍 설비/작업자/증상..." oninput="renderTable()" style="padding:6px 11px;border:1px solid #2e3248;border-radius:8px;font-size:12px;width:200px;background:#242837;color:#c4c9d9;">
+          <select id="filterType2" onchange="renderTable()" style="padding:6px 8px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#242837;color:#c4c9d9;">
+            <option value="">전체유형</option>
+            <option value="DC">D/C</option>
+            <option value="EF">AL-Electric Furnce</option>
+            <option value="TP">Trimming Press</option>
+          </select>
+          <button class="btn" onclick="exportCSV()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">⬇ CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th onclick="sortTable('date')">날짜<small>วันที่</small> ↕</th>
+            <th>LINE<small>라인 / สายงาน</small></th>
+            <th>TYPE<small>유형 / ประเภท</small></th>
+            <th>FAC<small>공장 / โรงงาน</small></th>
+            <th>Before 증상<small>증상 / อาการ</small></th>
+            <th>After 수리완료<small>수리결과 / ผลซ่อม</small></th>
+            <th>PART<small>부품 / อะไหล่</small></th>
+            <th onclick="sortTable('mins')">시간(분)<small>นาที</small> ↕</th>
+            <th>작업자<small>담당 / ช่าง</small></th>
+          </tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#535870;" id="tableCount"></div>
+    </div>
+  </div>
+
+  <!-- ══ Air Compressor ══ -->
+  <div class="page" id="page-compressor">
+
+    <!-- 5대 설비 카드 -->
+    <div class="metrics" id="compCards"></div>
+
+    <!-- 선택된 컴프레셔 상세 -->
+    <div id="compDetailPanel" style="display:none;margin-bottom:20px;">
+      <div class="card" style="border:2px solid #3b82f6;background:#1a1d27;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#e8eaf0;" id="compDetailTitle"></div>
+            <div style="font-size:11px;color:#535870;font-family:Sarabun;margin-top:3px;" id="compDetailSub"></div>
+          </div>
+          <button onclick="closeCompDetail()" style="padding:5px 12px;border:1px solid #2e3248;border-radius:8px;cursor:pointer;font-size:12px;color:#8b92a8;background:#242837;">✕ 닫기</button>
+        </div>
+
+        <!-- 부품 교체주기 -->
+        <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">🔧 부품 교체주기 현황 / สถานะอะไหล่<span style="font-size:9px;color:#535870;font-family:Sarabun;margin-left:6px;">คลิกเพื่อดูรายละเอียด</span></div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:14px;" id="compPartCards"></div>
+
+        <!-- 압력·온도 추이 -->
+        <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">📈 공기압력·온도 추이 / แนวโน้มความดัน·อุณหภูมิ<span style="font-size:9px;color:#535870;margin-left:6px;" id="compTrendNote"></span></div>
+        <div style="position:relative;height:240px;background:#151821;border:1px solid #2e3248;border-radius:10px;padding:10px;margin-bottom:14px;"><canvas id="compTrendChart"></canvas></div>
+
+        <!-- 점검 타임라인 -->
+        <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">📅 점검 타임라인 / ประวัติการตรวจสอบ</div>
+        <div class="timeline" id="compTimeline"></div>
+      </div>
+    </div>
+
+    <!-- 전체 점검 이력 테이블 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin:0;"><span class="dot" style="background:#8b5cf6"></span>
+          전체 점검 이력 / ประวัติการตรวจสอบทั้งหมด
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="compFilter" onchange="renderCompHistory()" style="padding:6px 8px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#242837;color:#c4c9d9;">
+            <option value="">전체 / ทั้งหมด</option>
+            <option value="WXI211506">AIR COMP 1</option>
+            <option value="WXI211507">AIR COMP 2</option>
+            <option value="WUX281930">AIR COMP 3</option>
+            <option value="AP75160043H">AIR COMP 4</option>
+            <option value="LS75120561H">AIR COMP 5</option>
+          </select>
+          <button class="btn" onclick="exportCompCSV()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">⬇ CSV</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr>
+            <th>날짜<small>วันที่</small></th>
+            <th>설비<small>เครื่อง</small></th>
+            <th>누적시간(H)<small>ชั่วโมงสะสม</small></th>
+            <th>공기압력(MPa)<small>ความดัน</small></th>
+            <th>온도(℃)<small>อุณหภูมิ</small></th>
+            <th>오일레벨<small>ระดับน้ำมัน</small></th>
+            <th>교체항목<small>อะไหล่เปลี่ยน</small></th>
+            <th>작업자<small>ช่าง</small></th>
+            <th>내용<small>รายละเอียด</small></th>
+          </tr></thead>
+          <tbody id="compHistoryBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#535870;" id="compHistoryCount"></div>
+    </div>
+  </div>
+
+  <!-- ══ KPI ══ -->
+  <div class="page" id="page-kpi">
+
+    <!-- 조업시간 설정 패널 -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>
+        조업시간 설정 <small>ตั้งค่าชั่วโมงทำงาน — 설비별 1일 조업시간(분) 입력 후 저장</small>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:10px;" id="kpiHoursGrid"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveKpiHours()">💾 저장 / บันทึก</button>
+        <button class="btn" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;" onclick="resetKpiHours()">↺ 기본값 복원</button>
+        <span style="font-size:11px;color:#535870;">기본값: 960분(16H/일) · ค่าเริ่มต้น: 960นาที</span>
+      </div>
+    </div>
+
+    <!-- KPI 요약 메트릭 -->
+    <div class="metrics" style="margin-bottom:14px;" id="kpiSummary"></div>
+
+    <!-- 설비별 KPI 테이블 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin:0;"><span class="dot" style="background:#3b82f6"></span>
+          설비별 MTTR / 가동률 <small>MTTR และอัตราการเดินเครื่องแยกเครื่อง</small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="kpiTypeFilter" onchange="renderKPI()" style="padding:6px 8px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#242837;color:#c4c9d9;">
+            <option value="all">전체 / ทั้งหมด</option>
+            <option value="D/C">D/C 다이캐스팅</option>
+            <option value="AL-EF">AL-Electric Furnce</option>
+            <option value="Trim.P">Trimming Press</option>
+          </select>
+          <button class="btn" onclick="exportKpiCSV()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">⬇ CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="kpiTable">
+          <thead><tr>
+            <th>설비<small>เครื่อง</small></th>
+            <th>TYPE<small>ประเภท</small></th>
+            <th>FAC<small>โรงงาน</small></th>
+            <th>고장건수<small>ครั้งเสีย</small></th>
+            <th>총 정지(분)<small>หยุดรวม</small></th>
+            <th>MTTR(분)<small>นาที/ครั้ง</small></th>
+            <th>조업시간(분)<small>นาทีทำงาน</small></th>
+            <th>가동률(%)<small>อัตราเดิน</small></th>
+            <th>평가<small>ระดับ</small></th>
+          </tr></thead>
+          <tbody id="kpiBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#535870;" id="kpiCount"></div>
+    </div>
+
+    <!-- MTTR 차트 -->
+    <div class="chart-grid" style="margin-top:14px;">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#f59e0b"></span>설비별 MTTR (분/건) <small>เฉลี่ยต่อครั้ง</small></div>
+        <div style="position:relative;height:340px;"><canvas id="chartMTTR"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#10b981"></span>설비별 가동률 (%) <small>อัตราการเดินเครื่อง</small></div>
+        <div style="position:relative;height:340px;"><canvas id="chartAvail"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ 분석 리포트 ══ -->
+  <div class="page" id="page-report">
+    <div id="reportCapture">
+
+      <!-- 리포트 헤더 -->
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#e8eaf0;">📊 설비 유지보수 분석 리포트</div>
+            <div style="font-size:11px;color:#535870;font-family:Sarabun;margin-top:2px;">รายงานวิเคราะห์การบำรุงรักษา — <span id="reportPeriod"></span></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" onclick="downloadReportPDF()">⬇ PDF 다운로드 / ดาวน์โหลด</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. 기간 통계 요약 -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title"><span class="dot" style="background:#3b82f6"></span>1. 기간 내 고장 통계 요약 <small>สรุปสถิติช่วงเวลา</small></div>
+        <div class="metrics" id="reportSummary"></div>
+      </div>
+
+      <!-- 2. 설비별 순위 -->
+      <div class="chart-grid-3" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#ef4444"></span>2. 설비별 고장 순위 TOP 10 <small>อันดับเครื่องเสียบ่อย</small></div>
+          <div style="position:relative;height:300px;">
+            <canvas id="chartRankTop"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#f59e0b"></span>순위 상세 <small>รายละเอียดอันดับ</small></div>
+          <div id="reportRankList" style="max-height:300px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- 3. 반복고장 분석 -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title"><span class="dot" style="background:#ef4444"></span>3. 반복고장(원인) 분석 <small>การวิเคราะห์ความเสียซ้ำ</small></div>
+        <div style="font-size:11px;color:#535870;margin-bottom:10px;">동일 설비에서 같은 증상이 기간 내 2회 이상 발생한 케이스 / กรณีที่เกิดอาการเดียวกันซ้ำตั้งแต่ 2 ครั้งขึ้นไป</div>
+        <div id="reportRepeatList"></div>
+      </div>
+
+      <!-- 4. FAC / TYPE 분포 -->
+      <div class="chart-grid">
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>FAC별 고장 분포 <small>กระจายตามโรงงาน</small></div>
+          <div style="position:relative;height:280px;"><canvas id="chartReportFac"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:#10b981"></span>설비 TYPE별 분포 <small>กระจายตามประเภท</small></div>
+          <div style="position:relative;height:280px;"><canvas id="chartReportType"></canvas></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ 주간 비교 ══ -->
+  <div class="page" id="page-weekly">
+
+    <!-- 스냅샷 저장 패널 -->
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="card-title" style="margin:0;"><span class="dot" style="background:#3b82f6"></span>주간 스냅샷 <small>บันทึกข้อมูลรายสัปดาห์</small></div>
+          <div style="font-size:11px;color:#535870;margin-top:4px;">이번 주(월~일) 수치를 저장하면 이후 주차와 계속 비교할 수 있습니다 / บันทึกข้อมูลสัปดาห์นี้เพื่อเปรียบเทียบในอนาคต</div>
+        </div>
+        <button class="btn btn-primary" onclick="saveWeekSnapshot()">💾 이번 주 스냅샷 저장</button>
+      </div>
+    </div>
+
+    <!-- 이번주 vs 지난주 요약 -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title"><span class="dot" style="background:#10b981"></span>이번 주 vs 지난 주 <small>สัปดาห์นี้ vs สัปดาห์ที่แล้ว</small></div>
+      <div id="weeklyCompareSummary" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 주간 추이 차트 5종 -->
+    <div class="chart-grid" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#ef4444"></span>고장건수 추이 <small>แนวโน้มจำนวนครั้งเสีย</small></div>
+        <div style="position:relative;height:240px;"><canvas id="chartWkCount"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#f59e0b"></span>총 정지시간 추이(분) <small>แนวโน้มเวลาหยุด</small></div>
+        <div style="position:relative;height:240px;"><canvas id="chartWkMins"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>MTTR 추이(분/건) <small>แนวโน้ม MTTR</small></div>
+        <div style="position:relative;height:240px;"><canvas id="chartWkMttr"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="dot" style="background:#10b981"></span>가동률 추이(%) <small>แนวโน้มอัตราเดินเครื่อง</small></div>
+        <div style="position:relative;height:240px;"><canvas id="chartWkAvail"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title"><span class="dot" style="background:#ef4444"></span>반복고장 건수 추이 <small>แนวโน้มความเสียซ้ำ</small></div>
+      <div style="position:relative;height:220px;"><canvas id="chartWkRepeat"></canvas></div>
+    </div>
+
+    <!-- 설비별 주간 비교 테이블 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin:0;"><span class="dot" style="background:#3b82f6"></span>설비별 주간 비교 <small>เปรียบเทียบเครื่องรายสัปดาห์ — 이번주 vs 지난주</small></div>
+        <button class="btn" onclick="exportWeeklyCSV()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">⬇ CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>설비<small>เครื่อง</small></th>
+            <th>TYPE<small>ประเภท</small></th>
+            <th>지난주 건수<small>สัปดาห์ที่แล้ว</small></th>
+            <th>이번주 건수<small>สัปดาห์นี้</small></th>
+            <th>증감<small>เปลี่ยนแปลง</small></th>
+            <th>지난주 정지(분)<small>หยุดสัปดาห์ที่แล้ว</small></th>
+            <th>이번주 정지(분)<small>หยุดสัปดาห์นี้</small></th>
+            <th>추세<small>แนวโน้ม</small></th>
+          </tr></thead>
+          <tbody id="weeklyTableBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#535870;" id="weeklyTableCount"></div>
+    </div>
+
+    <!-- 저장된 스냅샷 관리 -->
+    <div class="card" style="margin-top:14px;">
+      <div class="card-title"><span class="dot" style="background:#535870"></span>저장된 스냅샷 목록 <small>รายการที่บันทึกไว้</small></div>
+      <div id="weeklySnapshotList" style="margin-top:8px;"></div>
+    </div>
+
+  </div>
+
+  <!-- ══ AI 설비 분석 ══ -->
+  <div class="page" id="page-ai">
+
+    <!-- API 키 설정 패널 -->
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>Claude API 설정 <small>ตั้งค่า API — 키는 이 브라우저에만 저장되며 서버로 전송되지 않습니다</small></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+        <div style="flex:1;min-width:260px;position:relative;">
+          <input type="password" id="aiApiKey" placeholder="sk-ant-api03-..." style="width:100%;padding:8px 38px 8px 11px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#242837;color:#c4c9d9;box-sizing:border-box;">
+          <button type="button" onclick="toggleAiKeyVisibility()" id="aiKeyToggleBtn" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:#535870;cursor:pointer;font-size:15px;padding:4px 6px;">👁</button>
+        </div>
+        <button class="btn btn-primary" onclick="saveAiApiKey()">💾 저장</button>
+        <button class="btn" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;" onclick="clearAiApiKey()">🗑 삭제</button>
+        <span id="aiKeyStatus" style="font-size:11px;color:#535870;"></span>
+      </div>
+      <div style="font-size:10px;color:#535870;margin-top:6px;">콘솔에서 키 발급: <a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:#93c5fd;">console.anthropic.com</a> · API 호출 시 사용량만큼 비용이 발생합니다.</div>
+    </div>
+
+    <!-- 분석 실행 패널 -->
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="card-title" style="margin:0;"><span class="dot" style="background:#10b981"></span>AI 종합 분석 <small>การวิเคราะห์โดย AI — 상단에서 선택한 기간 데이터를 기준으로 분석합니다</small></div>
+        </div>
+        <button class="btn btn-primary" id="aiRunBtn" onclick="runAiAnalysis()">🤖 AI 분석 실행</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+        <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8b92a8;"><input type="checkbox" class="ai-scope" value="root" checked>원인/개선안</label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8b92a8;"><input type="checkbox" class="ai-scope" value="repeat" checked>반복고장 패턴</label>
+        <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8b92a8;"><input type="checkbox" class="ai-scope" value="risk" checked>설비별 위험도 예측</label>
+      </div>
+    </div>
+
+    <!-- 분석 결과 -->
+    <div class="card" id="aiResultCard" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin:0;"><span class="dot" style="background:#f59e0b"></span>분석 결과 <small id="aiResultPeriod"></small></div>
+        <button class="btn" onclick="copyAiResult()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">📋 복사</button>
+      </div>
+      <div id="aiResultBody" style="font-size:13px;line-height:1.7;color:#d4d8e3;"></div>
+    </div>
+
+    <div id="aiEmptyMsg" class="card">
+      <div class="empty-msg">상단의 API 키를 입력하고 "AI 분석 실행" 버튼을 눌러주세요.<br><small style="font-family:Sarabun;">กรอกคีย์ API แล้วกดปุ่มวิเคราะห์</small></div>
+    </div>
+
+  </div>
+
+</div><!-- /main -->
+
+<div class="footer">STC Co., Ltd. — v6.0 (AI) | D/C 1~23 | AL-Electric Furnce | Trimming Press | FAC C·D·E | 한국어 · ภาษาไทย</div>
+<div class="loading-overlay" id="loadingOverlay" style="display:none;">
+  <div class="spinner"></div>
+  <div class="loading-text">데이터 로드 중...<small style="display:block;font-size:11px;color:#535870;font-family:Sarabun;">กำลังโหลดข้อมูล</small></div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  설비 마스터
+// ══════════════════════════════════════
+const DC_MASTER = [
+  {line:'D/C1', serial:'4148007', ton:200, fac:'C', model:'BD-200V6EX-H', ef:['DC 1 AL-EF-A']},
+  {line:'D/C2', serial:'4123101', ton:125, fac:'C', model:'BD-125V5EX',   ef:['DC 2 AL-EF-A']},
+  {line:'D/C3', serial:'4101154', ton:350, fac:'C', model:'BD-350V5',     ef:['DC 3 AL-EF-A','DC 3 AL-EF-B']},
+  {line:'D/C4', serial:'4125373', ton:350, fac:'C', model:'BD-350V5EX',   ef:['DC 4 AL-EF-A','DC 4 AL-EF-B']},
+  {line:'D/C5', serial:'4125000', ton:350, fac:'C', model:'BD-350V5EX',   ef:['DC 5 AL-EF-A','DC 5 AL-EF-B']},
+  {line:'D/C6', serial:'4080533', ton:350, fac:'C', model:'BD-350V4-T',   ef:['DC 6 AL-EF-A','DC 6 AL-EF-B']},
+  {line:'D/C7', serial:'4068029', ton:350, fac:'C', model:'BD-350V4-N',   ef:['DC 7 AL-EF-A']},
+  {line:'D/C8', serial:'4088C41', ton:280, fac:'C', model:'BD-250V4-S',   ef:['DC 8 AL-EF-A']},
+  {line:'D/C9', serial:'4151394', ton:350, fac:'C', model:'BD-350V6EX',   ef:['DC 9 AL-EF-A','DC 9 AL-EF-B']},
+  {line:'D/C10',serial:'4151393', ton:350, fac:'C', model:'BD-350V6EX',   ef:['DC 10 AL-EF-A','DC 10 AL-EF-B']},
+  {line:'D/C11',serial:'831E52',  ton:500, fac:'E', model:'DC 500',        ef:['DC 11 AL-EF-A','DC 11 AL-EF-B']},
+  {line:'D/C12',serial:'4152059', ton:500, fac:'E', model:'BD500V6EX',    ef:['DC 12 AL-EF-A','DC 12 AL-EF-B']},
+  {line:'D/C13',serial:'4101054', ton:350, fac:'E', model:'BD-350V5',     ef:['DC 13 AL-EF-A','DC 13 AL-EF-B']},
+  {line:'D/C15',serial:'4169097', ton:650, fac:'E', model:'BD-650V7EX',   ef:['DC 15 AL-EF-A','DC 15 AL-EF-B']},
+  {line:'D/C16',serial:'4080331', ton:125, fac:'E', model:'BD-125V4-T',   ef:['DC 16 AL-EF-A']},
+  {line:'D/C17',serial:'4080562', ton:125, fac:'E', model:'BD-125V4-T',   ef:['DC 17 AL-EF-L']},
+  {line:'D/C18',serial:'4080331', ton:125, fac:'E', model:'BD-125V4-T',   ef:['DC 18 AL-EF-A']},
+  {line:'D/C19',serial:'SDH-90',  ton:90,  fac:'E', model:'SDH-90',       ef:['DC 19 AL-EF-A']},
+  {line:'D/C20',serial:'4170018', ton:800, fac:'D', model:'BD-800V7EX',   ef:['DC 20 AL-EF-A','DC 20 AL-EF-B']},
+  {line:'D/C21',serial:'4169073', ton:650, fac:'D', model:'BD-650V7 EX',  ef:['DC 21 AL-EF-A','DC 21 AL-EF-B']},
+  {line:'D/C22',serial:'4167333', ton:350, fac:'D', model:'BD-350V7EX',   ef:['DC 22 AL-EF-A','DC 22 AL-EF-B']},
+  {line:'D/C23',serial:'4167332', ton:350, fac:'D', model:'BD-350V7EX',   ef:['DC 23 AL-EF-A','DC 23 AL-EF-B']},
+];
+
+const TP_MASTER = [
+  {serial:'TP3', fac:'C', line:'D/C1'},  {serial:'TP6', fac:'C', line:'D/C2'},
+  {serial:'TP1', fac:'C', line:'D/C3'},  {serial:'TP8', fac:'C', line:'D/C4'},
+  {serial:'TP10',fac:'C', line:'D/C5'},  {serial:'TP7', fac:'C', line:'D/C6'},
+  {serial:'TP4', fac:'C', line:'D/C7'},  {serial:'TP2', fac:'C', line:'D/C8'},
+  {serial:'TP14',fac:'C', line:'D/C9'},  {serial:'TP13',fac:'C', line:'D/C10'},
+  {serial:'TP11',fac:'E', line:'D/C11'}, {serial:'TP12',fac:'E', line:'D/C12'},
+  {serial:'TP9', fac:'E', line:'D/C13'}, {serial:'TP5', fac:'E', line:'D/C15'},
+];
+
+// CSV URL
+const CSV_URL  = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS5M15bkDhvJI703ePjqxLfgkWzym_tm3hFJrmen0hzR9qQqQy8PxirB8sNvW1PxwO9LQVx_RzXzDky/pub?gid=63391473&single=true&output=csv';
+const COMP_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS5M15bkDhvJI703ePjqxLfgkWzym_tm3hFJrmen0hzR9qQqQy8PxirB8sNvW1PxwO9LQVx_RzXzDky/pub?gid=890551452&single=true&output=csv';
+
+
+// ══════════════════════════════════════
+//  Air Compressor 마스터
+// ══════════════════════════════════════
+const COMP_MASTER = [
+  {serial:'WXI211506',  name:'AIR COMPRESSOR 1', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'2020.05', power:'75kW/0.85Mpa'},
+  {serial:'WXI211507',  name:'AIR COMPRESSOR 2', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202403',  power:'75kW/0.85Mpa'},
+  {serial:'WUX281930',  name:'AIR COMPRESSOR 3', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202004',  power:'75kW/0.85Mpa'},
+  {serial:'AP75160043H',name:'AIR COMPRESSOR 4', model:'APL75',    maker:'AIRPLUS', fac:'E', install:'201612',  power:'75kW/0.85Mpa'},
+  {serial:'LS75120561H',name:'AIR COMPRESSOR 5', model:'LSG75',    maker:'AIRPLUS', fac:'E', install:'201208',  power:'75kW/0.95Mpa'},
+];
+
+// 온도 판정 기준 (℃) — 현장 기준에 맞게 조정
+const TEMP_WARN   = 95;   // 이 값 이상 → 주의(노랑)
+const TEMP_DANGER = 105;  // 이 값 이상 → 위험(빨강)
+
+function tempStatus(t){
+  if(t===null || isNaN(t)) return null;
+  if(t>=TEMP_DANGER) return {status:'danger', color:'#fca5a5', bg:'#450a0a'};
+  if(t>=TEMP_WARN)   return {status:'warn',   color:'#fcd34d', bg:'#451a03'};
+  return                    {status:'ok',     color:'#6ee7b7', bg:'#064e3b'};
+}
+function numOrNull(v){
+  const n = parseFloat(String(v||'').replace(/[^0-9.\-]/g,''));
+  return (isNaN(n) || String(v).trim()==='-') ? null : n;
+}
+
+// 교체주기 기준 (단위: 시간)
+const PARTS_CYCLE = [
+  {id:'oil_sep',   name:'Oil Separator',  nameKo:'오일 세퍼레이터', nameTh:'ออยล์เซพาเรเตอร์', hours:3000,  alarmAt:300},
+  {id:'comp_oil',  name:'Compressor Oil', nameKo:'컴프레셔 오일',   nameTh:'น้ำมันคอมเพรสเซอร์',hours:3000,  alarmAt:300},
+  {id:'oil_filter',name:'Oil Filter',     nameKo:'오일 필터',       nameTh:'ฟิลเตอร์น้ำมัน',    hours:2000,  alarmAt:200},
+  {id:'air_filter',name:'Air Filter',     nameKo:'에어 필터',       nameTh:'ฟิลเตอร์อากาศ',     hours:2000,  alarmAt:200},
+  {id:'screw',     name:'Screw Overhaul', nameKo:'스크류 오버홀',   nameTh:'สครูโอเวอร์ฮอล',    hours:25000, alarmAt:2000},
+  {id:'main_motor',name:'Main Motor',     nameKo:'메인 모터',       nameTh:'มอเตอร์หลัก',       hours:25000, alarmAt:2000},
+  {id:'fan_motor', name:'Fan Motor',      nameKo:'팬 모터',         nameTh:'พัดลมมอเตอร์',      hours:25000, alarmAt:2000},
+];
+
+
+// ── Chart.js 다크 테마 기본값 ──
+Chart.defaults.color = '#8b92a8';
+Chart.defaults.borderColor = '#2e3248';
+Chart.defaults.backgroundColor = 'rgba(59,130,246,0.15)';
+if(typeof ChartDataLabels!=='undefined'){
+  Chart.register(ChartDataLabels);
+  Chart.defaults.set('plugins.datalabels',{display:false});
+}
+
+let COMP_DATA = [];  // 컴프레셔 원본 데이터
+
+// ══════════════════════════════════════
+//  전역 상태
+// ══════════════════════════════════════
+let RAW_DATA=[], FILTERED=[], sortKey='date', sortAsc=false, charts={}, curTypeTab='DC', curDetail=null;
+
+// ══════════════════════════════════════
+//  데이터 로드
+// ══════════════════════════════════════
+async function loadData() {
+  showLoading(true);
+  setConnStatus('loading','로드 중... / กำลังโหลด');
+  try {
+    // 유지보수 데이터
+    const res  = await fetch(CSV_URL);
+    const text = await res.text();
+    const raw  = parseCSV(text);
+    RAW_DATA   = raw.filter(r => r.date && r.date >= '2026-06-01');
+
+    // 컴프레셔 데이터
+    const res2  = await fetch(COMP_URL);
+    const text2 = await res2.text();
+    COMP_DATA   = parseCompCSV(text2);
+
+    setConnStatus('ok', `연결됨 / เชื่อมต่อ | 유지보수 ${RAW_DATA.length}건 | 컴프 ${COMP_DATA.length}건`);
+    document.getElementById('connText').textContent = `연결됨 | 유지보수 ${RAW_DATA.length}건 | 컴프 ${COMP_DATA.length}건`;
+    initDateRange();
+    applyFilter();
+    renderCompressor();
+  } catch(err) {
+    setConnStatus('err','연결 실패 / เชื่อมต่อล้มเหลว');
+    console.error(err);
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ══════════════════════════════════════
+//  CSV 파싱
+// ══════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.trim().split('\n').filter(l=>l.trim());
+  if(lines.length < 2) return [];
+  const headers = splitCSVLine(lines[0]);
+  const rows = [];
+  for(let i=1; i<lines.length; i++) {
+    const cols = splitCSVLine(lines[i]);
+    if(cols.every(c=>!c.trim())) continue;
+    const obj = {};
+    headers.forEach((h,idx) => obj[h.trim()] = (cols[idx]||'').trim());
+    const mapped = mapRow(obj);
+    if(mapped.date) rows.push(mapped);
+  }
+  return rows;
+}
+
+function splitCSVLine(line) {
+  const r=[]; let cur=''; let q=false;
+  for(let i=0;i<line.length;i++){
+    if(line[i]==='"'){q=!q;}
+    else if(line[i]===','&&!q){r.push(cur);cur='';}
+    else cur+=line[i];
+  }
+  r.push(cur); return r;
+}
+
+function mapRow(row) {
+  function g(keys){for(const k of keys){if(row[k]!==undefined&&row[k]!=='')return String(row[k]).trim();}return'';}
+  const dateRaw = g(['Date','날짜','date','DATE']);
+  return {
+    date:   parseDate(dateRaw),
+    serial: g(['Serial Number','Serial number','시리얼','serial']),
+    type:   g(['TYPE','Type','type']),
+    fac:    g(['FAC','fac']),
+    line:   normLine(g(['LINE','Line','line'])),
+    model:  g(['MODEL','Model','model']),
+    work:   g(['작업구분']),
+    before: g(['Before 증상','Before증상','Before 문제점','before']),
+    after:  g(['After 수리완료','After수리완료','after']),
+    part:   g(['PART','Part','part']),
+    start:  g(['수리시작','시작']),
+    end:    g(['수리종료','종료']),
+    mins:   parseMins(g(['총시간(분)','총시간','시간(분)','시간'])),
+    worker: g(['작업자','worker']),
+  };
+}
+
+function parseDate(raw) {
+  if(!raw) return '';
+  raw = String(raw).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const d = new Date(raw);
+  if(!isNaN(d)) return d.toISOString().slice(0,10);
+  const m = raw.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  return '';
+}
+
+function parseMins(v){if(!v)return 0;const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return isNaN(n)?0:Math.round(n);}
+
+// ══════════════════════════════════════
+//  설비 TYPE 분류
+// ══════════════════════════════════════
+// 설비명(line) 정규화 - "D/C 6", "D/C6", "DC6" 등을 "D/C6"로 통일
+function normLine(line) {
+  if(!line) return line;
+  let s = String(line).trim();
+  const m = s.match(/^D\/?C\s*0*([0-9]+)$/i);
+  if(m) return 'D/C' + m[1];
+  return s;
+}
+
+function typeKey(t) {
+  if(!t) return 'OTHER';
+  if(t==='D/C') return 'DC';
+  if(t.includes('Electric')||t.includes('Furnce')) return 'EF';
+  if(t.includes('Trimming')) return 'TP';
+  return 'OTHER';
+}
+
+function typeBadge(t) {
+  const k = typeKey(t);
+  if(k==='DC') return '<span class="badge b-dc">D/C</span>';
+  if(k==='EF') return '<span class="badge b-ef">AL-EF</span>';
+  if(k==='TP') return '<span class="badge b-tp">Trim.P</span>';
+  return `<span class="badge b-other">${t||'?'}</span>`;
+}
+
+// ══════════════════════════════════════
+//  필터
+// ══════════════════════════════════════
+function initDateRange() {
+  if(!RAW_DATA.length) return;
+  const dates = RAW_DATA.map(r=>r.date).filter(Boolean).sort();
+  const minDate = '2026-06-01';
+  document.getElementById('dateFrom').value = dates[0] < minDate ? minDate : dates[0];
+  document.getElementById('dateTo').value   = dates[dates.length-1];
+}
+
+function setQuick(days, el) {
+  document.querySelectorAll('.qbtn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(!RAW_DATA.length) return;
+  const allDates = RAW_DATA.map(r=>r.date).filter(Boolean).sort();
+  const maxDate  = allDates[allDates.length-1];
+  const minDate  = '2026-06-01';
+  if(days===0) {
+    document.getElementById('dateFrom').value = minDate;
+  } else {
+    const f = new Date(maxDate);
+    f.setDate(f.getDate()-days+1);
+    const fStr = f.toISOString().slice(0,10);
+    document.getElementById('dateFrom').value = fStr < minDate ? minDate : fStr;
+  }
+  document.getElementById('dateTo').value = maxDate;
+  applyFilter();
+}
+
+function applyFilter() {
+  const from = document.getElementById('dateFrom').value || '2026-06-01';
+  const to   = document.getElementById('dateTo').value;
+  const fac  = document.getElementById('selFac').value;
+  FILTERED = RAW_DATA.filter(r => {
+    if(r.date < '2026-06-01') return false;
+    if(from && r.date < from) return false;
+    if(to   && r.date > to)   return false;
+    if(fac  && r.fac !== fac) return false;
+    return true;
+  });
+  renderAll();
+  if(document.getElementById('page-report')?.classList.contains('active')) renderReport();
+  if(document.getElementById('page-weekly')?.classList.contains('active')) renderWeekly();
+  if(document.getElementById('page-kpi')?.classList.contains('active')) renderKPI();
+
+  if(document.getElementById('page-ai')?.classList.contains('active')) {
+    const periodLabel = `${from} ~ ${to || '오늘'}`;
+    const cnt = FILTERED.length;
+    if(confirm(`📅 ${periodLabel} 기간 (총 ${cnt}건)으로 AI 분석을 실행할까요?\n\nกำหนดวิเคราะห์ช่วงเวลานี้?`)) {
+      runAiAnalysis();
+    }
+  }
+}
+
+
+// ══════════════════════════════════════
+//  컴프레셔 CSV 파싱
+// ══════════════════════════════════════
+function parseCompCSV(text) {
+  const lines = text.trim().split('\n').filter(l=>l.trim());
+  if(lines.length < 2) return [];
+  const headers = splitCSVLine(lines[0]);
+  const rows = [];
+  for(let i=1; i<lines.length; i++) {
+    const cols = splitCSVLine(lines[i]);
+    if(cols.every(c=>!c.trim())) continue;
+    const obj = {};
+    headers.forEach((h,idx) => obj[h.trim()] = (cols[idx]||'').trim());
+    const tempKey = Object.keys(obj).find(k=>k.startsWith('온도') || /^temp/i.test(k));
+    const tempRaw = tempKey ? obj[tempKey] : '';
+    const dateRaw = obj['DATE'] || obj['Date'] || obj['date'] || '';
+    const date = parseDate(dateRaw);
+    if(!date) continue;
+    rows.push({
+      date,
+      serial:   obj['Serial number'] || obj['Serial Number'] || '',
+      fac:      obj['FAC'] || '',
+      work:     obj['작업구분'] || '',
+      hours:    parseFloat((obj['가동시간(Hr)'] || obj['가동시간(H)'] || obj['가동시간'] || '0').replace(/[^0-9.]/g,'')) || 0,
+      pressure: obj['공기압력(MPa)'] || obj['정기점검(MPa)'] || obj['정기점검'] || '',
+      temp:     tempRaw,
+      tempVal:  numOrNull(tempRaw),
+      pressVal: numOrNull(obj['공기압력(MPa)'] || obj['정기점검(MPa)'] || ''),
+      oilLevel: obj['오일레벨'] || '',
+      replace:  obj['교체항목'] || obj['교체품'] || '',
+      part:     obj['교체부품'] || '',
+      worker:   obj['작업자'] || '',
+      note:     obj['내용'] || '',
+      checkTime:obj['체크시간'] || '',
+    });
+  }
+  return rows.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+// ══════════════════════════════════════
+//  컴프레셔 최신 누적시간 계산
+// ══════════════════════════════════════
+function getLatestHours(serial) {
+  const rows = COMP_DATA.filter(r=>r.serial===serial).sort((a,b)=>b.date.localeCompare(a.date));
+  return rows.length ? rows[0].hours : 0;
+}
+
+// 최근 입력된 압력·온도 (빈칸·'-' 건너뜀)
+function getLatestReading(serial, field) {
+  const rows = COMP_DATA.filter(r=>r.serial===serial && r[field]!==null).sort((a,b)=>b.date.localeCompare(a.date));
+  return rows.length ? rows[0][field] : null;
+}
+
+function getLastDate(serial) {
+  const rows = COMP_DATA.filter(r=>r.serial===serial).sort((a,b)=>b.date.localeCompare(a.date));
+  return rows.length ? rows[0].date : '-';
+}
+
+// 다음 교체 시간 계산 (현재 누적시간 + 교체주기)
+// localStorage에서 교체 기록 읽기
+function getNextReplaceHours(serial, partId, cycle) {
+  const key = 'comp_replace_' + serial + '_' + partId;
+  const saved = localStorage.getItem(key);
+  const latestHours = getLatestHours(serial);
+  if(saved) {
+    // 저장된 다음 교체시간
+    return parseInt(saved);
+  }
+  // 기본값: 현재 누적시간 + 교체주기
+  return latestHours + cycle;
+}
+
+function saveNextReplaceHours(serial, partId, nextHours) {
+  const key = 'comp_replace_' + serial + '_' + partId;
+  localStorage.setItem(key, nextHours);
+}
+
+// 상태 계산 (현재 누적시간 vs 다음 교체시간)
+function getPartStatus(serial, partId, cycle, alarmAt) {
+  const currentHours = getLatestHours(serial);
+  const nextReplace  = getNextReplaceHours(serial, partId, cycle);
+  const remain       = nextReplace - currentHours;
+  if(remain <= 0)       return {status:'danger', label:'교체 초과', next:nextReplace, remain:remain};
+  if(remain <= alarmAt) return {status:'warn',   label:remain.toFixed(0)+'H 후 교체', next:nextReplace, remain:remain};
+  return                       {status:'ok',     label:remain.toFixed(0)+'H 남음',    next:nextReplace, remain:remain};
+}
+
+// 교체 완료 클릭 → 다음 교체시간 갱신
+function markReplaced(serial, partId, cycle) {
+  const currentHours = getLatestHours(serial);
+  const nextHours    = currentHours + cycle;
+  saveNextReplaceHours(serial, partId, nextHours);
+  // 상세 패널 다시 렌더링
+  selectComp(serial);
+  renderCompCards();
+}
+
+// ══════════════════════════════════════
+//  컴프레셔 탭 렌더링
+// ══════════════════════════════════════
+function renderCompressor() {
+  renderCompCards();
+  renderCompHistory();
+}
+
+let curComp = null;
+
+function renderCompCards() {
+  document.getElementById('compCards').innerHTML = COMP_MASTER.map(comp=>{
+    const hours = getLatestHours(comp.serial);
+    const lastDate = getLastDate(comp.serial);
+    const rowCount = COMP_DATA.filter(r=>r.serial===comp.serial).length;
+
+    // 최악 상태 계산
+    let worstStatus = 'ok';
+    PARTS_CYCLE.forEach(part=>{
+      const st = getPartStatus(comp.serial, part.id, part.hours, part.alarmAt);
+      if(st.status==='danger') worstStatus='danger';
+      else if(st.status==='warn' && worstStatus!=='danger') worstStatus='warn';
+    });
+
+    const lastPress = getLatestReading(comp.serial,'pressVal');
+    const lastTemp  = getLatestReading(comp.serial,'tempVal');
+    const tSt = tempStatus(lastTemp);
+    if(tSt && tSt.status==='danger') worstStatus='danger';
+    else if(tSt && tSt.status==='warn' && worstStatus!=='danger') worstStatus='warn';
+
+    const borderColor = worstStatus==='danger'?'#ef4444':worstStatus==='warn'?'#f59e0b':'#10b981';
+    const statusBadge = worstStatus==='danger'
+      ?'<span style="background:#450a0a;color:#fca5a5;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">🔴 교체필요<small style="display:block;font-size:9px;font-family:Sarabun;">ต้องเปลี่ยน</small></span>'
+      :worstStatus==='warn'
+      ?'<span style="background:#451a03;color:#fcd34d;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">🟡 임박<small style="display:block;font-size:9px;font-family:Sarabun;">ใกล้ถึง</small></span>'
+      :'<span style="background:#064e3b;color:#6ee7b7;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">🟢 정상<small style="display:block;font-size:9px;font-family:Sarabun;">ปกติ</small></span>';
+
+    const selected = curComp===comp.serial?' selected':'';
+
+    // 가장 임박한 부품
+    let nearestPart = null, nearestRemain = Infinity;
+    PARTS_CYCLE.forEach(part=>{
+      const st = getPartStatus(comp.serial, part.id, part.hours, part.alarmAt);
+      if(st.remain < nearestRemain){ nearestRemain=st.remain; nearestPart=part; }
+    });
+    const nearSt = nearestPart ? getPartStatus(comp.serial, nearestPart.id, nearestPart.hours, nearestPart.alarmAt) : null;
+    let nearLabel = nearSt ? (nearSt.remain<=0 ? '🔴 '+nearestPart.name+' 교체초과' : nearSt.status==='warn' ? '🟡 '+nearestPart.name+' '+nearSt.remain.toFixed(0)+'H 후' : '🟢 정상 / ปกติ') : '';
+    if(tSt && tSt.status!=='ok'){
+      const tl = (tSt.status==='danger'?'🔴 온도 위험 ':'🟡 온도 주의 ')+lastTemp.toFixed(0)+'℃';
+      nearLabel = (nearSt && nearSt.status!=='ok') ? nearLabel+'<br>'+tl : tl;
+    }
+
+    return `<div class="dc-card${selected}" onclick="selectComp('${comp.serial}')" style="border-top:3px solid ${borderColor};">
+      <div class="dc-header">
+        <div>
+          <div class="dc-name">${comp.name}</div>
+          <div style="font-size:10px;color:#535870;">${comp.serial} | FAC-${comp.fac}</div>
+        </div>
+        ${statusBadge}
+      </div>
+      <div class="dc-model">${comp.model} | ${comp.power}</div>
+      <div style="margin:8px 0 4px;font-size:20px;font-weight:700;color:#e8eaf0;">${hours.toLocaleString()}<span style="font-size:11px;font-weight:400;color:#8b92a8;"> H</span></div>
+      <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+        <span style="background:#2d3147;color:#c4c9d9;padding:2px 8px;border-radius:10px;font-size:11px;">💨 ${lastPress!==null?lastPress.toFixed(1):'-'} MPa</span>
+        <span style="background:${tSt?tSt.bg:'#2d3147'};color:${tSt?tSt.color:'#535870'};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">🌡 ${lastTemp!==null?lastTemp.toFixed(0):'-'} ℃</span>
+      </div>
+      <div style="font-size:10px;color:#8b92a8;margin-bottom:4px;">점검 ${rowCount}회 <small style="font-family:Sarabun;font-size:10px;">ครั้ง</small></div>
+      <div style="font-size:11px;color:#c4c9d9;margin-bottom:4px;">${nearLabel}</div>
+
+      <div class="dc-last">최근점검 / ล่าสุด: ${lastDate}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectComp(serial) {
+  curComp = serial;
+  renderCompCards();
+  const comp = COMP_MASTER.find(c=>c.serial===serial);
+  const rows = COMP_DATA.filter(r=>r.serial===serial).sort((a,b)=>b.date.localeCompare(a.date));
+  const hours = getLatestHours(serial);
+
+  const panel = document.getElementById('compDetailPanel');
+  panel.style.display = 'block';
+
+  document.getElementById('compDetailTitle').textContent = comp.name + ' — ' + comp.model;
+  document.getElementById('compDetailSub').textContent = comp.serial + ' | FAC-' + comp.fac + ' | ' + comp.power + ' | 설치: ' + comp.install;
+
+  // 부품 카드
+  const currentHours = getLatestHours(serial);
+  document.getElementById('compPartCards').innerHTML = PARTS_CYCLE.map(part=>{
+    const st      = getPartStatus(serial, part.id, part.hours, part.alarmAt);
+    const color   = st.status==='danger'?'#ef4444':st.status==='warn'?'#f59e0b':'#10b981';
+    const bg      = st.status==='danger'?'#2a1212':st.status==='warn'?'#251d08':'#0d2218';
+    const btnColor= st.status==='danger'?'#dc2626':st.status==='warn'?'#d97706':'#6b7280';
+    return `<div style="background:${bg};border-radius:10px;padding:16px 18px;border:1px solid ${color}33;">
+      <div style="font-size:11px;font-weight:700;color:#c4c9d9;margin-bottom:2px;">${part.name}</div>
+      <div style="font-size:10px;color:#8b92a8;font-family:Sarabun;margin-bottom:8px;">${part.nameTh}</div>
+
+      <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:2px;">${st.label}</div>
+      <div style="font-size:10px;color:#535870;margin-bottom:8px;">다음 교체: ${st.next.toLocaleString()}H / ถัดไป: ${st.next.toLocaleString()}H</div>
+      <button onclick="markReplaced('${serial}','${part.id}',${part.hours})" style="width:100%;padding:5px;border:1px solid ${btnColor};border-radius:6px;background:#242837;color:${btnColor};font-size:10px;cursor:pointer;font-weight:600;">
+        ✅ 교체 완료<small style="display:block;font-size:10px;font-family:Sarabun;">เปลี่ยนแล้ว</small>
+      </button>
+    </div>`;
+  }).join('');
+
+  // 타임라인
+  if(!rows.length) {
+    document.getElementById('compTimeline').innerHTML='<div class="empty-msg">점검 이력 없음</div>';
+  } else {
+    document.getElementById('compTimeline').innerHTML = rows.slice(0,20).map(r=>{
+      const hasReplace = r.replace && r.replace !== '-' && r.replace !== '없음' && r.replace !== 'ไม่มี';
+      return `<div class="tl-item">
+        <div class="tl-dot" style="background:${hasReplace?'#f59e0b':'#2563eb'};"></div>
+        <div class="tl-date">${r.date}${r.checkTime?' ('+r.checkTime+')':''}</div>
+        <div class="tl-content${hasReplace?' repeat-fail':''}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+            ${r.hours?'<span style="background:#1e3a6e;color:#93c5fd;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">'+r.hours.toLocaleString()+'H</span>':''}
+            ${r.pressure?'<span style="background:#2d3147;color:#c4c9d9;padding:1px 7px;border-radius:10px;font-size:11px;">'+r.pressure+' MPa</span>':''}
+            ${r.tempVal!==null?(()=>{const t=tempStatus(r.tempVal);return '<span style="background:'+t.bg+';color:'+t.color+';padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">🌡 '+r.tempVal+' ℃</span>';})():''}
+            ${r.oilLevel?'<span style="background:#2d3147;color:#c4c9d9;padding:1px 7px;border-radius:10px;font-size:11px;">오일/น้ำมัน: '+r.oilLevel+'</span>':''}
+          </div>
+          ${hasReplace?'<div style="font-size:12px;font-weight:600;color:#fcd34d;margin-bottom:2px;">🔧 교체/เปลี่ยน: '+r.replace+'</div>':''}
+          ${r.note?'<div class="tl-result">'+r.note+'</div>':''}
+          <div class="tl-time">👷 ${r.worker||'-'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  renderCompTrend(serial);
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// 공기압력·온도 추이 차트 (최근 30회)
+function renderCompTrend(serial) {
+  destroyChart('compTrendChart');
+  const rows = COMP_DATA.filter(r=>r.serial===serial && (r.pressVal!==null || r.tempVal!==null))
+                        .sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+  const hasTemp = rows.some(r=>r.tempVal!==null);
+  document.getElementById('compTrendNote').textContent =
+    '최근 '+rows.length+'회' + (hasTemp ? ' | 주의 '+TEMP_WARN+'℃ / 위험 '+TEMP_DANGER+'℃' : ' | 온도 데이터 아직 없음 / ยังไม่มีข้อมูลอุณหภูมิ');
+  const labels = rows.map(r=>r.date.slice(5));
+  const datasets = [
+    {label:'공기압력(MPa)', data:rows.map(r=>r.pressVal), borderColor:'#3b82f6', backgroundColor:'#3b82f6', yAxisID:'y', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true},
+  ];
+  if(hasTemp){
+    datasets.push({label:'온도(℃)', data:rows.map(r=>r.tempVal), borderColor:'#f97316', backgroundColor:'#f97316', yAxisID:'y1', tension:0.3, pointRadius:3, borderWidth:2, spanGaps:true});
+    datasets.push({label:'위험 '+TEMP_DANGER+'℃', data:rows.map(()=>TEMP_DANGER), borderColor:'rgba(239,68,68,0.6)', borderDash:[5,4], pointRadius:0, borderWidth:1, yAxisID:'y1'});
+  }
+  const scales = {
+    x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:0, autoSkip:true}},
+    y:{position:'left', title:{display:true, text:'MPa'}, grid:{color:'rgba(255,255,255,0.05)'}, suggestedMin:5, suggestedMax:8},
+  };
+  if(hasTemp) scales.y1 = {position:'right', title:{display:true, text:'℃'}, grid:{display:false}, suggestedMin:40, suggestedMax:TEMP_DANGER+10};
+  charts['compTrendChart'] = new Chart(document.getElementById('compTrendChart'), {
+    type:'line', data:{labels, datasets},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{legend:{display:true, position:'top', labels:{font:{size:10}, boxWidth:10}}}, scales}
+  });
+}
+
+function closeCompDetail() {
+  curComp = null;
+  document.getElementById('compDetailPanel').style.display = 'none';
+  renderCompCards();
+}
+
+function renderCompHistory() {
+  const filterSerial = document.getElementById('compFilter')?.value || '';
+  let rows = [...COMP_DATA];
+  if(filterSerial) rows = rows.filter(r=>r.serial===filterSerial);
+  rows = rows.sort((a,b)=>b.date.localeCompare(a.date));
+
+  const tbody = document.getElementById('compHistoryBody');
+  if(!rows.length){
+    tbody.innerHTML='<tr><td colspan="9" class="empty-msg">데이터 없음 / ไม่มีข้อมูล</td></tr>';
+    document.getElementById('compHistoryCount').textContent='';
+    return;
+  }
+
+  const comp = (serial) => COMP_MASTER.find(c=>c.serial===serial);
+  tbody.innerHTML = rows.map(r=>`<tr>
+    <td style="white-space:nowrap;font-weight:600;">${r.date}</td>
+    <td style="font-size:11px;"><strong style="color:#e8eaf0;">${comp(r.serial)?.name||r.serial}</strong><br><span style="color:#535870;">${r.serial}</span></td>
+    <td style="font-weight:700;color:#93c5fd;text-align:center;">${r.hours.toLocaleString()}H</td>
+    <td style="text-align:center;">${r.pressure||'-'}</td>
+    <td style="text-align:center;">${r.tempVal!==null?'<span style="color:'+tempStatus(r.tempVal).color+';font-weight:600;">'+r.tempVal+'</span>':'-'}</td>
+    <td style="text-align:center;">${r.oilLevel||'-'}</td>
+    <td style="color:#34d399;font-weight:600;">${r.replace||'-'}</td>
+    <td>${r.worker||'-'}</td>
+    <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.note}">${r.note||'-'}</td>
+  </tr>`).join('');
+  document.getElementById('compHistoryCount').textContent=`총 ${rows.length}건 / แสดง ${rows.length} รายการ`;
+}
+
+function exportCompCSV() {
+  if(!COMP_DATA.length){alert('데이터 없음');return;}
+  var headers=['날짜','설비','시리얼','누적시간(H)','정기점검(MPa)','온도(℃)','오일레벨','교체품','작업자','내용'];
+  var rows=COMP_DATA.map(function(r){
+    var m=COMP_MASTER.find(function(c){return c.serial===r.serial;});
+    var vals=[r.date,m?m.name:r.serial,r.serial,r.hours,r.pressure,r.temp,r.oilLevel,r.replace,r.worker,r.note];
+    return vals.map(function(v){return String(v||'');}).join(',');
+  });
+  var csv=[headers.join(',')].concat(rows).join(String.fromCharCode(10));
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  a.download='STC_Compressor.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════
+//  렌더링
+// ══════════════════════════════════════
+function renderAll() {
+  renderMetrics();
+  renderTrend();
+  renderTypeDonut();
+  renderFacBar();
+  renderWorkerBar();
+  renderHeatmap();
+  renderMachineBar();
+  renderDCCards();
+  renderEFCards();
+  renderTPCards();
+  renderTable();
+  renderKPI();
+}
+
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+function renderMetrics() {
+  const d=FILTERED, total=d.length;
+  const totalMins=d.reduce((s,r)=>s+r.mins,0);
+  const avgMins=total?Math.round(totalMins/total):0;
+  const days=new Set(d.map(r=>r.date)).size;
+  const maxRec=d.reduce((m,r)=>r.mins>m?r.mins:m,0);
+  const dcCnt=d.filter(r=>typeKey(r.type)==='DC').length;
+  document.getElementById('metricsRow').innerHTML=`
+    <div class="metric accent"><div class="metric-icon">📋</div><div class="metric-label">총 작업건수<small>จำนวนงาน</small></div><div class="metric-value">${total}<span style="font-size:12px;font-weight:400;color:#535870;">건</span></div><div class="metric-sub">${days}일 / วัน</div></div>
+    <div class="metric warn"><div class="metric-icon">⏱</div><div class="metric-label">총 작업시간<small>เวลารวม</small></div><div class="metric-value">${totalMins.toLocaleString()}<span style="font-size:12px;font-weight:400;color:#535870;">분</span></div><div class="metric-sub">${Math.round(totalMins/60)}h</div></div>
+    <div class="metric info"><div class="metric-icon">📊</div><div class="metric-label">평균 수리시간<small>เฉลี่ย</small></div><div class="metric-value">${avgMins}<span style="font-size:12px;font-weight:400;color:#535870;">분</span></div><div class="metric-sub">건당/ต่อครั้ง</div></div>
+    <div class="metric danger"><div class="metric-icon">🔴</div><div class="metric-label">최장 수리시간<small>นานสุด</small></div><div class="metric-value">${maxRec}<span style="font-size:12px;font-weight:400;color:#535870;">분</span></div><div class="metric-sub">${maxRec?Math.round(maxRec/60)+'h':'-'}</div></div>
+    <div class="metric success"><div class="metric-icon">✅</div><div class="metric-label">D/C 설비 건수<small>งาน D/C</small></div><div class="metric-value">${dcCnt}<span style="font-size:12px;font-weight:400;color:#535870;">건</span></div><div class="metric-sub">${total?Math.round(dcCnt/total*100):0}%</div></div>`;
+}
+
+function renderTrend(){
+  destroyChart('trendChart');
+  const byDate={};FILTERED.forEach(r=>byDate[r.date]=(byDate[r.date]||0)+1);
+  const labels=Object.keys(byDate).sort(),data=labels.map(d=>byDate[d]);
+  charts['trendChart']=new Chart(document.getElementById('trendChart'),{type:'line',data:{labels,datasets:[{label:'고장건수',data,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,0.07)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#2563eb',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:20}},plugins:{legend:{display:false},datalabels:{display:true,align:'top',anchor:'end',offset:6,color:'#e8eaf0',font:{size:11,weight:'600'},formatter:(v)=>v>0?v:''}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:35,font:{size:10}}}}}});
+}
+
+function renderTypeDonut(){
+  destroyChart('typeDonut');
+  const cnt={};
+  FILTERED.forEach(r=>{const k=typeKey(r.type);if(['DC','EF','TP'].includes(k))cnt[k]=(cnt[k]||0)+r.mins;});
+  const labelMap={'DC':'D/C 다이캐스팅','EF':'AL-Electric Furnce','TP':'Trimming Press'};
+  const colorMap={'DC':'#2563eb','EF':'#10b981','TP':'#f59e0b'};
+  const labels=Object.keys(cnt).map(k=>labelMap[k]||k);
+  const vals=Object.values(cnt);
+  const colors=Object.keys(cnt).map(k=>colorMap[k]||'#6b7280');
+  charts['typeDonut']=new Chart(document.getElementById('typeDonut'),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:10,padding:10}},datalabels:{display:true,color:'#fff',font:{size:12,weight:'700'},formatter:(v)=>v>0?v.toLocaleString():''}},cutout:'58%'}});
+}
+
+function renderFacBar(){
+  destroyChart('facBar');
+  const facs={};FILTERED.forEach(r=>{const k='FAC-'+(r.fac||'?');if(!facs[k])facs[k]={cnt:0,mins:0};facs[k].cnt++;facs[k].mins+=r.mins;});
+  const labels=Object.keys(facs).sort();
+  charts['facBar']=new Chart(document.getElementById('facBar'),{type:'bar',data:{labels,datasets:[{label:'고장건수',data:labels.map(l=>facs[l].cnt),backgroundColor:'#2563eb',borderRadius:4,yAxisID:'y'},{label:'작업시간(분)',data:labels.map(l=>facs[l].mins),backgroundColor:'rgba(16,185,129,0.5)',borderRadius:4,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:10},boxWidth:8}}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(0,0,0,0.05)'}},y1:{beginAtZero:true,position:'right',grid:{display:false}},x:{grid:{display:false}}}}});
+}
+
+function renderWorkerBar(){
+  destroyChart('workerBar');
+  const w={};FILTERED.forEach(r=>{(r.worker||'미입력').split(/[\/,]/).forEach(x=>{const t=x.trim();if(t)w[t]=(w[t]||0)+1;});});
+  const sorted=Object.entries(w).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  charts['workerBar']=new Chart(document.getElementById('workerBar'),{type:'bar',data:{labels:sorted.map(x=>x[0]),datasets:[{label:'담당건수',data:sorted.map(x=>x[1]),backgroundColor:'#8b5cf6',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false},ticks:{font:{size:10}}}}}});
+}
+
+function renderHeatmap(){
+  const lines={};
+  DC_MASTER.forEach(dc=>{lines[dc.line]={cnt:0,mins:0,ton:dc.ton,fac:dc.fac};});
+  FILTERED.filter(r=>typeKey(r.type)==='DC').forEach(r=>{
+    const m=(r.line||'').match(/D\/C\s*(\d+)/i);
+    if(m){const k=`D/C${parseInt(m[1])}`;if(lines[k]){lines[k].cnt++;lines[k].mins+=r.mins;}}
+  });
+  const maxCnt=Math.max(...Object.values(lines).map(v=>v.cnt),1);
+  document.getElementById('heatmapGrid').innerHTML=Object.entries(lines).map(([k,v])=>{
+    const ratio=v.cnt/maxCnt;
+    const bg=ratio===0?'#f8fafc':ratio<0.2?'#dbeafe':ratio<0.4?'#93c5fd':ratio<0.6?'#3b82f6':ratio<0.8?'#1d4ed8':'#1e3a8a';
+    const tc=ratio>0.4?'#fff':'#1e40af';const sc=ratio>0.4?'rgba(255,255,255,0.75)':'#6b7280';
+    return`<div class="hm-cell" style="background:${bg}" title="${k} | FAC-${v.fac} | ${v.ton}T | ${v.cnt}건 | ${v.mins}분" onclick="gotoHistory('${k}')">
+      <div class="hm-label" style="color:${tc}">${k}</div>
+      <div class="hm-val" style="color:${tc}">${v.cnt}<span style="font-size:8px">건</span></div>
+      <div class="hm-mins" style="color:${sc}">${v.mins}분</div>
+      <div class="hm-ton" style="color:${sc}">${v.ton}T</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMachineBar(){
+  destroyChart('machineBar');
+  const lines={};
+  DC_MASTER.forEach(dc=>lines[dc.line]={cnt:0,mins:0});
+  FILTERED.filter(r=>typeKey(r.type)==='DC').forEach(r=>{
+    const m=(r.line||'').match(/D\/C\s*(\d+)/i);
+    if(m){const k=`D/C${parseInt(m[1])}`;if(lines[k]){lines[k].cnt++;lines[k].mins+=r.mins;}}
+  });
+  const sorted=Object.entries(lines).filter(([,v])=>v.cnt>0).sort((a,b)=>b[1].cnt-a[1].cnt);
+  if(!sorted.length){document.getElementById('machineChartWrap').style.height='80px';document.getElementById('machineBar').parentElement.innerHTML='<div class="empty-msg">해당 기간 D/C 고장 데이터 없음<br><small style="font-family:Sarabun;">ไม่มีข้อมูลความเสีย</small></div>';return;}
+  const h=Math.max(200,sorted.length*34+60);
+  document.getElementById('machineChartWrap').style.height=h+'px';
+  charts['machineBar']=new Chart(document.getElementById('machineBar'),{type:'bar',data:{labels:sorted.map(x=>x[0]),datasets:[{label:'고장건수',data:sorted.map(x=>x[1].cnt),backgroundColor:'#2563eb',borderRadius:3,yAxisID:'y'},{label:'작업시간(분)',data:sorted.map(x=>x[1].mins),backgroundColor:'rgba(16,185,129,0.45)',borderRadius:3,yAxisID:'y1'}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{font:{size:11},boxWidth:10}}},scales:{y:{grid:{display:false}},y1:{display:false},x:{beginAtZero:true,grid:{color:'rgba(0,0,0,0.05)'}},x1:{display:false}}}});
+}
+
+// ══════════════════════════════════════
+//  D/C 카드
+// ══════════════════════════════════════
+function renderDCCards(){
+  const grid=document.getElementById('dcGrid');
+  grid.innerHTML=DC_MASTER.map(dc=>{
+    // D/C 고장
+    const dcRows=FILTERED.filter(r=>typeKey(r.type)==='DC'&&(r.line||'').match(new RegExp('D/C\\s*'+dc.line.replace('D/C','')+'$','i')));
+    // AL-EF 고장
+    const efRows=FILTERED.filter(r=>typeKey(r.type)==='EF'&&dc.ef.some(ef=>(r.serial||'').includes(ef.split(' ').slice(0,3).join(' '))||(r.line||'').includes('D/C '+dc.line.replace('D/C',''))));
+    const dcCnt=dcRows.length, efCnt=efRows.length;
+    const dcMins=dcRows.reduce((s,r)=>s+r.mins,0);
+    const efMins=efRows.reduce((s,r)=>s+r.mins,0);
+    const lastDate=[...dcRows,...efRows].map(r=>r.date).sort().reverse()[0]||'-';
+    const symMap={};dcRows.forEach(r=>{const k=(r.before||'').substring(0,12);symMap[k]=(symMap[k]||0)+1;});
+    const hasRepeat=Object.values(symMap).some(v=>v>=2);
+    const riskRatio=Math.min((dcCnt+efCnt)/5,1);
+    const riskColor=riskRatio<0.3?'#10b981':riskRatio<0.6?'#f59e0b':'#ef4444';
+    return`<div class="dc-card${curDetail===dc.line?' selected':''}" onclick="selectDC('${dc.line}')">
+      <div class="dc-header">
+        <div class="dc-name">${dc.line}${hasRepeat?'<span class="repeat-badge">반복⚠<small style="display:block;font-size:9px;font-family:Sarabun;">เสียซ้ำ</small></span>':''}</div>
+        <div class="dc-info">FAC-${dc.fac} | ${dc.ton}T</div>
+      </div>
+      <div class="dc-model">${dc.model}</div>
+      <div class="dc-sections">
+        <div class="dc-section">
+          <div class="dc-section-title"><span class="dot" style="background:#2563eb;"></span>D/C 다이캐스팅<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">ไดแคสต์</small></div>
+          <div class="dc-stat-row">
+            <div class="dc-stat"><div class="dc-stat-val">${dcCnt}</div><div class="dc-stat-label">고장건수<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">ครั้งเสีย</small></div></div>
+            <div class="dc-stat"><div class="dc-stat-val">${dcMins}</div><div class="dc-stat-label">총시간(분)<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">นาทีรวม</small></div></div>
+          </div>
+        </div>
+        <div class="dc-section">
+          <div class="dc-section-title"><span class="dot" style="background:#10b981;"></span>AL-EF ${dc.ef.length===1?'(A)':'(A+B)'}</div>
+          <div style="font-size:10px;color:#8b92a8;margin-bottom:4px;">${dc.ef.join(' / ')}</div>
+          <div class="dc-stat-row">
+            <div class="dc-stat"><div class="dc-stat-val">${efCnt}</div><div class="dc-stat-label">고장건수<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">ครั้งเสีย</small></div></div>
+            <div class="dc-stat"><div class="dc-stat-val">${efMins}</div><div class="dc-stat-label">총시간(분)<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">นาทีรวม</small></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="dc-risk"><div class="dc-risk-fill" style="width:${Math.round(riskRatio*100)}%;background:${riskColor};"></div></div>
+      <div class="dc-last">최근 / ล่าสุด: ${lastDate}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectDC(line){
+  curDetail=line;
+  renderDCCards();
+  const dc=DC_MASTER.find(d=>d.line===line);
+  const dcRows=FILTERED.filter(r=>typeKey(r.type)==='DC'&&(r.line||'').match(new RegExp('D/C\\s*'+line.replace('D/C','')+'$','i')));
+  const efRows=FILTERED.filter(r=>typeKey(r.type)==='EF'&&dc.ef.some(ef=>(r.serial||'').includes(ef.split(' ').slice(0,3).join(' '))||(r.line||'').includes('D/C '+line.replace('D/C',''))));
+  const allRows=[...dcRows,...efRows].sort((a,b)=>a.date.localeCompare(b.date));
+  showDetail(line, `FAC-${dc.fac} | ${dc.ton}T | ${dc.model}`, `เครื่อง ${line} | EF ${dc.ef.length}대`, allRows, dcRows, efRows, '');
+}
+
+// ══════════════════════════════════════
+//  AL-EF 카드
+// ══════════════════════════════════════
+function renderEFCards(){
+  const grid=document.getElementById('efGrid');
+  grid.innerHTML=DC_MASTER.map(dc=>{
+    const efRows=FILTERED.filter(r=>typeKey(r.type)==='EF'&&(r.line||'').match(new RegExp('D\\/C\\s*'+dc.line.replace('D/C','')+'($|\\s)','i')));
+    if(!dc.ef.length&&!efRows.length) return '';
+    const cnt=efRows.length,mins=efRows.reduce((s,r)=>s+r.mins,0);
+    return`<div class="ef-group">
+      <div class="ef-group-title">⚙️ ${dc.line} (FAC-${dc.fac}) — EF ${dc.ef.length===1?"1대 (A)":"2대 (A+B)"}</div>
+      ${dc.ef.map((ef,idx)=>{
+        const efR=FILTERED.filter(r=>typeKey(r.type)==='EF'&&((r.serial||'').includes(ef.replace(/\s/g,'').substring(0,8))||r.serial===ef));
+        const c=efR.length,m=efR.reduce((s,r)=>s+r.mins,0);
+        const label=dc.ef.length>1?`(${String.fromCharCode(65+idx)})`:' ';
+        return`<div class="ef-item" onclick="selectEF('${ef}','${dc.line}')">
+          <div class="ef-item-name">🔥 ${ef} <span style="background:#064e3b;color:#6ee7b7;padding:1px 6px;border-radius:10px;font-size:10px;">${label}</span></div>
+          <div class="ef-item-stats">
+            <span class="ef-stat">고장 ${c}건<small style="display:inline;font-size:10px;color:#535870;font-family:Sarabun;margin-left:2px;">ครั้ง</small></span>
+            <span class="ef-stat">|</span>
+            <span class="ef-stat">${m}분<small style="display:inline;font-size:10px;color:#535870;font-family:Sarabun;margin-left:2px;">นาที</small></span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).filter(Boolean).join('');
+}
+
+function selectEF(efName, dcLine){
+  curDetail=efName;
+  const efRows=FILTERED.filter(r=>typeKey(r.type)==='EF'&&(r.serial===efName||(r.line||'').includes('D/C '+dcLine.replace('D/C',''))));
+  showDetail(efName, `AL-Electric Furnce | ${dcLine}`, `เตาหลอม ${efName}`, efRows, [], efRows, 'ef-panel');
+}
+
+// ══════════════════════════════════════
+//  Trimming Press 카드
+// ══════════════════════════════════════
+function renderTPCards(){
+  const grid=document.getElementById('tpGrid');
+  grid.innerHTML=TP_MASTER.map(tp=>{
+    const rows=FILTERED.filter(r=>typeKey(r.type)==='TP'&&(r.serial===tp.serial||(r.line||'').includes(tp.serial)));
+    const cnt=rows.length,mins=rows.reduce((s,r)=>s+r.mins,0),avgMins=cnt?Math.round(mins/cnt):0;
+    const lastDate=rows.map(r=>r.date).sort().reverse()[0]||'-';
+    const symMap={};rows.forEach(r=>{const k=(r.before||'').substring(0,12);symMap[k]=(symMap[k]||0)+1;});
+    const hasRepeat=Object.values(symMap).some(v=>v>=2);
+    return`<div class="tp-card${curDetail===tp.serial?' selected':''}" onclick="selectTP('${tp.serial}','${tp.line}')">
+      <div class="tp-name">${tp.serial}${hasRepeat?'<span class="repeat-badge">반복⚠<small style="display:block;font-size:9px;font-family:Sarabun;">เสียซ้ำ</small></span>':''}</div>
+      <div class="tp-dc">연결 D/C: ${tp.line} | FAC-${tp.fac}<small style="display:inline;font-family:Sarabun;color:#535870;"> · เชื่อมต่อ</small></div>
+      <div class="tp-stats">
+        <div class="tp-stat"><div class="tp-stat-val">${cnt}</div><div class="tp-stat-label">고장건수<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">ครั้งเสีย</small></div></div>
+        <div class="tp-stat"><div class="tp-stat-val">${mins}</div><div class="tp-stat-label">총시간(분)<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">นาทีรวม</small></div></div>
+        <div class="tp-stat"><div class="tp-stat-val">${avgMins}</div><div class="tp-stat-label">평균(분)<small style="display:block;font-size:10px;color:#535870;font-family:Sarabun;">เฉลี่ย</small></div></div>
+      </div>
+      <div class="dc-last">최근 / ล่าสุด: ${lastDate}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectTP(serial, dcLine){
+  curDetail=serial;
+  renderTPCards();
+  const rows=FILTERED.filter(r=>typeKey(r.type)==='TP'&&(r.serial===serial||(r.line||'').includes(serial)));
+  showDetail(serial, `Trimming Press | ${dcLine}`, `เครื่องตัด ${serial}`, rows, [], rows, 'tp-panel');
+}
+
+// ══════════════════════════════════════
+//  상세 패널 공통
+// ══════════════════════════════════════
+function showDetail(title, sub, subTh, allRows, dcRows, efRows, panelClass){
+  const panel=document.getElementById('detailPanel');
+  panel.className='detail-panel'+(panelClass?' '+panelClass:'');
+  panel.style.display='block';
+  document.getElementById('detailTitle').textContent=title;
+  document.getElementById('detailSub').textContent=subTh||sub;
+
+  const cnt=allRows.length,totalMins=allRows.reduce((s,r)=>s+r.mins,0);
+  const avgMins=cnt?Math.round(totalMins/cnt):0,maxMins=allRows.reduce((m,r)=>r.mins>m?r.mins:m,0);
+  const symMap={};allRows.forEach(r=>{const k=(r.before||'').substring(0,15);symMap[k]=(symMap[k]||0)+1;});
+  const repeatCnt=Object.values(symMap).filter(v=>v>=2).length;
+
+  document.getElementById('detailMetrics').innerHTML=`
+    <div class="dm"><div class="dm-val">${cnt}</div><div class="dm-label">총 고장건수<small>ครั้งทั้งหมด</small></div></div>
+    <div class="dm"><div class="dm-val">${totalMins}</div><div class="dm-label">총 작업시간(분)<small>นาทีรวม</small></div></div>
+    <div class="dm"><div class="dm-val">${avgMins}</div><div class="dm-label">평균 수리(분)<small>เฉลี่ย / นาที</small></div></div>
+    <div class="dm"><div class="dm-val">${maxMins}</div><div class="dm-label">최장 수리(분)<small>นานสุด / นาที</small></div></div>
+    <div class="dm" style="border-left:3px solid ${repeatCnt>0?'#ef4444':'#10b981'}">
+      <div class="dm-val" style="color:${repeatCnt>0?'#ef4444':'#10b981'}">${repeatCnt}</div>
+      <div class="dm-label">반복 고장<small>เสียซ้ำ / ครั้ง</small></div></div>`;
+
+  document.getElementById('detailTimeline').innerHTML=allRows.map(r=>{
+    const skey=(r.before||'').substring(0,15),isRepeat=(symMap[skey]||0)>=2;
+    const dotColor=typeKey(r.type)==='DC'?'#2563eb':typeKey(r.type)==='EF'?'#10b981':'#f59e0b';
+    return`<div class="tl-item">
+      <div class="tl-dot${isRepeat?' repeat':''}" style="background:${isRepeat?'#ef4444':dotColor}"></div>
+      <div class="tl-date">${r.date}${r.start?' ('+r.start+'~'+r.end+')':''} ${typeBadge(r.type)}</div>
+      <div class="tl-content${isRepeat?' repeat-fail':''}">
+        ${isRepeat?'<span class="repeat-badge">반복/เสียซ้ำ</span>':''}
+        <div class="tl-symptom">${r.before||'-'}</div>
+        <div class="tl-result">→ ${r.after||'-'}</div>
+        ${r.part?`<div class="tl-part">📦 ${r.part}</div>`:''}
+        <div class="tl-time">⏱ ${r.mins}분<small style="font-family:Sarabun;font-size:10px;"> นาที</small> | 👷 ${r.worker||'-'}</div>
+      </div></div>`;
+  }).join('');
+
+  destroyChart('detailPie');
+  const partMap={};allRows.forEach(r=>{const k=(r.part||'기타').trim()||'기타';partMap[k]=(partMap[k]||0)+1;});
+  const pL=Object.keys(partMap),pV=Object.values(partMap);
+  const pC=['#2563eb','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#6b7280'];
+  charts['detailPie']=new Chart(document.getElementById('detailPie'),{type:'doughnut',data:{labels:pL,datasets:[{data:pV,backgroundColor:pC.slice(0,pL.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:8,padding:8}}},cutout:'50%'}});
+
+  const repeatItems=Object.entries(symMap).filter(([,v])=>v>=2).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('repeatAnalysis').innerHTML=!repeatItems.length
+    ?`<div style="font-size:12px;color:#6ee7b7;background:#0d2218;border-radius:8px;padding:9px;">✅ 반복 고장 없음 / ไม่มีความเสียซ้ำ</div>`
+    :repeatItems.map(([sym,cnt])=>`<div style="background:#2a1212;border:1px solid #7f1d1d;border-radius:8px;padding:8px 11px;margin-bottom:5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:11px;font-weight:600;color:#fca5a5;">"${sym}..."</div>
+        <span style="background:#450a0a;color:#fca5a5;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">${cnt}회 / ซ้ำ ${cnt}ครั้ง</span>
+      </div>
+      <div style="font-size:10px;color:#535870;margin-top:2px;">RCA 분석 필요 / ต้องวิเคราะห์สาเหตุ</div>
+    </div>`).join('');
+
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function closeDetail(){
+  curDetail=null;
+  document.getElementById('detailPanel').style.display='none';
+  renderDCCards();renderTPCards();
+}
+
+// ══════════════════════════════════════
+//  히스토리 탭 전환
+// ══════════════════════════════════════
+function setTypeTab(key, el){
+  curTypeTab=key;
+  document.querySelectorAll('.type-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['DC','EF','TP'].forEach(k=>document.getElementById('tab-'+k).style.display=k===key?'block':'none');
+  document.getElementById('detailPanel').style.display='none';
+  curDetail=null;
+}
+
+function gotoHistory(line){
+  showPage('history', document.querySelectorAll('.nav-tab')[2]);
+  setTypeTab('DC', document.querySelector('.type-tab.t-dc'));
+  setTimeout(()=>selectDC(line),100);
+}
+
+// ══════════════════════════════════════
+//  상세 이력 테이블
+// ══════════════════════════════════════
+function sortTable(key){if(sortKey===key)sortAsc=!sortAsc;else{sortKey=key;sortAsc=false;}renderTable();}
+
+function renderTable(){
+  const search=(document.getElementById('searchBox')?.value||'').toLowerCase();
+  const ft2=document.getElementById('filterType2')?.value||'';
+  let rows=[...FILTERED];
+  if(search) rows=rows.filter(r=>(r.line||'').toLowerCase().includes(search)||(r.serial||'').toLowerCase().includes(search)||(r.worker||'').toLowerCase().includes(search)||(r.before||'').toLowerCase().includes(search));
+  if(ft2) rows=rows.filter(r=>typeKey(r.type)===ft2);
+  rows.sort((a,b)=>{const va=sortKey==='mins'?a.mins:a.date,vb=sortKey==='mins'?b.mins:b.date;return sortAsc?(va>vb?1:-1):(va<vb?1:-1);});
+  const tbody=document.getElementById('tableBody');
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="9" class="empty-msg">데이터가 없습니다 / ไม่มีข้อมูล</td></tr>';document.getElementById('tableCount').textContent='';return;}
+  const maxM=Math.max(...rows.map(r=>r.mins),1);
+  tbody.innerHTML=rows.map(r=>`<tr>
+    <td style="white-space:nowrap;font-weight:600;">${r.date}</td>
+    <td style="font-weight:600;">${r.line||r.serial||'-'}</td>
+    <td>${typeBadge(r.type)}</td>
+    <td><span class="fac-badge">FAC-${r.fac||'?'}</span></td>
+    <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.before}">${r.before||'-'}</td>
+    <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#34d399;" title="${r.after}">${r.after||'-'}</td>
+    <td style="font-size:11px;color:#8b92a8;">${r.part||'-'}</td>
+    <td><div class="mins-bar"><span style="font-weight:600;min-width:26px;text-align:right;">${r.mins}</span><div class="mins-fill" style="width:${Math.round(r.mins/maxM*50)}px;"></div></div></td>
+    <td style="font-size:11px;color:#c4c9d9;">${r.worker||'-'}</td>
+  </tr>`).join('');
+  document.getElementById('tableCount').textContent=`총 ${rows.length}건 / แสดง ${rows.length} รายการ`;
+}
+
+function exportCSV(){
+  if(!FILTERED.length){alert('데이터가 없습니다.');return;}
+  const headers=['날짜','LINE','TYPE','FAC','MODEL','Before증상','After수리','PART','수리시작','수리종료','총시간(분)','작업자'];
+  const rows=FILTERED.map(r=>{
+    const vals=[r.date,r.line,r.type,r.fac,r.model,r.before,r.after,r.part,r.start,r.end,r.mins,r.worker];
+    return vals.map(v=>'"'+(String(v||'').replace(/"/g,'""'))+'"').join(',');
+  });
+  const blob=new Blob(['\uFEFF'+[headers.join(','),...rows].join(String.fromCharCode(10))],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`STC_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════
+//  KPI — 조업시간 설정 (localStorage)
+// ══════════════════════════════════════
+const KPI_DEFAULT_MINS = 960; // 16H/일 기본값
+const KPI_STORAGE_KEY  = 'stc_kpi_hours_v1';
+
+function getKpiHours() {
+  try { return JSON.parse(localStorage.getItem(KPI_STORAGE_KEY)) || {}; } catch(e) { return {}; }
+}
+
+function saveKpiHours() {
+  const saved = {};
+  document.querySelectorAll('.kpi-hour-input').forEach(inp => {
+    const line = inp.dataset.line;
+    const val  = parseInt(inp.value);
+    if(line && !isNaN(val) && val > 0) saved[line] = val;
+  });
+  localStorage.setItem(KPI_STORAGE_KEY, JSON.stringify(saved));
+  renderKPI();
+  alert('저장 완료 / บันทึกแล้ว');
+}
+
+function resetKpiHours() {
+  localStorage.removeItem(KPI_STORAGE_KEY);
+  document.querySelectorAll('.kpi-hour-input').forEach(inp => { inp.value = KPI_DEFAULT_MINS; });
+  renderKPI();
+}
+
+function renderKpiHoursGrid() {
+  const saved = getKpiHours();
+  // D/C + TP 설비 목록 수집
+  const lines = [...new Set(FILTERED.map(r => r.line))].sort();
+  if(!lines.length) { document.getElementById('kpiHoursGrid').innerHTML='<div style="color:#535870;font-size:12px;">데이터 없음</div>'; return; }
+  document.getElementById('kpiHoursGrid').innerHTML = lines.map(line => `
+    <div style="background:#242837;border-radius:8px;padding:8px 10px;border:1px solid #2e3248;">
+      <div style="font-size:11px;font-weight:700;color:#c4c9d9;margin-bottom:5px;">${line}</div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <input class="kpi-hour-input" data-line="${line}" type="number" min="1" max="1440"
+          value="${saved[line] || KPI_DEFAULT_MINS}"
+          style="width:70px;padding:4px 6px;border:1px solid #2e3248;border-radius:6px;font-size:12px;background:#1a1d27;color:#e8eaf0;">
+        <span style="font-size:10px;color:#535870;">분/일</span>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════
+//  KPI 렌더링
+// ══════════════════════════════════════
+function renderKPI() {
+  renderKpiHoursGrid();
+  const saved    = getKpiHours();
+  const typeF    = document.getElementById('kpiTypeFilter')?.value || 'all';
+  const from     = document.getElementById('dateFrom')?.value || '2026-06-01';
+  const to       = document.getElementById('dateTo')?.value   || new Date().toISOString().slice(0,10);
+  const dayCount = Math.max(1, Math.round((new Date(to)-new Date(from))/(1000*60*60*24))+1);
+
+  // 설비별 집계
+  const lineMap = {};
+  FILTERED.forEach(r => {
+    if(typeF !== 'all' && !r.type.includes(typeF)) return;
+    const key = r.line + '|' + (r.type||'') + '|' + (r.fac||'');
+    if(!lineMap[key]) lineMap[key] = { line:r.line, type:r.type, fac:r.fac, cnt:0, mins:0 };
+    lineMap[key].cnt++;
+    lineMap[key].mins += (r.mins || 0);
+  });
+
+  const rows = Object.values(lineMap).sort((a,b)=>a.line.localeCompare(b.line, undefined, {numeric:true}));
+
+  // 요약 메트릭
+  const totalCnt   = rows.reduce((s,r)=>s+r.cnt, 0);
+  const totalMins  = rows.reduce((s,r)=>s+r.mins, 0);
+  const avgMTTR    = totalCnt ? Math.round(totalMins/totalCnt) : 0;
+  const totalOper  = rows.reduce((s,r)=>s+(saved[r.line]||KPI_DEFAULT_MINS)*dayCount, 0);
+  const avgAvail   = totalOper ? Math.max(0, Math.round((totalOper-totalMins)/totalOper*100)) : 0;
+  document.getElementById('kpiSummary').innerHTML = `
+    <div class="metric accent"><div class="metric-icon">📋</div><div class="metric-label">집계 설비 수<small>จำนวนเครื่อง</small></div><div class="metric-value">${rows.length}<span style="font-size:12px;color:#535870;">대</span></div><div class="metric-sub">기간: ${dayCount}일</div></div>
+    <div class="metric warn"><div class="metric-icon">⏱</div><div class="metric-label">전체 MTTR<small>เฉลี่ยซ่อม</small></div><div class="metric-value">${avgMTTR}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">건당 평균</div></div>
+    <div class="metric success"><div class="metric-icon">⚡</div><div class="metric-label">평균 가동률<small>อัตราเดินเครื่อง</small></div><div class="metric-value">${avgAvail}<span style="font-size:12px;color:#535870;">%</span></div><div class="metric-sub">${avgAvail>=95?'✅ 양호':'⚠ 주의'}</div></div>
+    <div class="metric danger"><div class="metric-icon">🔴</div><div class="metric-label">총 정지시간<small>หยุดรวม</small></div><div class="metric-value">${totalMins.toLocaleString()}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">${Math.round(totalMins/60)}H</div></div>
+    <div class="metric info"><div class="metric-icon">🔢</div><div class="metric-label">총 고장건수<small>ครั้งเสียรวม</small></div><div class="metric-value">${totalCnt}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">설비 전체</div></div>`;
+
+  // 테이블
+  const tbody = document.getElementById('kpiBody');
+  if(!rows.length) {
+    tbody.innerHTML='<tr><td colspan="9" class="empty-msg">데이터 없음 / ไม่มีข้อมูล</td></tr>';
+    document.getElementById('kpiCount').textContent='';
+    return;
+  }
+
+  const typeBadge = t => {
+    const k = typeKey(t);
+    if(k==='DC') return '<span class="badge b-dc">D/C</span>';
+    if(k==='EF') return '<span class="badge b-ef">AL-EF</span>';
+    if(k==='TP') return '<span class="badge b-tp">Trim.P</span>';
+    return `<span class="badge b-other">${t}</span>`;
+  };
+
+  tbody.innerHTML = rows.map(r => {
+    const opMins  = (saved[r.line] || KPI_DEFAULT_MINS) * dayCount;
+    const mttr    = r.cnt ? Math.round(r.mins / r.cnt) : 0;
+    const avail   = opMins ? Math.max(0, Math.round((opMins - r.mins) / opMins * 100)) : 100;
+    const availColor = avail >= 98 ? '#10b981' : avail >= 95 ? '#f59e0b' : '#ef4444';
+    const availBg    = avail >= 98 ? '#064e3b' : avail >= 95 ? '#451a03' : '#450a0a';
+    const grade      = avail >= 98 ? '🟢 양호' : avail >= 95 ? '🟡 주의' : '🔴 불량';
+    return `<tr>
+      <td style="font-weight:700;color:#e8eaf0;">${r.line}</td>
+      <td>${typeBadge(r.type)}</td>
+      <td><span class="fac-badge">FAC-${r.fac}</span></td>
+      <td style="text-align:center;font-weight:700;color:#93c5fd;">${r.cnt}</td>
+      <td style="text-align:center;">
+        <div class="mins-bar">${r.mins.toLocaleString()}
+          <div class="mins-fill" style="width:${Math.min(r.mins/600*80,80)}px;background:#ef4444;"></div>
+        </div>
+      </td>
+      <td style="text-align:center;font-weight:700;color:#fcd34d;">${mttr}<small style="font-family:Sarabun;font-size:10px;color:#535870;"> นาที</small></td>
+      <td style="text-align:center;color:#535870;">${opMins.toLocaleString()}</td>
+      <td style="text-align:center;">
+        <span style="background:${availBg};color:${availColor};padding:3px 10px;border-radius:12px;font-weight:700;font-size:12px;">${avail}%</span>
+      </td>
+      <td style="text-align:center;">${grade}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('kpiCount').textContent = `총 ${rows.length}개 설비 / ${dayCount}일 기준`;
+
+  // 차트
+  renderKpiCharts(rows, saved, dayCount);
+}
+
+function renderKpiCharts(rows, saved, dayCount) {
+  destroyChart('chartMTTR');
+  destroyChart('chartAvail');
+  const top = rows.filter(r=>r.cnt>0).sort((a,b)=>b.mins/b.cnt - a.mins/a.cnt).slice(0,15);
+  const labels = top.map(r=>r.line);
+  const mttrData  = top.map(r=>r.cnt?Math.round(r.mins/r.cnt):0);
+  const availData = top.map(r=>{
+    const op = (saved[r.line]||KPI_DEFAULT_MINS)*dayCount;
+    return op?Math.max(0,Math.round((op-r.mins)/op*100)):100;
+  });
+  const availColors = availData.map(v=>v>=98?'#10b981':v>=95?'#f59e0b':'#ef4444');
+
+  charts['chartMTTR'] = new Chart(document.getElementById('chartMTTR'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'MTTR(분)',data:mttrData,backgroundColor:'rgba(245,158,11,0.7)',borderColor:'#f59e0b',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:'#2e3248'},ticks:{color:'#8b92a8'}},y:{grid:{display:false},ticks:{color:'#c4c9d9',font:{size:11}}}}}
+  });
+
+  charts['chartAvail'] = new Chart(document.getElementById('chartAvail'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'가동률(%)',data:availData,backgroundColor:availColors,borderWidth:0,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:80,max:100,grid:{color:'#2e3248'},ticks:{color:'#8b92a8',callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#c4c9d9',font:{size:11}}}}}
+  });
+}
+
+function exportKpiCSV() {
+  const saved = getKpiHours();
+  const from  = document.getElementById('dateFrom')?.value || '2026-06-01';
+  const to    = document.getElementById('dateTo')?.value   || new Date().toISOString().slice(0,10);
+  const dayCount = Math.max(1, Math.round((new Date(to)-new Date(from))/(1000*60*60*24))+1);
+  const lineMap = {};
+  FILTERED.forEach(r=>{
+    const key=r.line+'|'+(r.type||'')+'|'+(r.fac||'');
+    if(!lineMap[key]) lineMap[key]={line:r.line,type:r.type,fac:r.fac,cnt:0,mins:0};
+    lineMap[key].cnt++; lineMap[key].mins+=r.mins||0;
+  });
+  const rows=Object.values(lineMap).sort((a,b)=>a.line.localeCompare(b.line,undefined,{numeric:true}));
+  const headers=['설비','TYPE','FAC','고장건수','총정지(분)','MTTR(분)','조업시간(분)','가동률(%)'];
+  const csvRows=rows.map(r=>{
+    const op=(saved[r.line]||KPI_DEFAULT_MINS)*dayCount;
+    const mttr=r.cnt?Math.round(r.mins/r.cnt):0;
+    const avail=op?Math.max(0,Math.round((op-r.mins)/op*100)):100;
+    return [r.line,r.type,r.fac,r.cnt,r.mins,mttr,op,avail].join(',');
+  });
+  const blob=new Blob(['\uFEFF'+[headers.join(','),...csvRows].join('\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`STC_KPI_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════
+//  유틸
+// ══════════════════════════════════════
+function showLoading(show){document.getElementById('loadingOverlay').style.display=show?'flex':'none';}
+function setConnStatus(state,text){
+  const dot=document.getElementById('connDot');
+  dot.className='status-dot'+(state?' '+state:'');
+  document.getElementById('connText').textContent=text;
+}
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  if(name==='kpi') renderKPI();
+  if(name==='report') renderReport();
+  if(name==='weekly') renderWeekly();
+  if(name==='ai') initAiTab();
+}
+
+// ══════════════════════════════════════
+//  분석 리포트
+// ══════════════════════════════════════
+function renderReport() {
+  const d = FILTERED;
+  const from = document.getElementById('dateFrom')?.value || '-';
+  const to   = document.getElementById('dateTo')?.value   || '-';
+  document.getElementById('reportPeriod').textContent = `${from} ~ ${to} (총 ${d.length}건 / ${new Set(d.map(r=>r.date)).size}일)`;
+
+  renderReportSummary(d);
+  renderReportRank(d);
+  renderReportRepeat(d);
+  renderReportDist(d);
+}
+
+// 1. 기간 통계 요약
+function renderReportSummary(d) {
+  const total     = d.length;
+  const totalMins = d.reduce((s,r)=>s+(r.mins||0),0);
+  const mttr      = total ? Math.round(totalMins/total) : 0;
+  const days      = new Set(d.map(r=>r.date)).size;
+  const dcCnt     = d.filter(r=>typeKey(r.type)==='DC').length;
+  const efCnt     = d.filter(r=>typeKey(r.type)==='EF').length;
+  const tpCnt     = d.filter(r=>typeKey(r.type)==='TP').length;
+  document.getElementById('reportSummary').innerHTML = `
+    <div class="metric accent"><div class="metric-icon">📋</div><div class="metric-label">총 고장건수<small>ครั้งเสียรวม</small></div><div class="metric-value">${total}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">${days}일 기간</div></div>
+    <div class="metric warn"><div class="metric-icon">⏱</div><div class="metric-label">총 정지시간<small>เวลาหยุดรวม</small></div><div class="metric-value">${totalMins.toLocaleString()}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">${Math.round(totalMins/60)}H</div></div>
+    <div class="metric info"><div class="metric-icon">📊</div><div class="metric-label">평균 MTTR<small>เฉลี่ยซ่อม</small></div><div class="metric-value">${mttr}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">건당 평균</div></div>
+    <div class="metric success"><div class="metric-icon">⚙️</div><div class="metric-label">D/C 건수<small>งาน D/C</small></div><div class="metric-value">${dcCnt}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">${total?Math.round(dcCnt/total*100):0}%</div></div>
+    <div class="metric danger"><div class="metric-icon">🔥</div><div class="metric-label">EF / TP 건수<small>งาน EF/TP</small></div><div class="metric-value">${efCnt+tpCnt}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">EF ${efCnt} · TP ${tpCnt}</div></div>`;
+}
+
+// 2. 설비별 순위
+function renderReportRank(d) {
+  destroyChart('chartRankTop');
+  const map = {};
+  d.forEach(r=>{
+    if(!map[r.line]) map[r.line]={line:r.line,type:r.type,cnt:0,mins:0};
+    map[r.line].cnt++; map[r.line].mins+=(r.mins||0);
+  });
+  const ranked = Object.values(map).sort((a,b)=>b.cnt-a.cnt || b.mins-a.mins).slice(0,10);
+
+  if(!ranked.length){
+    document.getElementById('reportRankList').innerHTML='<div class="empty-msg">데이터 없음</div>';
+    return;
+  }
+
+  charts['chartRankTop'] = new Chart(document.getElementById('chartRankTop'),{
+    type:'bar',
+    data:{labels:ranked.map(r=>r.line),datasets:[{label:'고장건수',data:ranked.map(r=>r.cnt),backgroundColor:'rgba(239,68,68,0.7)',borderColor:'#ef4444',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{stepSize:1,color:'#8b92a8'},grid:{color:'#2e3248'}},y:{grid:{display:false},ticks:{color:'#c4c9d9',font:{size:11}}}}}
+  });
+
+  document.getElementById('reportRankList').innerHTML = ranked.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #1f2235;">
+      <div style="width:22px;height:22px;border-radius:50%;background:${i<3?'#ef4444':'#2e3248'};color:${i<3?'#fff':'#8b92a8'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">${i+1}</div>
+      <div style="flex:1;">
+        <div style="font-size:12px;font-weight:700;color:#e8eaf0;">${r.line} ${typeBadge(r.type)}</div>
+        <div style="font-size:10px;color:#535870;">총 ${r.mins.toLocaleString()}분 정지</div>
+      </div>
+      <div style="font-size:15px;font-weight:700;color:#fca5a5;">${r.cnt}<span style="font-size:10px;color:#535870;">건</span></div>
+    </div>`).join('');
+}
+
+// 3. 반복고장 분석
+function renderReportRepeat(d) {
+  // 설비 + 증상 첫 5글자 기준 그룹핑 (간단 유사도)
+  const map = {};
+  d.forEach(r=>{
+    const symptomKey = (r.before||'').trim().slice(0,8);
+    if(!symptomKey) return;
+    const key = r.line+'|'+symptomKey;
+    if(!map[key]) map[key] = {line:r.line, type:r.type, symptom:r.before, items:[]};
+    map[key].items.push(r);
+  });
+  const repeats = Object.values(map).filter(g=>g.items.length>=2).sort((a,b)=>b.items.length-a.items.length);
+
+  if(!repeats.length){
+    document.getElementById('reportRepeatList').innerHTML = '<div style="font-size:12px;color:#6ee7b7;background:#0d2218;border-radius:8px;padding:12px;">✅ 기간 내 반복 고장 없음 / ไม่มีความเสียซ้ำ</div>';
+    return;
+  }
+
+  document.getElementById('reportRepeatList').innerHTML = repeats.map(g=>`
+    <div style="background:#2a1212;border:1px solid #7f1d1d;border-radius:8px;padding:10px 14px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px;">
+        <div>
+          <span style="font-size:13px;font-weight:700;color:#e8eaf0;">${g.line}</span> ${typeBadge(g.type)}
+          <span style="background:#450a0a;color:#fca5a5;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:6px;">${g.items.length}회 반복</span>
+        </div>
+        <div style="font-size:10px;color:#535870;">${g.items.map(i=>i.date).join(', ')}</div>
+      </div>
+      <div style="font-size:12px;color:#fca5a5;margin-top:6px;font-weight:600;">증상: ${g.symptom}</div>
+      <div style="font-size:11px;color:#8b92a8;margin-top:4px;">조치: ${[...new Set(g.items.map(i=>i.after).filter(Boolean))].join(' / ')||'-'}</div>
+    </div>`).join('');
+}
+
+// 4. FAC / TYPE 분포
+function renderReportDist(d) {
+  destroyChart('chartReportFac');
+  destroyChart('chartReportType');
+
+  const facMap = {};
+  d.forEach(r=>{const f=r.fac||'기타';facMap[f]=(facMap[f]||0)+1;});
+  const facLabels = Object.keys(facMap).sort();
+  charts['chartReportFac'] = new Chart(document.getElementById('chartReportFac'),{
+    type:'bar',
+    data:{labels:facLabels.map(f=>'FAC-'+f),datasets:[{label:'건수',data:facLabels.map(f=>facMap[f]),backgroundColor:'rgba(139,92,246,0.7)',borderColor:'#8b5cf6',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,color:'#8b92a8'},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#c4c9d9'}}}}
+  });
+
+  const typeMap = {};
+  d.forEach(r=>{const k=typeKey(r.type);if(['DC','EF','TP'].includes(k))typeMap[k]=(typeMap[k]||0)+1;});
+  const labelMap = {DC:'D/C 다이캐스팅',EF:'AL-Electric Furnce',TP:'Trimming Press'};
+  const colorMap = {DC:'#2563eb',EF:'#10b981',TP:'#f59e0b'};
+  const tKeys = Object.keys(typeMap);
+  charts['chartReportType'] = new Chart(document.getElementById('chartReportType'),{
+    type:'doughnut',
+    data:{labels:tKeys.map(k=>labelMap[k]),datasets:[{data:tKeys.map(k=>typeMap[k]),backgroundColor:tKeys.map(k=>colorMap[k]),borderColor:'#1a1d27',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#c4c9d9',font:{size:11},padding:10}}}}
+  });
+}
+
+// PDF 다운로드
+async function downloadReportPDF() {
+  const el = document.getElementById('reportCapture');
+  const btn = event?.target;
+  const originalText = btn ? btn.textContent : '';
+  if(btn){ btn.textContent='⏳ 생성 중...'; btn.disabled=true; }
+
+  try {
+    const canvas = await html2canvas(el, {
+      backgroundColor:'#0f1117',
+      scale:2,
+      useCORS:true
+    });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','mm','a4');
+    const pageWidth  = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth  = pageWidth;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = 0;
+
+    pdf.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
+    heightLeft -= pageHeight;
+
+    while(heightLeft > 0){
+      position = heightLeft - imgHeight;
+      pdf.addPage();
+      pdf.addImage(imgData,'PNG',0,position,imgWidth,imgHeight);
+      heightLeft -= pageHeight;
+    }
+
+    const from = document.getElementById('dateFrom')?.value || '';
+    const to   = document.getElementById('dateTo')?.value || '';
+    pdf.save(`STC_분석리포트_${from}_${to}.pdf`);
+  } catch(e) {
+    alert('PDF 생성 중 오류가 발생했습니다: ' + e.message);
+  } finally {
+    if(btn){ btn.textContent=originalText; btn.disabled=false; }
+  }
+}
+
+// ══════════════════════════════════════
+//  주간 비교
+// ══════════════════════════════════════
+const WEEKLY_SNAPSHOT_KEY = 'stc_weekly_snapshots_v1';
+
+// ISO 기준 해당 날짜가 속한 주의 월요일/일요일 반환 (YYYY-MM-DD)
+function getWeekRange(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDay(); // 0=일 1=월 ... 6=토
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(d); mon.setDate(d.getDate() + diffToMon);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const fmt = x => x.toISOString().slice(0,10);
+  return { start: fmt(mon), end: fmt(sun), label: `${fmt(mon).slice(5)}~${fmt(sun).slice(5)}` };
+}
+
+function weekKey(dateStr) { return getWeekRange(dateStr).start; } // 월요일 날짜를 주 식별자로 사용
+
+// 기간 필터(from~to) 범위 내 데이터만 주 단위로 그룹핑
+function buildWeeklyStats(fromDate, toDate) {
+  const saved = getKpiHours();
+  const byWeek = {};
+  const sourceData = RAW_DATA.filter(r => {
+    if(!r.date) return false;
+    if(fromDate && r.date < fromDate) return false;
+    if(toDate   && r.date > toDate)   return false;
+    return true;
+  });
+  sourceData.forEach(r => {
+    const wk = weekKey(r.date);
+    if(!byWeek[wk]) byWeek[wk] = { range: getWeekRange(r.date), items: [] };
+    byWeek[wk].items.push(r);
+  });
+
+  const weeks = Object.keys(byWeek).sort();
+  return weeks.map(wk => {
+    const items = byWeek[wk].items;
+    const cnt = items.length;
+    const mins = items.reduce((s,r)=>s+(r.mins||0), 0);
+    const mttr = cnt ? Math.round(mins/cnt) : 0;
+
+    // 가동률: 주간(7일) × 설비별 조업시간 합 (분모는 전체 운용설비 기준 - 항상 RAW_DATA 전체)
+    const linesAll = [...new Set(RAW_DATA.map(r=>r.line))];
+    const totalOper = linesAll.reduce((s,l)=>s+(saved[l]||KPI_DEFAULT_MINS)*7, 0);
+    const avail = totalOper ? Math.max(0, Math.round((totalOper-mins)/totalOper*100)) : 100;
+
+    // 반복고장: 같은 설비+증상 앞 8글자 기준 2회 이상
+    const repMap = {};
+    items.forEach(r=>{
+      const sk = (r.before||'').trim().slice(0,8);
+      if(!sk) return;
+      const k = r.line+'|'+sk;
+      repMap[k] = (repMap[k]||0)+1;
+    });
+    const repeatCnt = Object.values(repMap).filter(c=>c>=2).length;
+
+    return { weekKey:wk, range:byWeek[wk].range, cnt, mins, mttr, avail, repeatCnt, items };
+  });
+}
+
+function renderWeekly() {
+  const fromDate = document.getElementById('dateFrom')?.value || '2026-06-01';
+  const toDate   = document.getElementById('dateTo')?.value   || '';
+  const stats = buildWeeklyStats(fromDate, toDate);
+  if(!stats.length) {
+    document.getElementById('weeklyCompareSummary').innerHTML = '<div class="empty-msg">데이터 없음 / ไม่มีข้อมูล</div>';
+    return;
+  }
+
+  const labels = stats.map(s=>s.range.label);
+
+  // ── 이번주 vs 지난주 요약 ──
+  const cur  = stats[stats.length-1];
+  const prev = stats.length>=2 ? stats[stats.length-2] : null;
+  const diff = (a,b) => prev ? a-b : null;
+  const arrow = v => v===null ? '' : v>0 ? `<span style="color:#fca5a5;">▲${v}</span>` : v<0 ? `<span style="color:#6ee7b7;">▼${Math.abs(v)}</span>` : `<span style="color:#535870;">-</span>`;
+  const arrowInv = v => v===null ? '' : v>0 ? `<span style="color:#6ee7b7;">▲${v}</span>` : v<0 ? `<span style="color:#fca5a5;">▼${Math.abs(v)}</span>` : `<span style="color:#535870;">-</span>`; // 가동률은 오를수록 좋음
+
+  document.getElementById('weeklyCompareSummary').innerHTML = `
+    <div class="metrics">
+      <div class="metric accent"><div class="metric-icon">📋</div><div class="metric-label">고장건수<small>ครั้งเสีย</small></div><div class="metric-value">${cur.cnt}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">${arrow(diff(cur.cnt,prev?.cnt))} (지난주 ${prev?prev.cnt:'-'})</div></div>
+      <div class="metric warn"><div class="metric-icon">⏱</div><div class="metric-label">총 정지시간<small>เวลาหยุด</small></div><div class="metric-value">${cur.mins.toLocaleString()}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">${arrow(diff(cur.mins,prev?.mins))} (지난주 ${prev?prev.mins:'-'})</div></div>
+      <div class="metric info"><div class="metric-icon">📊</div><div class="metric-label">MTTR<small>เฉลี่ย</small></div><div class="metric-value">${cur.mttr}<span style="font-size:12px;color:#535870;">분</span></div><div class="metric-sub">${arrow(diff(cur.mttr,prev?.mttr))} (지난주 ${prev?prev.mttr:'-'})</div></div>
+      <div class="metric success"><div class="metric-icon">⚡</div><div class="metric-label">가동률<small>อัตราเดิน</small></div><div class="metric-value">${cur.avail}<span style="font-size:12px;color:#535870;">%</span></div><div class="metric-sub">${arrowInv(diff(cur.avail,prev?.avail))} (지난주 ${prev?prev.avail+'%':'-'})</div></div>
+      <div class="metric danger"><div class="metric-icon">🔁</div><div class="metric-label">반복고장<small>เสียซ้ำ</small></div><div class="metric-value">${cur.repeatCnt}<span style="font-size:12px;color:#535870;">건</span></div><div class="metric-sub">${arrow(diff(cur.repeatCnt,prev?.repeatCnt))} (지난주 ${prev?prev.repeatCnt:'-'})</div></div>
+    </div>
+    <div style="font-size:11px;color:#535870;margin-top:8px;">이번주: ${cur.range.start} ~ ${cur.range.end}${prev?` · 지난주: ${prev.range.start} ~ ${prev.range.end}`:''}</div>`;
+
+  // ── 추이 차트 5종 ──
+  destroyChart('chartWkCount'); destroyChart('chartWkMins'); destroyChart('chartWkMttr'); destroyChart('chartWkAvail'); destroyChart('chartWkRepeat');
+
+  charts['chartWkCount'] = new Chart(document.getElementById('chartWkCount'),{
+    type:'line',
+    data:{labels,datasets:[{label:'고장건수',data:stats.map(s=>s.cnt),borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#ef4444',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:'#8b92a8',stepSize:1},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#8b92a8',font:{size:10}}}}}
+  });
+  charts['chartWkMins'] = new Chart(document.getElementById('chartWkMins'),{
+    type:'line',
+    data:{labels,datasets:[{label:'정지시간',data:stats.map(s=>s.mins),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#f59e0b',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:'#8b92a8'},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#8b92a8',font:{size:10}}}}}
+  });
+  charts['chartWkMttr'] = new Chart(document.getElementById('chartWkMttr'),{
+    type:'line',
+    data:{labels,datasets:[{label:'MTTR',data:stats.map(s=>s.mttr),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.1)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#8b5cf6',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:'#8b92a8'},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#8b92a8',font:{size:10}}}}}
+  });
+  charts['chartWkAvail'] = new Chart(document.getElementById('chartWkAvail'),{
+    type:'line',
+    data:{labels,datasets:[{label:'가동률',data:stats.map(s=>s.avail),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,0.1)',fill:true,tension:0.3,pointRadius:4,pointBackgroundColor:'#10b981',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:80,max:100,ticks:{color:'#8b92a8',callback:v=>v+'%'},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#8b92a8',font:{size:10}}}}}
+  });
+  charts['chartWkRepeat'] = new Chart(document.getElementById('chartWkRepeat'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'반복고장',data:stats.map(s=>s.repeatCnt),backgroundColor:'rgba(239,68,68,0.6)',borderColor:'#ef4444',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:'#8b92a8',stepSize:1},grid:{color:'#2e3248'}},x:{grid:{display:false},ticks:{color:'#8b92a8',font:{size:10}}}}}
+  });
+
+  // ── 설비별 주간 비교 테이블 ──
+  renderWeeklyTable(cur, prev);
+
+  // ── 저장된 스냅샷 목록 ──
+  renderSnapshotList();
+}
+
+function renderWeeklyTable(cur, prev) {
+  const curMap = {}, prevMap = {};
+  cur.items.forEach(r=>{
+    if(!curMap[r.line]) curMap[r.line]={line:r.line,type:r.type,cnt:0,mins:0};
+    curMap[r.line].cnt++; curMap[r.line].mins+=(r.mins||0);
+  });
+  if(prev) prev.items.forEach(r=>{
+    if(!prevMap[r.line]) prevMap[r.line]={line:r.line,type:r.type,cnt:0,mins:0};
+    prevMap[r.line].cnt++; prevMap[r.line].mins+=(r.mins||0);
+  });
+
+  const allLines = [...new Set([...Object.keys(curMap), ...Object.keys(prevMap)])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if(!allLines.length){
+    document.getElementById('weeklyTableBody').innerHTML='<tr><td colspan="8" class="empty-msg">데이터 없음</td></tr>';
+    document.getElementById('weeklyTableCount').textContent='';
+    return;
+  }
+
+  document.getElementById('weeklyTableBody').innerHTML = allLines.map(line=>{
+    const c = curMap[line] || {cnt:0,mins:0,type:(prevMap[line]||{}).type};
+    const p = prevMap[line] || {cnt:0,mins:0};
+    const type = c.type || p.type || '';
+    const cntDiff = c.cnt - p.cnt;
+    const trend = cntDiff>0 ? '🔺 증가' : cntDiff<0 ? '🔻 감소' : '➖ 동일';
+    const trendColor = cntDiff>0 ? '#fca5a5' : cntDiff<0 ? '#6ee7b7' : '#535870';
+    return `<tr>
+      <td style="font-weight:700;color:#e8eaf0;">${line}</td>
+      <td>${typeBadge(type)}</td>
+      <td style="text-align:center;color:#8b92a8;">${p.cnt}</td>
+      <td style="text-align:center;font-weight:700;color:#93c5fd;">${c.cnt}</td>
+      <td style="text-align:center;font-weight:700;color:${trendColor};">${cntDiff>0?'+':''}${cntDiff}</td>
+      <td style="text-align:center;color:#8b92a8;">${p.mins}</td>
+      <td style="text-align:center;color:#fcd34d;">${c.mins}</td>
+      <td style="text-align:center;color:${trendColor};font-size:11px;">${trend}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('weeklyTableCount').textContent = `총 ${allLines.length}개 설비`;
+}
+
+function renderSnapshotList() {
+  const snaps = getSavedSnapshots();
+  const el = document.getElementById('weeklySnapshotList');
+  const keys = Object.keys(snaps);
+  if(!keys.length){ el.innerHTML = '<div style="font-size:11px;color:#535870;">저장된 스냅샷이 없습니다.</div>'; return; }
+  const sorted = keys.sort().reverse();
+  el.innerHTML = sorted.map(wk=>{
+    const s = snaps[wk];
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #1f2235;font-size:12px;">
+      <div><strong style="color:#e8eaf0;">${s.range.start} ~ ${s.range.end}</strong> <span style="color:#535870;">(저장: ${s.savedAt})</span></div>
+      <div style="display:flex;gap:14px;color:#8b92a8;">
+        <span>건수 <strong style="color:#fca5a5;">${s.cnt}</strong></span>
+        <span>정지 <strong style="color:#fcd34d;">${s.mins}분</strong></span>
+        <span>MTTR <strong style="color:#c4b5fd;">${s.mttr}분</strong></span>
+        <span>가동률 <strong style="color:#6ee7b7;">${s.avail}%</strong></span>
+        <button onclick="deleteSnapshot('${wk}')" style="background:none;border:none;color:#535870;cursor:pointer;font-size:11px;">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function getSavedSnapshots() {
+  try { return JSON.parse(localStorage.getItem(WEEKLY_SNAPSHOT_KEY)) || {}; } catch(e) { return {}; }
+}
+
+function saveWeekSnapshot() {
+  const fromDate = document.getElementById('dateFrom')?.value || '2026-06-01';
+  const toDate   = document.getElementById('dateTo')?.value   || '';
+  const stats = buildWeeklyStats(fromDate, toDate);
+  if(!stats.length){ alert('저장할 데이터가 없습니다.'); return; }
+
+  // 필터의 dateTo가 속한 주를 우선 저장 (사용자가 기간을 지정한 경우 반영)
+  let cur = stats[stats.length-1];
+  if(toDate) {
+    const targetWk = weekKey(toDate);
+    const matched = stats.find(s => s.weekKey === targetWk);
+    if(matched) cur = matched;
+  }
+
+  const snaps = getSavedSnapshots();
+  snaps[cur.weekKey] = {
+    range: cur.range, cnt: cur.cnt, mins: cur.mins, mttr: cur.mttr, avail: cur.avail, repeatCnt: cur.repeatCnt,
+    savedAt: new Date().toISOString().slice(0,16).replace('T',' ')
+  };
+  localStorage.setItem(WEEKLY_SNAPSHOT_KEY, JSON.stringify(snaps));
+  alert(`${cur.range.start} ~ ${cur.range.end} 주차 스냅샷 저장 완료`);
+  renderSnapshotList();
+}
+
+function deleteSnapshot(wk) {
+  if(!confirm('이 스냅샷을 삭제하시겠습니까?')) return;
+  const snaps = getSavedSnapshots();
+  delete snaps[wk];
+  localStorage.setItem(WEEKLY_SNAPSHOT_KEY, JSON.stringify(snaps));
+  renderSnapshotList();
+}
+
+function exportWeeklyCSV() {
+  const fromDate = document.getElementById('dateFrom')?.value || '2026-06-01';
+  const toDate   = document.getElementById('dateTo')?.value   || '';
+  const stats = buildWeeklyStats(fromDate, toDate);
+  if(!stats.length){ alert('데이터가 없습니다.'); return; }
+  const cur = stats[stats.length-1];
+  const prev = stats.length>=2 ? stats[stats.length-2] : null;
+  const curMap={}, prevMap={};
+  cur.items.forEach(r=>{ if(!curMap[r.line])curMap[r.line]={cnt:0,mins:0,type:r.type}; curMap[r.line].cnt++; curMap[r.line].mins+=(r.mins||0); });
+  if(prev) prev.items.forEach(r=>{ if(!prevMap[r.line])prevMap[r.line]={cnt:0,mins:0}; prevMap[r.line].cnt++; prevMap[r.line].mins+=(r.mins||0); });
+  const allLines=[...new Set([...Object.keys(curMap),...Object.keys(prevMap)])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const headers=['설비','TYPE','지난주건수','이번주건수','증감','지난주정지분','이번주정지분'];
+  const rows=allLines.map(line=>{
+    const c=curMap[line]||{cnt:0,mins:0,type:''}; const p=prevMap[line]||{cnt:0,mins:0};
+    return [line,c.type,p.cnt,c.cnt,c.cnt-p.cnt,p.mins,c.mins].join(',');
+  });
+  const blob=new Blob(['\uFEFF'+[headers.join(','),...rows].join('\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`STC_주간비교_${cur.range.start}.csv`;a.click();URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════
+//  AI 설비 분석 (Claude API)
+// ══════════════════════════════════════
+const AI_KEY_STORAGE = 'stc_ai_api_key_v1';
+const AI_MODEL = 'claude-sonnet-4-6';
+let aiResultRawText = '';
+
+function getAiApiKey() {
+  return localStorage.getItem(AI_KEY_STORAGE) || '';
+}
+
+function saveAiApiKey() {
+  const key = document.getElementById('aiApiKey').value.trim();
+  if(!key) { alert('API 키를 입력해주세요.'); return; }
+  localStorage.setItem(AI_KEY_STORAGE, key);
+  updateAiKeyStatus();
+  alert('API 키가 저장되었습니다.');
+}
+
+function clearAiApiKey() {
+  if(!confirm('저장된 API 키를 삭제하시겠습니까?')) return;
+  localStorage.removeItem(AI_KEY_STORAGE);
+  document.getElementById('aiApiKey').value = '';
+  updateAiKeyStatus();
+}
+
+function updateAiKeyStatus() {
+  const key = getAiApiKey();
+  const el = document.getElementById('aiKeyStatus');
+  if(key) {
+    el.textContent = `✅ 저장됨 (${key.slice(0,10)}...${key.slice(-4)})`;
+    el.style.color = '#6ee7b7';
+    document.getElementById('aiApiKey').value = key;
+  } else {
+    el.textContent = '키가 저장되어 있지 않습니다';
+    el.style.color = '#535870';
+  }
+}
+
+function toggleAiKeyVisibility() {
+  const input = document.getElementById('aiApiKey');
+  const btn = document.getElementById('aiKeyToggleBtn');
+  if(input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁';
+  }
+}
+
+function initAiTab() {
+  updateAiKeyStatus();
+}
+
+// 분석용 데이터 요약 생성 (토큰 절약을 위해 통계만 추출, 원본 전체 미전송)
+function buildAiDataSummary() {
+  const d = FILTERED;
+  const from = document.getElementById('dateFrom')?.value || '-';
+  const to   = document.getElementById('dateTo')?.value   || '-';
+
+  // 설비별 집계
+  const lineMap = {};
+  d.forEach(r=>{
+    if(!lineMap[r.line]) lineMap[r.line] = {line:r.line, type:r.type, fac:r.fac, cnt:0, mins:0, symptoms:[]};
+    lineMap[r.line].cnt++;
+    lineMap[r.line].mins += (r.mins||0);
+    if(r.before) lineMap[r.line].symptoms.push({date:r.date, before:r.before, after:r.after, part:r.part});
+  });
+  const lines = Object.values(lineMap).sort((a,b)=>b.cnt-a.cnt);
+
+  // 반복고장 그룹
+  const repMap = {};
+  d.forEach(r=>{
+    const sk=(r.before||'').trim().slice(0,8);
+    if(!sk) return;
+    const k=r.line+'|'+sk;
+    if(!repMap[k]) repMap[k]={line:r.line, symptom:r.before, dates:[], after:new Set()};
+    repMap[k].dates.push(r.date);
+    if(r.after) repMap[k].after.add(r.after);
+  });
+  const repeats = Object.values(repMap).filter(g=>g.dates.length>=2);
+
+  const totalMins = d.reduce((s,r)=>s+(r.mins||0),0);
+
+  return {
+    period: `${from} ~ ${to}`,
+    totalCount: d.length,
+    totalMins,
+    mttr: d.length ? Math.round(totalMins/d.length) : 0,
+    equipmentList: lines.slice(0,20).map(l=>({
+      설비: l.line, 유형: l.type, FAC: l.fac, 고장건수: l.cnt, 정지시간분: l.mins,
+      증상목록: l.symptoms.slice(0,5).map(s=>`[${s.date}] ${s.before} → 조치: ${s.after||'-'} (부품: ${s.part||'-'})`)
+    })),
+    repeatFailures: repeats.map(g=>({
+      설비: g.line, 증상: g.symptom, 발생일: g.dates, 조치내용: [...g.after]
+    }))
+  };
+}
+
+async function runAiAnalysis() {
+  const apiKey = getAiApiKey();
+  if(!apiKey) { alert('먼저 API 키를 입력하고 저장해주세요.'); return; }
+  if(!FILTERED.length) { alert('분석할 데이터가 없습니다. 기간을 확인해주세요.'); return; }
+
+  const scopes = [...document.querySelectorAll('.ai-scope:checked')].map(c=>c.value);
+  if(!scopes.length) { alert('분석 항목을 1개 이상 선택해주세요.'); return; }
+
+  const btn = document.getElementById('aiRunBtn');
+  const originalText = btn.textContent;
+  btn.textContent = '⏳ 분석 중...';
+  btn.disabled = true;
+
+  try {
+    const summary = buildAiDataSummary();
+
+    let instructions = '당신은 다이캐스팅 공장의 설비 유지보수 전문가입니다. 아래 제공된 기간 내 설비 고장 데이터를 분석하여 보고서를 작성하세요.\n\n';
+    instructions += '다음 항목을 포함하세요 (한국어로 작성):\n';
+    if(scopes.includes('root'))   instructions += '1. 원인 분석 및 개선 제안 — 데이터에서 보이는 주요 고장 원인 패턴을 분석하고, 실무적으로 적용 가능한 구체적 개선 방안을 제시하세요.\n';
+    if(scopes.includes('repeat')) instructions += '2. 반복고장 패턴 진단 — 반복고장 목록을 보고 근본 원인(부품 노후, 정비주기 미준수, 작업방법 문제 등)을 추정하고 우선 조치가 필요한 설비를 짚어주세요.\n';
+    if(scopes.includes('risk'))   instructions += '3. 설비별 위험도 예측 — 고장 빈도와 정지시간을 근거로 다음 기간에 고장 가능성이 높은 설비 TOP5를 선정하고 예방 점검 우선순위를 제시하세요.\n';
+    instructions += '\n작성 규칙:\n';
+    instructions += '- 마크다운 문법을 사용하세요 (## 제목, **굵게**, 표, 목록 등) — 현재 사이트에서 자동으로 서식이 적용됩니다.\n';
+    instructions += '- 현장 관리자가 바로 읽고 실행할 수 있도록 명확하고 간결하게, 표와 불릿포인트를 적극 활용하세요.\n';
+    instructions += '- 추측이 필요한 부분은 "추정됨"이라고 명시하세요.\n';
+    instructions += '- 한국어 보고서 전체를 작성한 뒤, 맨 마지막에 구분선(---)을 넣고 "## 🇹🇭 สรุปภาษาไทย" 제목으로 핵심 요약(기간 통계, 가장 심각한 설비, 권장 조치 3가지 정도)을 태국어로 간결하게 작성하세요. 태국 현장 작업자가 빠르게 읽을 수 있도록 짧게 작성하세요.\n\n';
+    instructions += '【분석 대상 데이터】\n' + JSON.stringify(summary, null, 1);
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: instructions }]
+      })
+    });
+
+    if(!resp.ok) {
+      const errBody = await resp.text();
+      throw new Error(`API 오류 (${resp.status}): ${errBody.slice(0,200)}`);
+    }
+
+    const data = await resp.json();
+    const text = (data.content || []).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+
+    aiResultRawText = text || '';
+    document.getElementById('aiResultPeriod').textContent = `(${summary.period} · 총 ${summary.totalCount}건 분석)`;
+    document.getElementById('aiResultBody').innerHTML = text ? markdownToHtml(text) : '<div class="empty-msg">분석 결과가 비어 있습니다.</div>';
+    document.getElementById('aiResultCard').style.display = 'block';
+    document.getElementById('aiEmptyMsg').style.display = 'none';
+    document.getElementById('aiResultCard').scrollIntoView({behavior:'smooth', block:'start'});
+
+  } catch(e) {
+    alert('AI 분석 중 오류가 발생했습니다.\n\n' + e.message + '\n\n· API 키가 올바른지 확인해주세요.\n· 콘솔(F12)에서 자세한 오류를 확인할 수 있습니다.');
+    console.error(e);
+  } finally {
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+}
+
+function copyAiResult() {
+  if(!aiResultRawText) return;
+  navigator.clipboard.writeText(aiResultRawText).then(()=>alert('결과가 클립보드에 복사되었습니다.'));
+}
+
+// ── 간단 마크다운 → HTML 변환기 (제목/굵게/목록/표/구분선/인용 지원) ──
+function markdownToHtml(md) {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  let html = '';
+  let inList = false;
+  let inTable = false;
+  let tableRows = [];
+
+  const closeList = () => { if(inList) { html += '</ul>'; inList = false; } };
+  const flushTable = () => {
+    if(!tableRows.length) return;
+    const header = tableRows[0];
+    const bodyRows = tableRows.slice(2); // 1번째 줄은 헤더, 2번째는 구분선(---)
+    html += '<div style="overflow-x:auto;margin:10px 0;"><table style="width:100%;border-collapse:collapse;font-size:12px;">';
+    html += '<thead><tr>' + header.map(h=>`<th style="text-align:left;padding:7px 10px;background:#242837;color:#93c5fd;border-bottom:1px solid #2e3248;white-space:nowrap;">${inlineMd(h)}</th>`).join('') + '</tr></thead>';
+    html += '<tbody>' + bodyRows.map(r=>'<tr>'+r.map(c=>`<td style="padding:6px 10px;border-bottom:1px solid #1f2235;color:#d4d8e3;">${inlineMd(c)}</td>`).join('')+'</tr>').join('') + '</tbody>';
+    html += '</table></div>';
+    tableRows = [];
+    inTable = false;
+  };
+
+  function inlineMd(s) {
+    return s
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong style="color:#fff;">$1</strong>')
+      .replace(/`([^`]+)`/g, '<code style="background:#1f2235;color:#fcd34d;padding:1px 5px;border-radius:4px;font-size:12px;">$1</code>');
+  }
+
+  for (let raw of lines) {
+    const line = raw;
+
+    // 표 행 감지
+    if (/^\s*\|.+\|\s*$/.test(line)) {
+      inTable = true;
+      const cells = line.trim().slice(1,-1).split('|').map(c=>c.trim());
+      tableRows.push(cells);
+      continue;
+    } else if (inTable) {
+      flushTable();
+    }
+
+    if (/^\s*$/.test(line)) { closeList(); continue; }
+
+    if (/^---+$/.test(line.trim())) { closeList(); html += '<hr style="border:none;border-top:1px solid #2e3248;margin:16px 0;">'; continue; }
+
+    let m;
+    if ((m = line.match(/^###\s+(.*)$/))) { closeList(); html += `<h4 style="font-size:13px;font-weight:700;color:#e8eaf0;margin:14px 0 6px;">${inlineMd(m[1])}</h4>`; continue; }
+    if ((m = line.match(/^##\s+(.*)$/)))  { closeList(); html += `<h3 style="font-size:15px;font-weight:700;color:#fff;margin:18px 0 8px;padding-top:8px;border-top:1px solid #1f2235;">${inlineMd(m[1])}</h3>`; continue; }
+    if ((m = line.match(/^#\s+(.*)$/)))   { closeList(); html += `<h2 style="font-size:17px;font-weight:800;color:#fff;margin:6px 0 10px;">${inlineMd(m[1])}</h2>`; continue; }
+
+    if ((m = line.match(/^>\s*(.*)$/))) {
+      closeList();
+      html += `<div style="border-left:3px solid #f59e0b;background:#251d08;padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0;font-size:13px;color:#fcd34d;">${inlineMd(m[1])}</div>`;
+      continue;
+    }
+
+    if ((m = line.match(/^[-*]\s+(.*)$/))) {
+      if(!inList) { html += '<ul style="margin:6px 0 10px 0;padding-left:20px;">'; inList = true; }
+      html += `<li style="margin-bottom:5px;line-height:1.6;">${inlineMd(m[1])}</li>`;
+      continue;
+    }
+    if ((m = line.match(/^\d+\.\s+(.*)$/))) {
+      if(!inList) { html += '<ul style="margin:6px 0 10px 0;padding-left:20px;">'; inList = true; }
+      html += `<li style="margin-bottom:5px;line-height:1.6;">${inlineMd(m[1])}</li>`;
+      continue;
+    }
+
+    closeList();
+    html += `<p style="margin:6px 0;line-height:1.7;">${inlineMd(line)}</p>`;
+  }
+  closeList();
+  flushTable();
+  return html;
+}
+
+// 시작
+loadData();
+</script>
+</body>
+</html>
