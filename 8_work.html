@@ -49,6 +49,7 @@ input:focus,textarea:focus{outline:2px solid #c9d6ee;border-color:var(--navy);ba
 textarea{min-height:90px;resize:vertical}
 .photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .photos img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.fld textarea{min-height:52px}
 .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pbtn small{display:block;font-size:11px;color:var(--mut)}
 .pbtn{flex-direction:column;text-align:center;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #b8c0cc;border-radius:10px;padding:12px;color:var(--sub);font-size:14px;cursor:pointer;background:#fafbfc}
@@ -123,7 +124,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1615</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1640</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -146,7 +147,7 @@ button.pbtn{font:inherit;width:100%}
    <div class="col">
     <div class="sec">
       <div class="lb"><span class="no">3</span>내용 <span class="th">รายละเอียด</span><small>태국어·한국어 모두 가능 · พิมพ์ไทยหรือเกาหลีได้</small></div>
-      <textarea id="text" placeholder="예) ปั๊มมีเสียงดัง / 펌프 소음"></textarea>
+      <div id="fields"></div>
       <div id="trNew"></div>
     </div>
 
@@ -243,8 +244,19 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 2500); };
 const loading = on => $('load').classList.toggle('hide', !on);
 
+const MAINT_GROUP = 'C426864181cc45cc19a1cad9e9e4e9236';   // STC Maintenance
+/* STC Maintenance 방(단체방)에서 링크를 눌러 연 경우에만 true → 본인 이름으로 그 방에 게시 */
+function inMaintRoom() {
+  try {
+    if (!liff.isInClient()) return false;
+    const c = liff.getContext ? liff.getContext() : null;
+    if (!c || (c.type !== 'group' && c.type !== 'room')) return false;   // 1:1·Keep 메모(저장방) 등은 제외
+    if (c.groupId && c.groupId !== MAINT_GROUP) return false;           // 다른 단체방도 제외
+    return true;
+  } catch (e) { return false; }
+}
 async function api(name, data) {
-  const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: liff.isInClient() }, data || {});
+  const body = Object.assign({ api: name, idToken: liff.getIDToken(), inClient: inMaintRoom() }, data || {});
   const r = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(body) });
   const j = await r.json();
   if (!j.ok) throw new Error(j.error || '오류');
@@ -256,14 +268,14 @@ async function api(name, data) {
    - PC·브라우저 또는 실패 시: 서버 '방게시' 대기열 → 다음 방 대화 때 봇이 무료 답장으로 게시 */
 async function postToChat(r) {
   if (!r || !r.msg) return 'none';
-  if (liff.isInClient()) {
+  if (inMaintRoom()) {
     try { await liff.sendMessages([{ type: 'text', text: r.msg.slice(0, 4900) }]); return 'self'; }
     catch (e) { try { await api('queue', { key: r.key }); } catch (_) {} return 'queued'; }
   }
   return 'queued';
 }
 const postedMsg = how => how === 'self' ? '저장하고 방에 올렸습니다 · บันทึกและส่งแล้ว'
-  : how === 'queued' ? '저장했습니다. 방에는 다음 대화 때 봇이 올립니다 · บันทึกแล้ว' : '저장했습니다 · บันทึกแล้ว';
+  : how === 'queued' ? '저장했습니다. STC Maintenance 방에는 다음 대화 때 봇이 올립니다 · บันทึกแล้ว' : '저장했습니다 · บันทึกแล้ว';
 
 /* ===== 탭 ===== */
 function renderTabs() {
@@ -298,7 +310,7 @@ function renderForm() {
   const tech = ME.role === '보전팀';
   const kinds = tech ? KINDS : KINDS.filter(k => k[0] === '요청');
   if (!tech) F.kind = '요청';
-  btns($('kinds'), kinds, F.kind, v => { F.kind = v; F.eq = ''; renderForm(); });
+  btns($('kinds'), kinds, F.kind, v => { F.kind = v; F.eq = ''; renderForm(); renderFields(); });
   $('kinds').className = 'g ' + (kinds.length > 1 ? 'g3' : 'g2');
 
   const is5S = F.kind === '5S';
@@ -336,6 +348,9 @@ function renderForm() {
    root: 넣을 자리, srcEl: 원문 입력칸. get() → { to, textTr } */
 const TRL = [['', '자동 · อัตโนมัติ'], ['ko', '한국어'], ['th', 'ไทย'], ['en', 'English']];
 function trBlock(root, srcEl) {
+  // srcEl: 입력칸 하나, 또는 { get: () => 글, box: 입력칸들이 들어 있는 요소 }
+  const getSrc = srcEl.get ? srcEl.get : () => srcEl.value.trim();
+  const listenEl = srcEl.box || srcEl;
   const st = { to: '', shown: false };
   root.innerHTML = '<div class="trb"><div style="font-size:11.5px;color:var(--sub)">번역 · แปล <span style="color:var(--mut)">— 확인하고 고칠 수 있습니다 · แก้ไขได้</span></div>' +
     '<div class="chips" style="margin-top:6px"></div>' +
@@ -347,7 +362,7 @@ function trBlock(root, srcEl) {
     chips.querySelectorAll('button').forEach(b => b.onclick = () => { st.to = b.dataset.v; draw(); if (st.shown) doTr(); });
   };
   const doTr = async () => {
-    const t = srcEl.value.trim();
+    const t = getSrc();
     if (!t) return toast('내용을 먼저 입력해 주세요 · กรุณากรอกรายละเอียดก่อน');
     btn.disabled = true; btn.textContent = '번역 중… · กำลังแปล…';
     try { const r = await api('translate', { text: t, to: st.to }); ta.value = r.tr || ''; ta.classList.remove('hide'); st.shown = true; }
@@ -355,7 +370,7 @@ function trBlock(root, srcEl) {
     btn.disabled = false; btn.textContent = '다시 번역 · แปลใหม่';
   };
   btn.onclick = doTr;
-  srcEl.addEventListener('input', () => { if (st.shown) { st.shown = false; ta.value = ''; ta.classList.add('hide'); btn.textContent = '번역 보기 · ดูคำแปล'; } });
+  listenEl.addEventListener('input', () => { if (st.shown) { st.shown = false; ta.value = ''; ta.classList.add('hide'); btn.textContent = '번역 보기 · ดูคำแปล'; } });
   draw();
   return {
     get: () => ({ to: st.to, textTr: st.shown ? ta.value.trim() : '' }),
@@ -363,6 +378,43 @@ function trBlock(root, srcEl) {
   };
 }
 let TR_NEW = null;
+
+/* ===== 내용 칸: 분류마다 증상 / 원인 / 조치 / 개선 ===== */
+// [키, 한국어, 태국어, 필수, 예시]
+const FS = {
+  '요청':     [['sym','증상','อาการ',1,'ปั๊มมีเสียงดัง / 펌프 소음'], ['cause','추정 원인','สาเหตุที่คาด',0,'모르면 비워 두세요 · ไม่ทราบเว้นว่างได้']],
+  '설비 이상': [['sym','증상','อาการ',1,'น้ำมันรั่ว / 오일 누유'], ['cause','원인','สาเหตุ',0,''], ['act','조치','การแก้ไข',0,'']],
+  '수리':     [['sym','증상','อาการ',1,''], ['cause','원인','สาเหตุ',0,''], ['act','조치 내용','การแก้ไข',0,''], ['imp','개선·재발방지','ป้องกันการเกิดซ้ำ',0,'']],
+  '전기':     [['sym','증상','อาการ',1,''], ['cause','원인','สาเหตุ',0,''], ['act','조치 내용','การแก้ไข',0,''], ['imp','개선·재발방지','ป้องกันการเกิดซ้ำ',0,'']],
+  'PM':       [['sym','작업 내용','รายละเอียดงาน',1,'예) 유압유 필터 교체'], ['cause','점검 결과','ผลการตรวจ',0,''], ['act','조치·교체 부품','การแก้ไข/เปลี่ยนอะไหล่',0,'']],
+  '안전':     [['sym','위험 내용','ความเสี่ยง',1,''], ['cause','원인','สาเหตุ',0,''], ['act','조치','การแก้ไข',0,''], ['imp','재발방지','การป้องกัน',0,'']],
+  '개선':     [['sym','개선 전 문제','ปัญหาก่อนปรับปรุง',1,''], ['act','개선 내용','สิ่งที่ปรับปรุง',0,''], ['imp','효과','ผลลัพธ์',0,'']],
+  '5S':       [['sym','개선 전 상태','สภาพก่อนทำ',1,''], ['act','실시 내용','สิ่งที่ทำ',0,'']],
+  '부품대기': [['sym','증상','อาการ',1,''], ['cause','원인','สาเหตุ',0,'']]
+};
+// 완료 입력 칸
+const FS_DONE = [['cause','원인','สาเหตุ',0,''], ['act','조치 내용','การแก้ไข',1,'ซีลรั่ว เปลี่ยนซีลแล้ว / 씰 교체'], ['imp','개선·재발방지','ป้องกันการเกิดซ้ำ',0,'']];
+const FV = {};   // 입력 중인 값 (분류를 바꿔도 유지)
+function fieldsHtml(list, cls) {
+  return list.map(([k, ko, th, req, ex]) =>
+    '<div class="fld"><div class="sub-lb" style="margin-top:8px">' + ko + ' · ' + th + (req ? ' <span style="color:var(--bad)">*</span>' : ' <span style="font-weight:400;color:var(--mut)">(선택)</span>') + '</div>' +
+    '<textarea class="' + cls + '" data-k="' + k + '" rows="2" placeholder="' + esc(ex || '') + '"></textarea></div>').join('');
+}
+// 라벨을 붙여 한 덩어리 글로 합침: "증상: …\n원인: …"
+function composeFields(list, getVal) {
+  const parts = {}, lines = [];
+  list.forEach(([k, ko]) => { const v = (getVal(k) || '').trim(); if (v) { parts[k] = v; lines.push(ko + ': ' + v); } });
+  return { text: lines.join('\n'), parts };
+}
+function renderFields() {
+  const list = FS[F.kind] || FS['요청'];
+  $('fields').innerHTML = fieldsHtml(list, 'fv');
+  $('fields').querySelectorAll('.fv').forEach(t => {
+    t.value = FV[t.dataset.k] || '';
+    t.addEventListener('input', () => { FV[t.dataset.k] = t.value; });
+  });
+}
+const newFields = () => composeFields(FS[F.kind] || FS['요청'], k => FV[k]);
 
 /* ===== 화면 안에서 카메라 켜기 (LINE에서 카메라가 바로 안 열리는 휴대폰 대응) ===== */
 async function openCamera(arr, prevEl, fallbackInput) {
@@ -424,38 +476,51 @@ function camFallback(fallbackInput) {
   sh.onclick = e => { if (e.target === sh) close(); };
 }
 
-function shrink(file) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      res(c.toDataURL('image/jpeg', 0.8));
-    };
-    img.onerror = rej;
-    img.src = URL.createObjectURL(file);
-  });
+/* 사진 줄이기: 여러 방법을 차례로 시도 (LINE·안드로이드·아이폰 HEIC 대응) */
+function drawJpeg(src, w, h) {
+  const sc = Math.min(1, 1280 / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+const loadImg = url => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+const readUrl = file => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(file); });
+async function shrink(file) {
+  try { if (window.createImageBitmap) { const bm = await createImageBitmap(file); const d = drawJpeg(bm, bm.width, bm.height); bm.close && bm.close(); return d; } } catch (e) {}
+  try { const u = URL.createObjectURL(file); try { const im = await loadImg(u); return drawJpeg(im, im.naturalWidth, im.naturalHeight); } finally { URL.revokeObjectURL(u); } } catch (e) {}
+  let url = '';
+  try { url = await readUrl(file); } catch (e) { throw new Error('read'); }
+  try { const im = await loadImg(url); return drawJpeg(im, im.naturalWidth, im.naturalHeight); } catch (e) {}
+  const b64h = url.split(',')[1] || '';
+  if ((b64h.indexOf('/9j/') === 0 || b64h.indexOf('iVBORw0K') === 0) && file.size < 5e6) return url;   // 진짜 JPG·PNG면 원본 그대로
+  throw new Error(/heic|heif/i.test(file.type + file.name) ? 'heic' : 'decode');
 }
 async function addPhotos(files, arr, prevEl) {
-  for (const f of Array.from(files)) {
+  for (const f of Array.from(files || [])) {
     if (arr.length >= 6) { toast('사진은 6장까지 · สูงสุด 6 รูป'); break; }
-    try { arr.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다 · อ่านรูปไม่ได้'); }
+    try { arr.push(await shrink(f)); }
+    catch (e) {
+      toast(e.message === 'heic'
+        ? '아이폰 HEIC 사진은 읽을 수 없습니다. "사진 찍기"를 쓰거나 카메라 설정을 "호환성 우선"으로 바꿔 주세요 · ไฟล์ HEIC อ่านไม่ได้'
+        : '사진을 읽지 못했습니다. "사진 찍기"로 다시 찍어 주세요 · อ่านรูปไม่ได้', 5000);
+    }
   }
   prevEl.innerHTML = arr.map((d, i) => '<img src="' + d + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '">').join('');
   prevEl.querySelectorAll('img').forEach(im => im.onclick = () => { arr.splice(+im.dataset.i, 1); addPhotos([], arr, prevEl); });
 }
+/* 파일 칸: 사진을 다 읽은 뒤에 칸을 비움 (먼저 비우면 일부 휴대폰에서 읽기 실패) */
+const onPick = (arr, prevEl) => async e => { const inp = e.target; await addPhotos(inp.files, arr, prevEl); inp.value = ''; };
 const b64 = arr => arr.map(d => d.split(',')[1]);
 
 async function send() {
   const eq = (F.kind !== '5S' && !GROUPS[F.group])
     ? ((F.group === 'TP' && $('eqFree').value.trim()) ? 'TP' + $('eqFree').value.trim().replace(/^tp/i, '') : $('eqFree').value.trim())
     : F.eq;
-  const text = $('text').value.trim();
+  const nf = newFields(), text = nf.text;
+  const first = (FS[F.kind] || FS['요청'])[0];
   if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요 · กรุณาเลือกพื้นที่' : '설비를 골라 주세요 · กรุณาเลือกเครื่อง');
-  if (!text) return toast('내용을 입력해 주세요 · กรุณากรอกรายละเอียด');
+  if (!nf.parts[first[0]]) return toast(first[1] + '을(를) 입력해 주세요 · กรุณากรอก' + first[2]);
   $('send').disabled = true; loading(true);
   try {
     const names = F.asg.map(id => (TECHS.find(t => t.id === id) || {}).name || id);
@@ -463,13 +528,13 @@ async function send() {
       kind: F.kind, group: F.kind === '5S' ? '구역' : F.group, eq, text,
       urgent: F.urgent, due: $('due').value || '', state: F.state,
       pr: $('pr').value.trim(), parts: $('parts').value.trim(),
-      ids: F.asg, names, photos: b64(F.photos),
+      ids: F.asg, names, photos: b64(F.photos), fields: nf.parts,
       trTo: TR_NEW.get().to, textTr: TR_NEW.get().textTr
     });
     JOBS.unshift(r.job);
     loading(false);
     toast(postedMsg(await postToChat(r)), 3500);
-    $('text').value = ''; $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
+    Object.keys(FV).forEach(k => delete FV[k]); renderFields(); $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
     F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
     renderForm(); renderTabs();
   } catch (e) {
@@ -579,15 +644,16 @@ function act(id, a, c) {
   }
   if (a === '완료') {
     const ph = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><button type="button" class="pbtn camB">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" accept="image/*" capture="environment" class="hide fi fiCam"><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
-    box.querySelectorAll('.fi').forEach(fi => fi.onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; });
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">완료 입력 · บันทึกเสร็จ</div><div class="dfs">' + fieldsHtml(FS_DONE, 'dv') + '</div><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><button type="button" class="pbtn camB">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" accept="image/*" capture="environment" class="hide fi fiCam"><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    box.querySelectorAll('.fi').forEach(fi => fi.onchange = onPick(ph, box.querySelector('.pv')));
     box.querySelector('.camB').onclick = () => openCamera(ph, box.querySelector('.pv'), box.querySelector('.fiCam'));
-    const tb = trBlock(box.querySelector('.trc'), box.querySelector('.tx'));
+    const dget = () => composeFields(FS_DONE, k => (box.querySelector('.dv[data-k="' + k + '"]') || {}).value);
+    const tb = trBlock(box.querySelector('.trc'), { get: () => dget().text, box: box.querySelector('.dfs') });
     box.querySelector('.go').onclick = () => {
-      const tx = box.querySelector('.tx').value.trim();
-      if (!tx) return toast('조치 내용을 입력해 주세요 · กรุณากรอกการแก้ไข');
+      const d = dget();
+      if (!d.parts.act) return toast('조치 내용을 입력해 주세요 · กรุณากรอกการแก้ไข');
       const t = tb.get();
-      run('status', { id, to: '완료', text: tx, parts: box.querySelector('.pt').value.trim(), photos: b64(ph), trTo: t.to, textTr: t.textTr });
+      run('status', { id, to: '완료', text: d.text, fields: d.parts, parts: box.querySelector('.pt').value.trim(), photos: b64(ph), trTo: t.to, textTr: t.textTr });
     };
   }
 }
@@ -624,10 +690,11 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     const r = await api('init');
     ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
     $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(T(ME.role)) + '</span>';
-    ['photo', 'photoCam'].forEach(id => $(id).onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; });
+    ['photo', 'photoCam'].forEach(id => $(id).onchange = onPick(F.photos, $('photoPrev')));
     $('camBtn').onclick = () => openCamera(F.photos, $('photoPrev'), $('photoCam'));
     $('send').onclick = send;
-    TR_NEW = trBlock($('trNew'), $('text'));
+    renderFields();
+    TR_NEW = trBlock($('trNew'), { get: () => newFields().text, box: $('fields') });
     renderForm(); show();
     loading(false);
     setInterval(async () => {
