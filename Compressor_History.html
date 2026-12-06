@@ -241,6 +241,29 @@ tr:hover td{background:#242837;}
   .dc-grid,.ef-grid,.tp-grid{grid-template-columns:1fr;}
   .dc-sections{grid-template-columns:1fr;}
 }
+/* ── 부품 카드 / 교체 이력 창 ── */
+.part-card{border-radius:10px;padding:14px 14px 10px;cursor:pointer;transition:transform .15s, box-shadow .15s;}
+.part-card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.mini-btn{padding:5px 11px;border:1px solid #2e3248;border-radius:8px;cursor:pointer;font-size:11px;color:#c4c9d9;background:#242837;white-space:nowrap;}
+.mini-btn:hover{background:#2d3147;}
+.pm-overlay{position:fixed;inset:0;background:rgba(10,12,18,.75);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px;}
+.pm-dialog{background:#1a1d27;border:1px solid #3b82f6;border-radius:12px;padding:18px 20px;width:min(860px,100%);max-height:92vh;overflow:auto;}
+.pm-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.pm-box{background:#242837;border:1px solid #2e3248;border-radius:10px;padding:10px 12px;}
+.pm-lbl{font-size:11px;color:#8b92a8;}
+.pm-lbl small{display:block;font-size:9px;color:#535870;font-family:Sarabun;}
+.pm-val{font-size:18px;font-weight:700;color:#e8eaf0;margin:4px 0 2px;}
+.pm-foot{font-size:10px;color:#8b92a8;}
+.pm-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.pm-row label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#8b92a8;}
+.pm-row label small{font-size:9px;color:#535870;font-family:Sarabun;}
+.pm-input{padding:6px 8px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#0f1117;color:#e8eaf0;}
+.jd{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:600;line-height:1.35;}
+.jd-early{background:#1e3a6e;color:#93c5fd;}
+.jd-late{background:#450a0a;color:#fca5a5;}
+.jd-ok{background:#064e3b;color:#6ee7b7;}
+.pm-add{background:#151821;border:1px solid #2e3248;border-radius:10px;padding:12px;}
+@media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}}
 </style>
 </head>
 <body>
@@ -274,7 +297,13 @@ tr:hover td{background:#242837;}
         </div>
 
         <!-- 부품 교체주기 -->
-        <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">🔧 부품 교체주기 현황 / สถานะอะไหล่<span style="font-size:9px;color:#535870;font-family:Sarabun;margin-left:6px;">คลิกเพื่อดูรายละเอียด</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+          <div style="font-size:12px;font-weight:600;color:#c4c9d9;">🔧 부품 교체주기 현황 / สถานะอะไหล่<span style="font-size:9px;color:#535870;margin-left:6px;">카드를 누르면 교체 이력 입력 / คลิกเพื่อบันทึกการเปลี่ยน</span></div>
+          <div style="display:flex;gap:6px;">
+            <button class="mini-btn" onclick="exportReplaceData()">💾 교체기록 백업</button>
+            <label class="mini-btn" style="cursor:pointer;">📂 불러오기<input type="file" accept=".json" onchange="importReplaceData(this)" style="display:none;"></label>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:14px;" id="compPartCards"></div>
 
         <!-- 압력·온도 추이 -->
@@ -296,12 +325,7 @@ tr:hover td{background:#242837;}
         <div style="display:flex;gap:8px;align-items:center;">
           <select id="compFilter" onchange="renderCompHistory()" style="padding:6px 8px;border:1px solid #2e3248;border-radius:8px;font-size:12px;background:#242837;color:#c4c9d9;">
             <option value="">전체 / ทั้งหมด</option>
-            <option value="WXI211506">AIR COMP 1</option>
-            <option value="WXI211507">AIR COMP 2</option>
-            <option value="WUX281930">AIR COMP 3</option>
-            <option value="AP75160043H">AIR COMP 4</option>
-            <option value="LS75120561H">AIR COMP 5</option>
-          </select>
+            </select>
           <button class="btn" onclick="exportCompCSV()" style="background:#242837;color:#8b92a8;border:1px solid #2e3248;font-size:11px;padding:6px 11px;">⬇ CSV</button>
         </div>
       </div>
@@ -329,6 +353,55 @@ tr:hover td{background:#242837;}
   <div class="footer">STC 설비보전팀 — Compressor History</div>
 </div>
 
+<!-- 부품 교체 이력 창 -->
+<div class="pm-overlay" id="partModal" style="display:none;" onclick="if(event.target===this)closePartModal()">
+  <div class="pm-dialog">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:8px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:#e8eaf0;" id="pmTitle"></div>
+        <div style="font-size:11px;color:#8b92a8;margin-top:3px;" id="pmSub"></div>
+      </div>
+      <button class="mini-btn" onclick="closePartModal()">✕ 닫기</button>
+    </div>
+
+    <div class="pm-summary" id="pmSummary"></div>
+
+    <div class="pm-row" style="margin-bottom:14px;">
+      <span style="font-size:12px;color:#c4c9d9;font-weight:600;">⏱ 교체주기 / รอบการเปลี่ยน</span>
+      <input type="number" id="pmCycle" min="1" step="100" class="pm-input" style="width:110px;"> <span style="color:#8b92a8;font-size:12px;">H</span>
+      <button class="mini-btn" onclick="saveCycle()">저장</button>
+      <button class="mini-btn" onclick="resetCycle()" title="기본 주기로 되돌리기">기본값</button>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:6px;">📋 교체 이력 / ประวัติการเปลี่ยน</div>
+    <div style="overflow:auto;max-height:260px;border:1px solid #2e3248;border-radius:8px;margin-bottom:12px;">
+      <table>
+        <thead style="position:sticky;top:0;background:#1a1d27;"><tr>
+          <th style="text-align:center;">회차<small>ครั้งที่</small></th>
+          <th style="text-align:center;">교체일<small>วันที่</small></th>
+          <th style="text-align:center;">교체 시 가동시간<small>ชั่วโมงตอนเปลี่ยน</small></th>
+          <th style="text-align:center;">사용시간<small>ชั่วโมงที่ใช้</small></th>
+          <th style="text-align:center;">판정<small>สถานะ</small></th>
+          <th style="text-align:center;">다음 교체<small>ครั้งถัดไป</small></th>
+          <th>메모<small>หมายเหตุ</small></th>
+        </tr></thead>
+        <tbody id="pmHistBody"></tbody>
+      </table>
+    </div>
+
+    <div class="pm-add">
+      <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:8px;">➕ 교체 등록 / บันทึกการเปลี่ยน</div>
+      <div class="pm-row">
+        <label>날짜<small>วันที่</small><input type="date" id="pmDate" class="pm-input"></label>
+        <label>가동시간(H)<small>ชั่วโมง</small><input type="number" id="pmHours" min="0" class="pm-input" style="width:120px;"></label>
+        <label style="flex:1;min-width:160px;">메모<small>หมายเหตุ</small><input type="text" id="pmMemo" class="pm-input" style="width:100%;" placeholder="작업자, 부품번호 등"></label>
+        <button class="btn btn-primary" onclick="addReplace()" style="align-self:flex-end;">추가 / เพิ่ม</button>
+      </div>
+      <div style="font-size:10px;color:#535870;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록은 이 브라우저에 저장됩니다.</div>
+    </div>
+  </div>
+</div>
+
 <div class="loading-overlay" id="loadingOverlay" style="display:none;">
   <div class="spinner"></div>
   <div class="loading-text">데이터 로드 중...<small style="display:block;font-size:11px;color:#535870;font-family:Sarabun;">กำลังโหลดข้อมูล</small></div>
@@ -341,11 +414,15 @@ const COMP_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS5M15bkDhvJI7
 //  Air Compressor 마스터
 // ══════════════════════════════════════
 const COMP_MASTER = [
-  {serial:'WXI211506',  name:'AIR COMPRESSOR 1', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'2020.05', power:'75kW/0.85Mpa'},
-  {serial:'WXI211507',  name:'AIR COMPRESSOR 2', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202403',  power:'75kW/0.85Mpa'},
-  {serial:'WUX281930',  name:'AIR COMPRESSOR 3', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202004',  power:'75kW/0.85Mpa'},
-  {serial:'AP75160043H',name:'AIR COMPRESSOR 4', model:'APL75',    maker:'AIRPLUS', fac:'E', install:'201612',  power:'75kW/0.85Mpa'},
-  {serial:'LS75120561H',name:'AIR COMPRESSOR 5', model:'LSG75',    maker:'AIRPLUS', fac:'E', install:'201208',  power:'75kW/0.95Mpa'},
+  {serial:'WXI211506',  plant:'FAC1', name:'AIR COMPRESSOR 1', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'2020.05', power:'75kW/0.85Mpa'},
+  {serial:'WXI211507',  plant:'FAC1', name:'AIR COMPRESSOR 2', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202403',  power:'75kW/0.85Mpa'},
+  {serial:'WUX281930',  plant:'FAC1', name:'AIR COMPRESSOR 3', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202004',  power:'75kW/0.85Mpa'},
+  {serial:'AP75160043H',plant:'FAC1', name:'AIR COMPRESSOR 4', model:'APL75',    maker:'AIRPLUS', fac:'E', install:'201612',  power:'75kW/0.85Mpa'},
+  {serial:'LS75120561H',plant:'FAC1', name:'AIR COMPRESSOR 5', model:'LSG75',    maker:'AIRPLUS', fac:'E', install:'201208',  power:'75kW/0.95Mpa'},
+  // ▼ 신규 3대 — serial은 구글시트 'Serial number'에 입력하는 값과 똑같이 바꿔 주세요
+  {serial:'COMP6_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 6', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
+  {serial:'COMP7_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 7', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
+  {serial:'COMP8_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 8', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
 ];
 
 // 온도 판정 기준 (℃) — 현장 기준에 맞게 조정
@@ -400,7 +477,8 @@ async function loadData() {
     COMP_DATA  = parseCompCSV(text);
     setConnStatus('ok', `연결됨 / เชื่อมต่อ | 점검 ${COMP_DATA.length}건`);
     renderCompressor();
-    if(curComp) selectComp(curComp);
+    if(curComp) selectComp(curComp, true);
+    if(curPartModal) renderPartModal();
   } catch(err) {
     setConnStatus('err','연결 실패 / เชื่อมต่อล้มเหลว');
     console.error(err);
@@ -497,49 +575,226 @@ function getLastDate(serial) {
   return rows.length ? rows[0].date : '-';
 }
 
-// 다음 교체 시간 계산 (현재 누적시간 + 교체주기)
-// localStorage에서 교체 기록 읽기
-function getNextReplaceHours(serial, partId, cycle) {
-  const key = 'comp_replace_' + serial + '_' + partId;
-  const saved = localStorage.getItem(key);
-  const latestHours = getLatestHours(serial);
-  if(saved) {
-    // 저장된 다음 교체시간
-    return parseInt(saved);
+// ══════════════════════════════════════
+//  부품 교체 이력 (브라우저 저장)
+//   comp_hist_{serial}_{part}  : [{date, hours, memo}]
+//   comp_cycle_{serial}_{part} : 교체주기(H)
+// ══════════════════════════════════════
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ alert('저장 실패 / บันทึกไม่สำเร็จ'); } }
+
+function getPartDef(partId){ return PARTS_CYCLE.find(p=>p.id===partId); }
+
+function getCycle(serial, partId){
+  const v = parseInt(lsGet('comp_cycle_'+serial+'_'+partId));
+  return v>0 ? v : getPartDef(partId).hours;
+}
+function setCycle(serial, partId, hours){ lsSet('comp_cycle_'+serial+'_'+partId, hours); }
+
+function getReplaceHist(serial, partId){
+  try{
+    const arr = JSON.parse(lsGet('comp_hist_'+serial+'_'+partId) || '[]');
+    return arr.sort((a,b)=> (a.hours-b.hours) || String(a.date).localeCompare(String(b.date)));
+  }catch(e){ return []; }
+}
+function saveReplaceHist(serial, partId, arr){ lsSet('comp_hist_'+serial+'_'+partId, JSON.stringify(arr)); }
+
+// 하루 평균 가동시간 (최근 30일 점검 기록 기준, 부족하면 전체 기간)
+function getDailyRate(serial){
+  const rows = COMP_DATA.filter(r=>r.serial===serial && r.hours>0).sort((a,b)=>a.date.localeCompare(b.date));
+  if(rows.length<2) return 0;
+  const last = rows[rows.length-1];
+  const from = new Date(new Date(last.date).getTime() - 30*86400000).toISOString().slice(0,10);
+  let win = rows.filter(r=>r.date>=from);
+  if(win.length<2) win = rows;
+  const a = win[0], b = win[win.length-1];
+  const days = (new Date(b.date) - new Date(a.date))/86400000;
+  const dh = b.hours - a.hours;
+  return (days>0 && dh>0) ? dh/days : 0;
+}
+
+function fmtDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayStr(){ return fmtDate(new Date()); }
+
+// 남은 시간 → 예상 교체일 (마지막 점검일 기준)
+function estimateDate(serial, remain){
+  const rate = getDailyRate(serial);
+  if(!rate) return null;
+  const lastDate = getLastDate(serial);
+  const base = (lastDate && lastDate!=='-') ? new Date(lastDate) : new Date();
+  return fmtDate(new Date(base.getTime() + (remain/rate)*86400000));
+}
+
+// 상태 계산: 다음 교체 = 마지막 교체시간 + 교체주기
+function getPartStatus(serial, partId, _cycle, alarmAt) {
+  const cycle   = getCycle(serial, partId);
+  const hist    = getReplaceHist(serial, partId);
+  const current = getLatestHours(serial);
+  let next, base;
+  if(hist.length){
+    base = hist[hist.length-1].hours;
+    next = base + cycle;
+  } else {
+    // 이전 방식 기록(다음 교체시간) 있으면 사용, 없으면 현재+주기
+    const legacy = parseInt(lsGet('comp_replace_'+serial+'_'+partId));
+    next = legacy>0 ? legacy : current + cycle;
   }
-  // 기본값: 현재 누적시간 + 교체주기
-  return latestHours + cycle;
+  const remain = next - current;
+  const est    = remain>0 ? estimateDate(serial, remain) : null;
+  const common = {next, remain, cycle, count:hist.length, est, hasHist:hist.length>0};
+  if(remain <= 0)       return {...common, status:'danger', label:'교체 초과 '+Math.abs(remain).toFixed(0)+'H'};
+  if(remain <= alarmAt) return {...common, status:'warn',   label:remain.toFixed(0)+'H 후 교체'};
+  return                       {...common, status:'ok',     label:remain.toFixed(0)+'H 남음'};
 }
 
-function saveNextReplaceHours(serial, partId, nextHours) {
-  const key = 'comp_replace_' + serial + '_' + partId;
-  localStorage.setItem(key, nextHours);
-}
+// ── 교체 이력 창 ──
+let curPartModal = null;   // {serial, partId}
 
-// 상태 계산 (현재 누적시간 vs 다음 교체시간)
-function getPartStatus(serial, partId, cycle, alarmAt) {
-  const currentHours = getLatestHours(serial);
-  const nextReplace  = getNextReplaceHours(serial, partId, cycle);
-  const remain       = nextReplace - currentHours;
-  if(remain <= 0)       return {status:'danger', label:'교체 초과', next:nextReplace, remain:remain};
-  if(remain <= alarmAt) return {status:'warn',   label:remain.toFixed(0)+'H 후 교체', next:nextReplace, remain:remain};
-  return                       {status:'ok',     label:remain.toFixed(0)+'H 남음',    next:nextReplace, remain:remain};
+function openPartModal(serial, partId){
+  curPartModal = {serial, partId};
+  document.getElementById('pmDate').value  = todayStr();
+  document.getElementById('pmHours').value = getLatestHours(serial) || '';
+  document.getElementById('pmMemo').value  = '';
+  document.getElementById('partModal').style.display = 'flex';
+  renderPartModal();
 }
-
-// 교체 완료 클릭 → 다음 교체시간 갱신
-function markReplaced(serial, partId, cycle) {
-  const currentHours = getLatestHours(serial);
-  const nextHours    = currentHours + cycle;
-  saveNextReplaceHours(serial, partId, nextHours);
-  // 상세 패널 다시 렌더링
-  selectComp(serial);
+function closePartModal(){
+  document.getElementById('partModal').style.display = 'none';
+  curPartModal = null;
+  if(curComp) selectComp(curComp, true);
   renderCompCards();
+}
+
+function renderPartModal(){
+  if(!curPartModal) return;
+  const {serial, partId} = curPartModal;
+  const comp  = COMP_MASTER.find(c=>c.serial===serial);
+  const part  = getPartDef(partId);
+  const st    = getPartStatus(serial, partId, part.hours, part.alarmAt);
+  const hist  = getReplaceHist(serial, partId);
+  const cur   = getLatestHours(serial);
+  const rate  = getDailyRate(serial);
+  const color = st.status==='danger'?'#ef4444':st.status==='warn'?'#f59e0b':'#10b981';
+
+  document.getElementById('pmTitle').textContent = part.name + ' — ' + comp.name;
+  document.getElementById('pmSub').textContent   = part.nameKo + ' / ' + part.nameTh + ' | ' + serial;
+  document.getElementById('pmCycle').value       = st.cycle;
+
+  document.getElementById('pmSummary').innerHTML = `
+    <div class="pm-box"><div class="pm-lbl">현재 가동시간<small>ชั่วโมงปัจจุบัน</small></div><div class="pm-val">${cur.toLocaleString()} H</div><div class="pm-foot">점검일 ${getLastDate(serial)}</div></div>
+    <div class="pm-box"><div class="pm-lbl">마지막 교체<small>เปลี่ยนล่าสุด</small></div><div class="pm-val">${hist.length? hist[hist.length-1].hours.toLocaleString()+' H':'-'}</div><div class="pm-foot">${hist.length? hist[hist.length-1].date+' ('+hist.length+'회차)':'교체 기록 없음'}</div></div>
+    <div class="pm-box"><div class="pm-lbl">다음 교체<small>เปลี่ยนครั้งถัดไป</small></div><div class="pm-val" style="color:${color}">${st.next.toLocaleString()} H</div><div class="pm-foot" style="color:${color}">${st.label}</div></div>
+    <div class="pm-box"><div class="pm-lbl">예상 교체일<small>วันที่คาดว่าจะเปลี่ยน</small></div><div class="pm-val" style="color:${color}">${st.remain<=0?'즉시 교체':(st.est||'-')}</div><div class="pm-foot">하루 평균 ${rate?rate.toFixed(1):'-'} H 가동</div></div>`;
+
+  const body = document.getElementById('pmHistBody');
+  if(!hist.length){
+    body.innerHTML = '<tr><td colspan="7" class="empty-msg">교체 기록 없음 — 아래에 날짜와 시간을 넣고 추가하세요<br><small style="font-family:Sarabun;">ยังไม่มีประวัติการเปลี่ยน</small></td></tr>';
+  } else {
+    body.innerHTML = hist.map((h,idx)=>{
+      const gap = idx>0 ? (h.hours - hist[idx-1].hours) : null;
+      let judge = '<span style="color:#535870;">최초 등록</span>';
+      if(gap!==null){
+        const diff = gap - st.cycle;
+        const tol  = st.cycle*0.05;   // ±5% 이내는 정상 교체
+        if(diff < -tol)      judge = '<span class="jd jd-early">조기 교체<br>'+Math.abs(diff).toLocaleString()+'H 미달</span>';
+        else if(diff > tol)  judge = '<span class="jd jd-late">지연 교체<br>'+diff.toLocaleString()+'H 초과</span>';
+        else                 judge = '<span class="jd jd-ok">정상 교체</span>';
+      }
+      const nxt = h.hours + st.cycle;
+      return `<tr>
+        <td style="text-align:center;font-weight:700;color:#93c5fd;">${idx+1}회</td>
+        <td style="text-align:center;">${h.date}</td>
+        <td style="text-align:center;font-weight:700;color:#e8eaf0;">${Number(h.hours).toLocaleString()} H</td>
+        <td style="text-align:center;color:#c4c9d9;">${gap!==null? gap.toLocaleString()+' H':'-'}</td>
+        <td style="text-align:center;">${judge}</td>
+        <td style="text-align:center;color:#8b92a8;">${idx===hist.length-1? '<span style="color:'+color+';font-weight:600;">'+nxt.toLocaleString()+' H</span>' : nxt.toLocaleString()+' H'}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(h.memo||'').replace(/"/g,'&quot;')}">${h.memo||''}
+          <button onclick="deleteReplace(${idx})" title="삭제" style="float:right;border:none;background:none;color:#ef4444;cursor:pointer;font-size:13px;">✕</button></td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function addReplace(){
+  if(!curPartModal) return;
+  const {serial, partId} = curPartModal;
+  const date  = document.getElementById('pmDate').value;
+  const hours = parseFloat(document.getElementById('pmHours').value);
+  const memo  = document.getElementById('pmMemo').value.trim();
+  if(!date){ alert('교체 날짜를 넣어주세요 / กรุณาใส่วันที่'); return; }
+  if(!(hours>=0)){ alert('교체 시 가동시간(H)을 넣어주세요 / กรุณาใส่ชั่วโมง'); return; }
+  const hist = getReplaceHist(serial, partId);
+  if(hist.length && hours < hist[hist.length-1].hours &&
+     !confirm('이전 교체시간('+hist[hist.length-1].hours+'H)보다 작습니다. 그래도 추가할까요?')) return;
+  hist.push({date, hours, memo});
+  saveReplaceHist(serial, partId, hist);
+  document.getElementById('pmMemo').value = '';
+  renderPartModal();
+}
+
+function deleteReplace(idx){
+  if(!curPartModal) return;
+  if(!confirm((idx+1)+'회차 기록을 삭제할까요? / ลบรายการนี้?')) return;
+  const {serial, partId} = curPartModal;
+  const hist = getReplaceHist(serial, partId);
+  hist.splice(idx,1);
+  saveReplaceHist(serial, partId, hist);
+  renderPartModal();
+}
+
+function saveCycle(){
+  if(!curPartModal) return;
+  const v = parseInt(document.getElementById('pmCycle').value);
+  if(!(v>0)){ alert('교체주기(H)를 숫자로 넣어주세요'); return; }
+  setCycle(curPartModal.serial, curPartModal.partId, v);
+  renderPartModal();
+}
+function resetCycle(){
+  if(!curPartModal) return;
+  try{ localStorage.removeItem('comp_cycle_'+curPartModal.serial+'_'+curPartModal.partId); }catch(e){}
+  renderPartModal();
+}
+
+// ── 교체기록 백업 / 불러오기 (다른 PC로 옮길 때) ──
+function exportReplaceData(){
+  const data = {};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(/^comp_(hist|cycle|replace)_/.test(k)) data[k] = localStorage.getItem(k);
+    }
+  }catch(e){}
+  const blob = new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Compressor_Replace_Backup_'+todayStr()+'.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importReplaceData(input){
+  const f = input.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const data = JSON.parse(rd.result);
+      let n=0;
+      Object.keys(data).forEach(k=>{ if(/^comp_(hist|cycle|replace)_/.test(k)){ lsSet(k, data[k]); n++; } });
+      alert('불러오기 완료 / นำเข้าสำเร็จ: '+n+'개 항목');
+      renderCompCards(); if(curComp) selectComp(curComp, true);
+    }catch(e){ alert('파일 형식이 맞지 않습니다'); }
+    input.value='';
+  };
+  rd.readAsText(f);
 }
 
 // ══════════════════════════════════════
 //  컴프레셔 탭 렌더링
 // ══════════════════════════════════════
 function renderCompressor() {
+  const sel = document.getElementById('compFilter');
+  if(sel && sel.options.length<=1){
+    COMP_MASTER.forEach(c=>{ const o=document.createElement('option'); o.value=c.serial; o.textContent=c.name.replace('COMPRESSOR','COMP'); sel.appendChild(o); });
+  }
   renderCompCards();
   renderCompHistory();
 }
@@ -547,7 +802,17 @@ function renderCompressor() {
 let curComp = null;
 
 function renderCompCards() {
+  let lastPlant = null;
   document.getElementById('compCards').innerHTML = COMP_MASTER.map(comp=>{
+    let groupHead = '';
+    if(comp.plant!==lastPlant){
+      lastPlant = comp.plant;
+      const cnt = COMP_MASTER.filter(c=>c.plant===comp.plant).length;
+      groupHead = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:${lastPlant==='FAC1'?'0':'6px'} 0 -2px;">
+        <span style="font-size:13px;font-weight:700;color:#60a5fa;">🏭 ${comp.plant}</span>
+        <span style="font-size:11px;color:#535870;">${cnt}대 / ${cnt} เครื่อง</span>
+        <span style="flex:1;height:1px;background:#2e3248;"></span></div>`;
+    }
     const hours = getLatestHours(comp.serial);
     const lastDate = getLastDate(comp.serial);
     const rowCount = COMP_DATA.filter(r=>r.serial===comp.serial).length;
@@ -588,11 +853,11 @@ function renderCompCards() {
       nearLabel = (nearSt && nearSt.status!=='ok') ? nearLabel+'<br>'+tl : tl;
     }
 
-    return `<div class="dc-card${selected}" onclick="selectComp('${comp.serial}')" style="border-top:3px solid ${borderColor};">
+    return groupHead + `<div class="dc-card${selected}" onclick="selectComp('${comp.serial}')" style="border-top:3px solid ${borderColor};">
       <div class="dc-header">
         <div>
           <div class="dc-name">${comp.name}</div>
-          <div style="font-size:10px;color:#535870;">${comp.serial} | FAC-${comp.fac}</div>
+          <div style="font-size:10px;color:#535870;">${comp.serial} | ${comp.plant}${comp.fac!=='-'?' · FAC-'+comp.fac:''}</div>
         </div>
         ${statusBadge}
       </div>
@@ -610,7 +875,7 @@ function renderCompCards() {
   }).join('');
 }
 
-function selectComp(serial) {
+function selectComp(serial, noScroll) {
   curComp = serial;
   renderCompCards();
   const comp = COMP_MASTER.find(c=>c.serial===serial);
@@ -621,24 +886,28 @@ function selectComp(serial) {
   panel.style.display = 'block';
 
   document.getElementById('compDetailTitle').textContent = comp.name + ' — ' + comp.model;
-  document.getElementById('compDetailSub').textContent = comp.serial + ' | FAC-' + comp.fac + ' | ' + comp.power + ' | 설치: ' + comp.install;
+  document.getElementById('compDetailSub').textContent = comp.serial + ' | ' + comp.plant + (comp.fac!=='-'?' · FAC-'+comp.fac:'') + ' | ' + comp.power + ' | 설치: ' + comp.install;
 
-  // 부품 카드
-  const currentHours = getLatestHours(serial);
+  // 부품 카드 (클릭 → 교체 이력 창)
   document.getElementById('compPartCards').innerHTML = PARTS_CYCLE.map(part=>{
-    const st      = getPartStatus(serial, part.id, part.hours, part.alarmAt);
-    const color   = st.status==='danger'?'#ef4444':st.status==='warn'?'#f59e0b':'#10b981';
-    const bg      = st.status==='danger'?'#2a1212':st.status==='warn'?'#251d08':'#0d2218';
-    const btnColor= st.status==='danger'?'#dc2626':st.status==='warn'?'#d97706':'#6b7280';
-    return `<div style="background:${bg};border-radius:10px;padding:16px 18px;border:1px solid ${color}33;">
-      <div style="font-size:11px;font-weight:700;color:#c4c9d9;margin-bottom:2px;">${part.name}</div>
-      <div style="font-size:10px;color:#8b92a8;font-family:Sarabun;margin-bottom:8px;">${part.nameTh}</div>
-
-      <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:2px;">${st.label}</div>
-      <div style="font-size:10px;color:#535870;margin-bottom:8px;">다음 교체: ${st.next.toLocaleString()}H / ถัดไป: ${st.next.toLocaleString()}H</div>
-      <button onclick="markReplaced('${serial}','${part.id}',${part.hours})" style="width:100%;padding:5px;border:1px solid ${btnColor};border-radius:6px;background:#242837;color:${btnColor};font-size:10px;cursor:pointer;font-weight:600;">
-        ✅ 교체 완료<small style="display:block;font-size:10px;font-family:Sarabun;">เปลี่ยนแล้ว</small>
-      </button>
+    const st    = getPartStatus(serial, part.id, part.hours, part.alarmAt);
+    const color = st.status==='danger'?'#ef4444':st.status==='warn'?'#f59e0b':'#10b981';
+    const bg    = st.status==='danger'?'#2a1212':st.status==='warn'?'#251d08':'#0d2218';
+    return `<div class="part-card" onclick="openPartModal('${serial}','${part.id}')" style="background:${bg};border:1px solid ${color}55;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#c4c9d9;margin-bottom:2px;">${part.name}</div>
+          <div style="font-size:10px;color:#8b92a8;font-family:Sarabun;margin-bottom:8px;">${part.nameTh}</div>
+        </div>
+        <span style="font-size:9px;color:#8b92a8;background:#242837;border-radius:8px;padding:1px 6px;white-space:nowrap;">${st.count}회</span>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:4px;">${st.label}</div>
+      <div style="font-size:10px;color:#8b92a8;line-height:1.5;">
+        주기 ${st.cycle.toLocaleString()}H<br>
+        다음 ${st.next.toLocaleString()}H<br>
+        예상 <b style="color:${color};">${st.remain<=0?'즉시':(st.est||'-')}</b>
+      </div>
+      <div style="margin-top:8px;font-size:10px;color:#60a5fa;text-align:center;border-top:1px solid #2e3248;padding-top:6px;">📋 교체 이력 / ประวัติ ›</div>
     </div>`;
   }).join('');
 
@@ -667,7 +936,7 @@ function selectComp(serial) {
   }
 
   renderCompTrend(serial);
-  panel.scrollIntoView({behavior:'smooth', block:'start'});
+  if(!noScroll) panel.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 // 공기압력·온도 추이 차트 (최근 30회)
