@@ -179,7 +179,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2215</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2230</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <div class="wrap">
@@ -362,6 +362,13 @@ async function postToChat(r, ups) {
     catch (e) { try { await api('queue', { key: r.key }); } catch (_) {} return 'queued'; }
   }
   let why = '';
+  // PC 브라우저의 공유 창은 친구만 나오고 그룹방이 안 나옴 → PC는 바로 복사 방식
+  if (!liff.isInClient()) {
+    try { await api('queue', { key: r.key }); } catch (_) {}
+    const ok = await copyText(r.msg);
+    if (ok) { toast('📋 복사했습니다 → LINE PC의 STC Maintenance 방에서 Ctrl+V 후 보내기 · คัดลอกแล้ว วางในกลุ่ม', 6000); return 'copied'; }
+    copySheet(r.msg, ''); return 'copy';
+  }
   if (canShare()) {
     toast('공유 창에서 "STC Maintenance" 방을 골라 주세요 · เลือกกลุ่ม STC Maintenance', 4000);
     try {
@@ -400,6 +407,7 @@ function copySheet(text, why) {
 }
 const postedMsg = how => how === 'self' ? '저장하고 방에 올렸습니다 · บันทึกและส่งแล้ว'
   : how === 'copy' ? '저장했습니다. 복사한 글을 방에 붙여넣어 주세요 · บันทึกแล้ว วางข้อความในกลุ่ม'
+  : how === 'copied' ? '저장했습니다. 📋 복사됨 → LINE 방에서 Ctrl+V 후 보내기 · บันทึกแล้ว คัดลอกแล้ว'
   : how === 'queued' ? '저장했습니다. 방에는 아직 안 올라갔습니다 → 카드의 "방에 올리기"를 누르거나, 방에 아무 글이나 쓰면 봇이 올립니다 · ยังไม่ได้ส่งเข้ากลุ่ม' : '저장했습니다 · บันทึกแล้ว';
 
 /* ===== 탭 ===== */
@@ -835,7 +843,7 @@ async function send() {
     });
     JOBS.unshift(r.job);
     loading(false);
-    toast(postedMsg(await postToChat(r, ups)), 3500);
+    toast(postedMsg(await postToChat(r, ups)), 6000);
     Object.keys(FV).forEach(k => delete FV[k]); renderFields(); $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
     F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
     renderForm(); renderTabs(); if (isPC()) goStep(1);
@@ -941,6 +949,7 @@ async function act(id, a, c) {
       loading(false);
       const how = await postToChat({ msg: r.msg, key: r.keys });
       if (how === 'self') toast('방에 올렸습니다 · ส่งแล้ว', 3000);
+      else if (how === 'copied') toast('📋 복사했습니다 → LINE PC의 STC Maintenance 방에서 Ctrl+V 후 보내기 · คัดลอกแล้ว วางในกลุ่ม', 6000);
       else if (how === 'queued') toast('취소했습니다. 방에 아무 글이나 쓰면 봇이 올립니다 · ยกเลิกแล้ว', 4000);
       if (how === 'self') { const j = JOBS.find(x => x.id === id); if (j) j.pending = 0; show(); }
     } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
@@ -1001,7 +1010,7 @@ async function run(name, data, ups) {
     const i = JOBS.findIndex(j => j.id === r.job.id);
     if (i >= 0) JOBS[i] = r.job; else JOBS.unshift(r.job);
     loading(false);
-    toast(postedMsg(await postToChat(r, ups)), 3500);
+    toast(postedMsg(await postToChat(r, ups)), 6000);
     show();
   } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
 }
