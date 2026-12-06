@@ -71,6 +71,12 @@ textarea{min-height:90px;resize:vertical}
 .cm{font-size:12.5px;color:var(--sub);margin-top:2px}
 .ctext{margin-top:8px;white-space:pre-wrap;word-break:break-word}
 .ctr{font-size:13px;color:var(--sub);white-space:pre-wrap}
+.fv2{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:8px;font-size:14px}
+.fv2 .k{color:var(--sub);font-size:12px;font-weight:600;white-space:nowrap;padding-top:2px}
+.fv2 .v{word-break:break-word;white-space:pre-wrap}
+.fv2 .v .t{display:block;font-size:12.5px;color:var(--mut)}
+.done{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.done>b{font-size:13px;color:#166534}
 .st{font-size:11.5px;padding:2px 9px;border-radius:10px;white-space:nowrap;font-weight:600}
 .s-미배정{background:var(--badbg);color:var(--bad)}.s-배정{background:var(--probg);color:var(--pro)}.s-진행{background:var(--accbg);color:var(--navy)}.s-부품대기{background:var(--warnbg);color:var(--warn)}.s-완료{background:var(--okbg);color:var(--ok)}
 .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
@@ -131,7 +137,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2010</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2045</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -264,7 +270,8 @@ function inMaintRoom() {
   } catch (e) { return false; }
 }
 /* 방 밖(PC·휴대폰 브라우저·다른 방)에서도: '공유'로 STC Maintenance 방을 골라 본인 이름으로 올림 (무료) */
-function canShare() { try { return !!(liff.isApiAvailable && liff.isApiAvailable('shareTargetPicker')); } catch (e) { return false; } }
+// 설정을 막 켠 경우 isApiAvailable 이 늦게 바뀌므로, 함수가 있으면 일단 시도하고 안 되면 복사 창으로
+function canShare() { try { return typeof liff.shareTargetPicker === 'function'; } catch (e) { return false; } }
 /* 로그인 토큰은 1시간이면 만료됨 → PC 브라우저에 남은 오래된 토큰이면 자동으로 다시 로그인 */
 function tokenFresh() {
   try { const d = liff.getDecodedIDToken(); return !!(d && d.exp && d.exp * 1000 > Date.now() + 60000); } catch (e) { return false; }
@@ -315,7 +322,7 @@ async function postToChat(r, ups) {
       const res = await liff.shareTargetPicker([{ type: 'text', text: r.msg.slice(0, 4900) }], { isMultiple: false });
       if (res && res.status === 'success') return 'self';
       why = 'cancel';
-    } catch (e) { why = (e && (e.code || e.message)) || 'error'; }
+    } catch (e) { why = (e && (e.code || e.message)) || 'error'; console.log('shareTargetPicker', e); }
   } else why = 'off';
   try { await api('queue', { key: r.key }); } catch (_) {}
   if (why !== 'cancel') { copySheet(r.msg, why); return 'copy'; }
@@ -333,7 +340,7 @@ function copySheet(text, why) {
   sh.innerHTML = '<div style="text-align:left"><p style="margin:0 0 8px"><b>방에 직접 붙여넣어 주세요 · คัดลอกไปวางในกลุ่ม</b><br>' +
     '<span style="font-size:12.5px;color:var(--sub)">① 복사 → ② LINE <b>STC Maintenance</b> 방 → ③ <b>Ctrl+V</b> 후 보내기<br>คัดลอก → เปิดกลุ่ม STC Maintenance → วาง แล้วส่ง</span></p>' +
     '<textarea readonly style="min-height:120px;font-size:13px">' + esc(text) + '</textarea>' +
-    (why === 'off' ? '<p style="font-size:11.5px;color:var(--mut);margin:6px 0 0">※ LIFF 설정에서 shareTargetPicker가 꺼져 있어 공유 창을 쓸 수 없습니다.</p>' : '') +
+    (why && why !== 'cancel' ? '<p style="font-size:11.5px;color:var(--mut);margin:6px 0 0">※ 공유 창을 열 수 없어 복사 방식으로 안내합니다 (' + esc(String(why)).slice(0, 60) + ')</p>' : '') +
     '<button type="button" class="b f1" style="margin-top:10px">📋 복사 · คัดลอก</button><button type="button" class="b f3">닫기 · ปิด</button></div>';
   document.body.appendChild(sh);
   const close = () => sh.remove();
@@ -698,6 +705,23 @@ async function send() {
 }
 
 /* ===== 목록 ===== */
+/* "증상: …\n원인: …" 글을 칸별로 보기 좋게 (번역은 각 칸 아래) */
+function fieldView(text, tr) {
+  const L = String(text || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const T = String(tr || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const re = /^([^:：]{1,14})[:：]\s*(.*)$/;
+  const lab = L.filter(x => re.test(x)).length;
+  if (!L.length) return '';
+  if (lab < L.length) {   // 칸 없이 쓴 예전 글
+    return '<div class="ctext">' + esc(L.join('\n')) + '</div>' + (T.length ? '<div class="ctr">' + esc(T.join('\n')) + '</div>' : '');
+  }
+  const pair = T.length === L.length;
+  return '<div class="fv2">' + L.map((x, i) => {
+    const m = x.match(re);
+    let t = pair ? T[i].replace(/^[^:：]{1,40}[:：]\s*/, '') : '';
+    return '<div class="k">' + esc(m[1]) + '</div><div class="v">' + esc(m[2]) + (t && t !== m[2] ? '<span class="t">' + esc(t) + '</span>' : '') + '</div>';
+  }).join('') + '</div>' + (!pair && T.length ? '<div class="ctr" style="margin-top:4px">' + esc(T.join('\n')) + '</div>' : '');
+}
 function card(j, opts) {
   const tech = ME.role === '보전팀';
   const urg = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
@@ -706,10 +730,10 @@ function card(j, opts) {
     '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(T(j.kind)) + (urg ? ' · <span style="color:var(--bad)">' + T('긴급') + '</span>' : '') + '</div>' +
     (j.pending ? '<div class="cm" style="color:#b45309;font-weight:600">⏳ 방에 아직 안 올라감 · ยังไม่ได้ส่งเข้ากลุ่ม</div>' : '') + '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
     '<span class="st s-' + esc(j.state) + '">' + esc(j.state) + '<br><span style="font-weight:400;font-size:10.5px">' + (TH[j.state] || '') + '</span></span></div>' +
-    '<div class="ctext">' + esc(j.text) + '</div>' + (j.textTr ? '<div class="ctr">' + esc(j.textTr) + '</div>' : '') +
+    fieldView(j.text, j.textTr) +
     '<div class="cm">담당 · ผู้รับผิดชอบ: ' + esc(j.assignees || T('미배정')) + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · 부품 · อะไหล่: ' + esc(j.parts) : '') + photos(j.photoR, '사진·รูป ') + '</div>';
   if (j.memo) h += '<div class="sub" style="font-size:12.5px"><b>메모 · บันทึก</b><div class="ctr">' + esc(j.memo) + '</div></div>';
-  if (j.state === '완료' && j.action) h += '<div class="sub"><b>조치 · การแก้ไข</b> ' + esc(j.action) + (j.actionTr ? '<div class="ctr">' + esc(j.actionTr) + '</div>' : '') + '<div class="cm">' + esc(j.doneAt) + photos(j.photoD, '완료사진·รูปเสร็จ ') + '</div></div>';
+  if (j.state === '완료' && j.action) h += '<div class="done"><b>✔ 완료 · เสร็จ</b>' + fieldView(j.action, j.actionTr) + '<div class="cm">' + esc(j.doneAt) + photos(j.photoD, '완료사진·รูปเสร็จ ') + '</div></div>';
   const a = [];
   if (tech && j.state !== '완료') {
     if (j.state === '미배정') a.push(['take', '내가 맡기']);
