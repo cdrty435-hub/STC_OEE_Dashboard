@@ -125,8 +125,15 @@ button.pbtn{font:inherit;width:100%}
   main{padding:0}
   #side{display:block;position:sticky;top:76px}
   #tabs,#filters,.sendbar{display:none}
-  #t-new{max-width:900px}
-  #t-new .sec{margin-bottom:14px;scroll-margin-top:80px}
+  /* 입력: 가운데는 지금 단계 하나만, 오른쪽은 미리보기 (화면이 움직이지 않음) */
+  #t-new:not(.hide){display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+  #t-new .col{display:contents}
+  #t-new .sec{grid-column:1;display:none;margin:0;min-height:420px}
+  #t-new .sec.cur{display:block}
+  #pv2{display:block;grid-column:2;grid-row:1;position:sticky;top:76px}
+  .stepnav{display:flex;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .stepnav .b{flex:1;min-height:42px;font-weight:600}
+  .stepnav .b.nx{background:var(--navy);border-color:var(--navy);color:#fff}
   #list,#mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
   #list .card,#mine .card{margin-bottom:0}
   #mine .lb,#mine .empty,#list .empty,#mine .copy{grid-column:1/-1}
@@ -135,7 +142,15 @@ button.pbtn{font:inherit;width:100%}
 @media(min-width:1500px){
   body{max-width:1480px}
 }
-@media(max-width:999px){#side{display:none}}
+@media(max-width:999px){#side,#pv2,.stepnav{display:none}}
+.pvc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.pvc .pvt{font-size:12px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.pvc .pvh{font-weight:700;font-size:15px;margin-bottom:6px}
+.pvc .pvl{font-size:13.5px;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.pvc .pvm{font-size:12.5px;color:var(--sub);margin-top:8px}
+.pvc .need{margin-top:10px;font-size:12.5px;color:var(--bad)}
+.pvc .need div{margin-top:2px}
+.pvc .go{margin-top:12px}
 .side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
 .side .tab{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
 .side .tab small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
@@ -159,7 +174,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2130</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2200</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <div class="wrap">
@@ -221,6 +236,7 @@ button.pbtn{font:inherit;width:100%}
     </div>
    </div>
 
+    <div id="pv2"></div>
     <div class="sendbar"><button class="go" id="send">보내기 · ส่ง</button></div>
   </section>
 
@@ -423,7 +439,6 @@ function renderSide() {
       stepInfo().forEach(([no, ko, th, sec, val, ok]) => {
         h += '<button class="it' + (ok ? ' ok' : '') + (SIDE_STEP === no ? ' on' : '') + '" data-sec="' + sec + '" data-no="' + no + '"><span class="no">' + no + '</span><span class="tx">' + ko + '<small>' + th + '</small></span><span class="val">' + esc(val) + '</span></button>';
       });
-      h += '<button class="go" id="sideSend">보내기 · ส่ง</button>';
     } else if (k === 'list') {
       const cnt = st => st === '전체' ? JOBS.filter(j => j.state !== '완료').length : JOBS.filter(j => j.state === st).length;
       ['미배정','배정','진행','부품대기','완료','전체'].forEach(st => {
@@ -438,23 +453,51 @@ function renderSide() {
   });
   $('side').innerHTML = h + '</div>';
   $('side').querySelectorAll('.tab').forEach(b => b.onclick = () => { TAB = b.dataset.t; show(); window.scrollTo({ top: 0 }); });
-  $('side').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => {
-    SIDE_STEP = +b.dataset.no; const el = $(b.dataset.sec);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    renderSide();
-  });
+  $('side').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => goStep(+b.dataset.no));
   $('side').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderList(); renderSide(); });
   $('side').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const el = $(b.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  const ss = $('sideSend'); if (ss) ss.onclick = send;
+  renderPreview();
 }
-// 입력 화면을 내리면 지금 보고 있는 단계를 왼쪽 메뉴에 표시
-window.addEventListener('scroll', () => {
-  if (!isPC() || TAB !== 'new') return;
-  let cur = 1;
-  ['sec1', 'eqWrap', 'sec3', 'sec4'].forEach((id, i) => { const el = $(id); if (el && el.getBoundingClientRect().top < 160) cur = i + 1; });
-  if ((window.innerHeight + window.scrollY) >= document.body.scrollHeight - 4) cur = 4;
-  if (cur !== SIDE_STEP) { SIDE_STEP = cur; renderSide(); }
-}, { passive: true });
+const STEP_IDS = ['sec1', 'eqWrap', 'sec3', 'sec4'];
+function goStep(n) {
+  SIDE_STEP = Math.max(1, Math.min(4, n));
+  STEP_IDS.forEach((id, i) => { const el = $(id); if (el) el.classList.toggle('cur', i + 1 === SIDE_STEP); });
+  renderSide();
+}
+// 각 단계 아래 '이전 / 다음' 버튼 (PC)
+function addStepNav() {
+  STEP_IDS.forEach((id, i) => {
+    const el = $(id); if (!el || el.querySelector('.stepnav')) return;
+    const nav = document.createElement('div');
+    nav.className = 'stepnav';
+    nav.innerHTML = (i > 0 ? '<button type="button" class="b pv">◀ 이전 · ก่อนหน้า</button>' : '') +
+      (i < 3 ? '<button type="button" class="b nx">다음 · ถัดไป ▶</button>' : '<button type="button" class="b nx sd">보내기 · ส่ง</button>');
+    el.appendChild(nav);
+    const pv = nav.querySelector('.pv'); if (pv) pv.onclick = () => goStep(i);
+    const nx = nav.querySelector('.nx'); nx.onclick = () => nx.classList.contains('sd') ? send() : goStep(i + 2);
+  });
+}
+/* 오른쪽 미리보기: 방에 올라갈 내용 + 빠진 것 + 보내기 */
+function renderPreview() {
+  const box = $('pv2'); if (!box || !isPC() || TAB !== 'new') return;
+  const st = stepInfo();
+  const eq = st[1][5] ? st[1][4] : '';
+  const nf = newFields();
+  const names = F.asg.map(id => (TECHS.find(t => t.id === id) || {}).name || id);
+  const head = '[' + F.kind + ' · ' + (F.kind === '요청' ? F.urgent : F.state) + '] ' + (eq || '—');
+  const need = [];
+  if (!eq) need.push('② ' + st[1][1] + '을(를) 골라 주세요 · ' + st[1][2]);
+  if (!st[2][5]) need.push('③ ' + (FS[F.kind] || FS['요청'])[0][1] + '을(를) 입력해 주세요');
+  box.innerHTML = '<div class="pvc"><div class="pvt">방에 올라갈 내용 · ตัวอย่างข้อความ</div>' +
+    '<div class="pvh">' + esc(head) + '</div>' +
+    '<div class="pvl">' + (nf.text ? esc(nf.text) : '<span style="color:var(--mut)">내용 없음 · ยังไม่มีรายละเอียด</span>') + '</div>' +
+    '<div class="pvm">' + (names.length ? '담당 · ผู้รับผิดชอบ: ' + esc(names.join(', ')) + '<br>' : '') +
+    ($('due').value ? '기한: ' + esc($('due').value.replace('T', ' ')) + '<br>' : '') +
+    (F.photos.length ? '📎 사진·동영상 ' + F.photos.length + '개' : '') + '</div>' +
+    (need.length ? '<div class="need">' + need.map(x => '<div>• ' + esc(x) + '</div>').join('') + '</div>' : '') +
+    '<button class="go" id="pvSend"' + (need.length ? ' disabled' : '') + '>보내기 · ส่ง</button></div>';
+  $('pvSend').onclick = send;
+}
 window.addEventListener('resize', () => renderSide());
 document.addEventListener('input', e => { if (TAB === 'new' && e.target.closest && e.target.closest('#t-new')) { clearTimeout(window._sideT); window._sideT = setTimeout(renderSide, 250); } });
 
@@ -481,7 +524,7 @@ function renderForm() {
   const tech = ME.role === '보전팀';
   const kinds = tech ? KINDS : KINDS.filter(k => k[0] === '요청');
   if (!tech) F.kind = '요청';
-  btns($('kinds'), kinds, F.kind, v => { F.kind = v; F.eq = ''; renderForm(); renderFields(); });
+  btns($('kinds'), kinds, F.kind, v => { F.kind = v; F.eq = ''; renderForm(); renderFields(); if (isPC()) goStep(2); });
   $('kinds').className = 'g ' + (kinds.length > 1 ? 'g3' : 'g2');
 
   const is5S = F.kind === '5S';
@@ -490,14 +533,14 @@ function renderForm() {
   $('groups').classList.toggle('hide', is5S);
   if (is5S) {
     $('eqFree').classList.add('hide');
-    btns($('eqs'), ZONES, F.eq, v => { F.eq = v; F.group = '구역'; renderForm(); });
+    btns($('eqs'), ZONES, F.eq, v => { F.eq = v; F.group = '구역'; renderForm(); if (isPC()) goStep(3); });
     $('eqs').className = 'g g3';
   } else {
     btns($('groups'), Object.keys(GROUPS).map(g => [g, '']), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
     const list = GROUPS[F.group];
     $('eqFree').classList.toggle('hide', !!list);
     $('eqFree').placeholder = F.group === 'TP' ? 'TP 번호 · หมายเลข TP (예: 3)' : '설비 이름 · ชื่อเครื่อง';
-    if (list) { btns($('eqs'), list, F.eq, v => { F.eq = v; renderForm(); }); $('eqs').className = 'g ' + (F.group === 'MCT' || F.group === '컴프레서' || F.group === '진공' ? 'g3' : 'g5'); }
+    if (list) { btns($('eqs'), list, F.eq, v => { F.eq = v; renderForm(); if (isPC()) goStep(3); }); $('eqs').className = 'g ' + (F.group === 'MCT' || F.group === '컴프레서' || F.group === '진공' ? 'g3' : 'g5'); }
     else $('eqs').innerHTML = '';
   }
 
@@ -790,7 +833,7 @@ async function send() {
     toast(postedMsg(await postToChat(r, ups)), 3500);
     Object.keys(FV).forEach(k => delete FV[k]); renderFields(); $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
     F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
-    renderForm(); renderTabs();
+    renderForm(); renderTabs(); if (isPC()) goStep(1);
   } catch (e) {
     loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000);
   } finally {
@@ -983,6 +1026,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     $('send').onclick = send;
     renderFields();
     TR_NEW = trBlock($('trNew'), { get: () => newFields().text, box: $('fields') });
+    addStepNav(); goStep(1);
     renderForm(); show();
     loading(false);
     setInterval(async () => {
