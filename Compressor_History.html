@@ -315,6 +315,7 @@ tr:hover td{background:#f1f4f8;}
 .wk-paper{background:#fff;color:#1f2937;border-radius:8px;padding:18px 22px;font-size:11.5px;max-width:1180px;}
 .wk-paper h2{font-size:18px;margin:0;color:#1f3864;}
 .wk-paper .wk-sub{font-size:11px;color:#6b7280;margin-top:2px;}
+.wk-ban{margin:0 0 10px;}
 .wk-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1f3864;padding-bottom:8px;margin-bottom:10px;}
 .wk-kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;}
 .wk-kpi{border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;}
@@ -339,7 +340,7 @@ tr:hover td{background:#f1f4f8;}
 @media print{
   @page{size:A4 landscape;margin:8mm;}
   body{background:#fff !important;}
-  .cbanner,.tabbar,.no-print,.footer,.loading-overlay,.pm-overlay{display:none !important;}
+  #compBanner,.tabbar,.no-print,.footer,.loading-overlay,.pm-overlay{display:none !important;}
   .main{padding:0 !important;max-width:none !important;}
   .tabpane{display:none !important;}
   #tab-week{display:block !important;}
@@ -1391,10 +1392,20 @@ function renderWeekly(){
   const stLbl = {ok:'정상',warn:'주의',danger:'이상',none:'점검없음'};
 
   box.innerHTML = `
-  <div class="wk-head">
-    <div><h2>Air Compressor 주간보고 — ${wk.key} <span style="font-size:13px;color:#374151;font-weight:600;">(${wk.start} ~ ${wk.end})</span></h2>
-      <div class="wk-sub">รายงานคอมเพรสเซอร์ประจำสัปดาห์ · FAC1 1~5호기 / FAC2 6~8호기 · 원천: Facility Management 2 「4.Compressor_history」</div></div>
-    <div style="text-align:right;font-size:10.5px;color:#374151;">STC 설비보전팀<br>작성 ${todayStr()}</div>
+  <div class="cbanner wk-ban">
+    <div class="l">
+      <div class="k">MAINTENANCE REPORT</div>
+      <div class="t">컴프레샤 점검 / Air Compressor 주간 보고서</div>
+      <div class="s">Air Compressor Weekly Report · รายงานคอมเพรสเซอร์ประจำสัปดาห์</div>
+      <div class="chip"><b>${wk.key}</b> ${wk.start} ~ ${wk.end}</div>
+    </div>
+    <div class="c"><div class="k">WEEK</div><div class="w">${wk.key}</div></div>
+    <div class="r">
+      <div class="co">STC Co., Ltd.</div>
+      <div class="s">Air Compressor 8대 · FAC1 / FAC2 · 설비보전팀</div>
+      <div class="badge">공기압력 · 온도 · 부품교체</div>
+      <div class="d">발행 ${todayStr()}</div>
+    </div>
   </div>
 
   <div class="wk-kpis">
