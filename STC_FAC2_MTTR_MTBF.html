@@ -287,7 +287,8 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
   /* 표 순서 바꾸기 — 시트를 세로 flex 로 두고 섹션마다 order 를 준다 */
   .wk-sheet.wk-ordered{display:flex;flex-direction:column;}
   .wk-sheet.wk-ordered > #wkCover, .wk-sheet.wk-ordered > .wk-hd{order:0;}
-  .wk-sheet.wk-ordered > #wkKW, .wk-sheet.wk-ordered .kw.kw-split{display:contents;}
+  .wk-sheet.wk-ordered > #wkKW, .wk-sheet.wk-ordered > #kwMonthly1, .wk-sheet.wk-ordered .kw.kw-split{display:contents;}
+  .wk-sheet.wk-ordered > #km1Cover{order:0;} #km1Sheet.wk-ordered > .wk-foot{order:1;}
   .wk-sheet .kw.kw-sec{margin:11px 0 0;}
   .wk-no{font-weight:inherit;}
   .wk-ord{float:right;display:inline-flex;gap:3px;margin-left:8px;}
@@ -9796,6 +9797,193 @@ loadData();
     b.title = '✕ 로 숨긴 표를 모두 다시 보이게 합니다'; b.onclick = ()=>{ setHide([]); setSubHide([]); apply(); }; pb.parentNode.insertBefore(b, pb); try{ apply(); }catch(e){} }
   const hs = document.createElement('style');
   hs.textContent = '#wkSheet .wk-hid, #wkSheet .wk-shid{display:none !important;} #wkSheet .wk-subt{font-size:13px;font-weight:800;color:#1f3864;margin:10px 0 4px;} .wk-ord.sub button{font-size:10px;padding:0 4px;} .wk-hidph.sub{margin:4px 0;} .wk-ord .hx{color:#b23a30;} .wk-hidph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:6px 12px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;color:#64748b;font-size:12.5px;} .wk-hidph b{color:#334155;} .wk-hidph button{border:1px solid #1f3864;background:#fff;color:#1f3864;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;} .wk-hidph button:hover{background:#1f3864;color:#fff;} @media print{ .wk-hidph{display:none !important;} }';
+  document.head.appendChild(hs);
+})();
+/* ===== 월간보고(1장) — 표(섹션) 순서 바꾸기 · 숨기기 (주간보고와 같은 방식 · 저장 키만 따로) =====
+   · 섹션마다 제목 오른쪽 ▲▼ 로 위아래 이동 → 순서는 이 브라우저에 저장 (인쇄에도 그 순서)
+   · 제목 번호는 보이는 순서대로 1. 2. 3. … 으로 다시 매긴다 (①② 원래 번호는 숨김)
+   · 「1. 지표 요약 · 2. 워스트 설비 · 3. 액션」(공통 블록)도 각각 따로 움직인다
+   · 순서 키: 정적 블록 b0~bN (원래 화면 순서) · 공통 블록 k0~k2 */
+(function(){
+  const KEY = 'stc_km1_order_v1', NUMRE = /^\s*(?:[①-⑳]|\d+(?:-\d+)?\.)\s*/;
+  const sheet = () => document.getElementById('km1Sheet');
+  const HKEY = 'stc_km1_hide_v1', HINIT = 'stc_km1_hide_init10_v1';
+  function getHide(){ try{ return JSON.parse(localStorage.getItem(HKEY)||'null') || []; }catch(e){ return []; } }
+  function setHide(L){ try{ localStorage.setItem(HKEY, JSON.stringify(L)); }catch(e){} }
+  function getOrder(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null') || []; }catch(e){ return []; } }
+  function setOrder(L){ try{ localStorage.setItem(KEY, JSON.stringify(L)); }catch(e){} }
+  /* 하위 항목 순서·숨김 */
+  const SOKEY = 'stc_km1_subord_v1', SHKEY = 'stc_km1_subhide_v1';
+  function getSubOrd(){ try{ return JSON.parse(localStorage.getItem(SOKEY)||'null') || {}; }catch(e){ return {}; } }
+  function setSubOrd(o){ try{ localStorage.setItem(SOKEY, JSON.stringify(o)); }catch(e){} }
+  function getSubHide(){ try{ return JSON.parse(localStorage.getItem(SHKEY)||'null') || []; }catch(e){ return []; } }
+  function setSubHide(L){ try{ localStorage.setItem(SHKEY, JSON.stringify(L)); }catch(e){} }
+  /* 하위 항목 찾기 : 그래프 카드(h5) · 해설 · F-COST 그래프 · Worst 도넛 · 지표별 작은 그래프 */
+  function subTitle(h){ return [...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').replace(/\s+/g,' ').replace(/^\s*\d+(?:-\d+)?\.\s*/,'').trim(); }
+  function subBlocks(u){
+    const out = [], seen = new Set();
+    const push = (el, h) => { if(!el || !h || seen.has(el)) return; const key = subTitle(h).slice(0,40); if(!key) return; seen.add(el); out.push({ el, h, key }); };
+    u.querySelectorAll('h5').forEach(h=>{ if(h.closest('.kw-exp .ec')) return; let el = h.parentElement; if(el === u || el.tagName === 'TD') return; push(el, h); });
+    u.querySelectorAll('.kw-exp').forEach(e=>push(e, e.querySelector(':scope > .eh > b')));
+    u.querySelectorAll('.kw-fc').forEach(e=>push(e, e.querySelector(':scope > .h > b')));
+    u.querySelectorAll('.kw-l2 .dnc').forEach(e=>push(e, e.querySelector(':scope > .h > b')));
+    /* 지표별 작은 그래프 묶음 — 제목 줄을 붙여 한 덩어리로 */
+    u.querySelectorAll('.kw-tcs').forEach(e=>{ if(e.parentElement.classList.contains('wk-subw')) return;
+      const w = document.createElement('div'); w.className = 'wk-subw'; const t = document.createElement('div'); t.className = 'wk-subt'; t.textContent = '지표별 주차 그래프';
+      e.before(w); const bn = w.previousElementSibling; if(bn && bn.classList.contains('kw-tcban')) w.appendChild(bn); w.appendChild(t); w.appendChild(e); });
+    u.querySelectorAll('.wk-subw').forEach(w=>push(w, w.querySelector(':scope > .wk-subt')));
+    return out.sort((a,b)=>a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  }
+  function subCtl(x, id){
+    if(x.h.querySelector(':scope > .wk-ord')) return;
+    const c = document.createElement('span'); c.className = 'wk-ord sub';
+    c.innerHTML = `<button type="button" title="위로 (같은 칸 안에서)" data-mv="-1">▲</button><button type="button" title="아래로 (같은 칸 안에서)" data-mv="1">▼</button><button type="button" class="hx" title="이 하위 항목 숨기기 (그 자리 「되살리기」로 다시 보임)" data-hide="1">✕</button>`;
+    c.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; e.preventDefault(); e.stopPropagation();
+      const u = x.h.closest('[data-unit]'); if(!u) return; const uid = u.dataset.unit;
+      if(b.dataset.hide){ const L = getSubHide(), k = uid+'|'+x.key; if(!L.includes(k)) L.push(k); setSubHide(L); apply(); return; }
+      const B = subBlocks(u), me = B.find(y=>y.key===x.key); if(!me) return;
+      const G = B.filter(y=>y.el.parentNode === me.el.parentNode), i = G.indexOf(me), j = i + (+b.dataset.mv);
+      if(j < 0 || j >= G.length) return;
+      const keys = G.map(y=>y.key); [keys[i], keys[j]] = [keys[j], keys[i]];
+      const O = getSubOrd(); const rest = (O[uid]||[]).filter(k=>!keys.includes(k)); O[uid] = rest.concat(keys); setSubOrd(O); apply(); });
+    x.h.appendChild(c);
+  }
+  /* 제목 앞 번호를 span.wk-no 로 떼어 둔다 (한 번만) */
+  function numSpan(h){
+    let sp = h.querySelector(':scope > .wk-no'); if(sp) return sp;
+    const tn = [...h.childNodes].find(n=>n.nodeType===3 && n.nodeValue.trim());
+    if(tn) tn.nodeValue = tn.nodeValue.replace(NUMRE, '');
+    sp = document.createElement('span'); sp.className = 'wk-no'; h.insertBefore(sp, h.firstChild); return sp;
+  }
+  function ctl(h, id){
+    if(h.querySelector(':scope > .wk-ord')) return;
+    const c = document.createElement('span'); c.className = 'wk-ord';
+    c.innerHTML = `<button type="button" class="cp" title="이 항목 복사 → 다른 대시보드(내 보고판)에 살아있는 항목으로 붙여넣기" data-cp="1">📋</button><button type="button" title="위로" data-mv="-1">▲</button><button type="button" title="아래로" data-mv="1">▼</button><button type="button" class="hx" title="이 표 숨기기 (그 자리에 남는 「되살리기」 줄 또는 위쪽 ↺ 숨긴 표 보이기로 다시 보임)" data-hide="1">✕</button>`;
+    c.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; e.preventDefault(); e.stopPropagation();
+      if(b.dataset.cp){ const tt = [...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').trim() || id;
+        if(window.stcClipCopy) stcClipCopy({ page:'DC_MTTR_MTBF_Dashboard_GoogleSheets.html', unit:id, title:tt, from:'MTTR 월간보고' }); return; }
+      if(b.dataset.hide){ const H = getHide(); if(!H.includes(id)) H.push(id); setHide(H); apply(); return; }
+      move(id, +b.dataset.mv); });
+    h.appendChild(c);
+  }
+  /* 섹션 목록 (정적 블록 + 공통 블록 조각) */
+  function units(){
+    const sh = sheet(); if(!sh) return [];
+    sh.classList.add('wk-ordered');
+    [...sh.children].filter(el=>el.classList.contains('wk-blk')).forEach((el,i)=>{ if(!el.dataset.unit) el.dataset.unit = 'b'+i; });
+    /* 공통 블록 — h4.kw-h 마다 div.kw-sec 으로 묶는다 (다시 그려질 때마다) */
+    const kwh = document.getElementById('kwMonthly1');
+    if(kwh){ const kw = kwh.querySelector(':scope > .kw');
+      if(kw && kw.querySelector(':scope > h4.kw-h')){
+        const kids = [...kw.childNodes]; let cur = null, k = 0;
+        kids.forEach(n=>{ if(n.nodeType===1 && n.matches('h4.kw-h')){ cur = document.createElement('div'); cur.className = 'kw kw-sec'; cur.dataset.unit = 'k'+(k++); kw.appendChild(cur); }
+          if(cur) cur.appendChild(n); });
+        kw.classList.add('kw-split'); } }
+    return [...sh.querySelectorAll('[data-unit]')];
+  }
+  function visible(el){ return el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; }
+  function apply(){
+    const U = units(); if(!U.length) return;
+    const saved = getOrder(), ids = U.map(u=>u.dataset.unit);
+    /* 저장된 순서 + 새로 생긴 섹션은 원래 위치 뒤에 */
+    const def = ids.slice();   /* 월간 : 원래 화면 순서 */
+    let order = saved.filter(x=>ids.includes(x)); def.forEach(x=>{ if(ids.includes(x) && !order.includes(x)){ const i = def.indexOf(x), prev = def.slice(0,i).reverse().find(p=>order.includes(p)); order.splice(prev ? order.indexOf(prev)+1 : 0, 0, x); } });
+    /* 숨김 — 처음 한 번: 그때 화면 기준 10번 이후 항목을 모두 숨긴다 (요청: 10번부터 아래 삭제) */
+    let H = getHide();
+    /* 전체 표 보이기 — 예전 자동 숨김(10번 이후) · ✕ 로 숨긴 표를 한 번 모두 되살리고, 자동 숨김은 더 이상 하지 않는다 */
+    if(!localStorage.getItem('stc_km1_unhide_all_v2')){
+      H = []; setHide(H);
+      try{ localStorage.setItem(HINIT, '1'); localStorage.setItem('stc_km1_unhide_all_v2', '1'); }catch(e){}
+    }
+    if(!localStorage.getItem(HINIT) && ids.includes('k0')){
+      let k = 0; order.forEach(id=>{ const el = U.find(u=>u.dataset.unit===id); if(id==='rh' || !el || !visible(el)) return;
+        const hs = el.classList.contains('kw-sec') ? el.querySelectorAll(':scope > h4.kw-h').length : [...el.querySelectorAll('h4')].filter(h=>!h.closest('.kw')).length;
+        if(!hs) return; const first = k + 1; k += hs; if(first>=10 && !H.includes(id) && !el.querySelector('#wkCostSub')) H.push(id); });
+      setHide(H); try{ localStorage.setItem(HINIT, '1'); }catch(e){}
+    }
+    /* 새로 생긴 섹션(k3 지표 주간 추이 · k4 FAC별 종합 성과)이 예전 숨김 목록(옛 k3·k4)에 걸려 안 보이는 PC가 있어 — 한 번만 숨김 해제 */
+    if(!localStorage.getItem('stc_km1_unhide_k34_v1')){
+      const n0 = H.length; H = H.filter(x=>x!=='k3' && x!=='k4'); if(H.length !== n0) setHide(H);
+      try{ localStorage.setItem('stc_km1_unhide_k34_v1','1'); }catch(e){}
+    }
+    /* F-COST(로스 비용 현황) 블록은 기본으로 보이게 — 예전 자동 숨김에 들어가 있던 것을 한 번만 되살린다 */
+    if(!localStorage.getItem('stc_km1_cost_show_v1')){
+      const cu = U.find(u=>u.querySelector('#wkCostSub'));
+      if(cu){ const i = H.indexOf(cu.dataset.unit); if(i>=0){ H.splice(i,1); setHide(H); } try{ localStorage.setItem('stc_km1_cost_show_v1','1'); }catch(e){} }
+    }
+    U.forEach(u=>u.classList.toggle('wk-hid', H.includes(u.dataset.unit)));
+    const rb = document.getElementById('km1HidShow');
+    if(rb){ const c = H.filter(x=>ids.includes(x)).length + getSubHide().length; rb.style.display = ''; rb.disabled = !c; rb.style.opacity = c ? '' : '.5'; rb.textContent = '↺ 숨긴 표 보이기 (' + c + ')'; }
+    /* 숨긴 항목 자리에 한 줄 표시 + 「되살리기」 (화면에서만 · 인쇄 안 됨) */
+    U.forEach(u=>{ const id = u.dataset.unit, hid = H.includes(id);
+      let ph = u.nextElementSibling && u.nextElementSibling.classList.contains('wk-hidph') && u.nextElementSibling.dataset.for === id ? u.nextElementSibling : null;
+      if(!hid || u.style.display === 'none'){ if(ph) ph.remove(); return; }
+      if(!ph){ ph = document.createElement('div'); ph.className = 'wk-hidph'; ph.dataset.for = id; u.after(ph); }
+      const h = u.querySelector('h4'); const t = h ? [...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join('').replace(/\s+/g,' ').trim() : id;
+      ph.innerHTML = `<span>⊘ 숨긴 항목 — <b>${t.replace(/[<>&]/g,'')}</b></span><button type="button">↺ 되살리기</button>`;
+      ph.querySelector('button').onclick = ()=>{ setHide(getHide().filter(x=>x!==id)); apply(); };
+    });
+    let n = 0;
+    order.forEach((id, i)=>{ const el = U.find(u=>u.dataset.unit===id); if(!el) return;
+      el.style.order = String(10 + i);
+      if(el.nextElementSibling && el.nextElementSibling.classList.contains('wk-hidph')) el.nextElementSibling.style.order = String(10 + i);
+      const hs = el.classList.contains('kw-sec') ? [...el.querySelectorAll(':scope > h4.kw-h')] : [...el.querySelectorAll('h4')].filter(h=>!h.closest('.kw'));
+      const on = visible(el);
+      hs.forEach((h, j)=>{ numSpan(h).textContent = on ? (++n) + '. ' : ''; if(j===0) ctl(h, id); });
+    });
+    /* 하위 항목(그래프 · 표 · 해설) — 번호 N-1. N-2. · ▲▼ 같은 줄 안에서 이동 · ✕ 숨김 (상위 항목과 같은 방식) */
+    const SO = getSubOrd(), SH = getSubHide();
+    U.forEach(u=>{ const on = visible(u) && !u.classList.contains('wk-hid'), id = u.dataset.unit;
+      const H4 = (u.classList.contains('kw-sec') ? [...u.querySelectorAll(':scope > h4.kw-h')] : [...u.querySelectorAll('h4')].filter(h=>!h.closest('.kw')));
+      const blocks = subBlocks(u);
+      /* 저장된 순서대로 같은 부모 안에서 다시 놓기 */
+      const groups = new Map(); blocks.forEach(x=>{ const p = x.el.parentNode; if(!groups.has(p)) groups.set(p, []); groups.get(p).push(x); });
+      const ord = SO[id] || [];
+      groups.forEach(G=>{ if(G.length < 2 || !ord.length) return;
+        const rank = x => { const i = ord.indexOf(x.key); return i < 0 ? 1e6 + G.indexOf(x) : i; };
+        const S2 = G.slice().sort((a,b)=>rank(a)-rank(b)); if(S2.every((x,i)=>x===G[i])) return;
+        const slots = G.map(x=>{ const m = document.createComment('s'); x.el.before(m); return m; });
+        S2.forEach((x,i)=>slots[i].replaceWith(x.el)); });
+      const cnt = {};
+      subBlocks(u).forEach(x=>{ const hid = SH.includes(id+'|'+x.key);
+        x.el.classList.toggle('wk-shid', hid);
+        let ph = x.el.nextElementSibling && x.el.nextElementSibling.classList.contains('wk-hidph') && x.el.nextElementSibling.dataset.sub === x.key ? x.el.nextElementSibling : null;
+        if(hid && on){ if(!ph){ ph = document.createElement('div'); ph.className = 'wk-hidph sub'; ph.dataset.sub = x.key; x.el.after(ph); }
+          ph.innerHTML = `<span>⊘ 숨긴 하위 항목 — <b>${x.key.replace(/[<>&]/g,'')}</b></span><button type="button">↺ 되살리기</button>`;
+          ph.querySelector('button').onclick = ()=>{ setSubHide(getSubHide().filter(k=>k!==id+'|'+x.key)); apply(); }; }
+        else if(ph) ph.remove();
+        let sp = x.h.querySelector(':scope > .wk-sno'); if(!sp){ sp = document.createElement('span'); sp.className = 'wk-sno'; x.h.insertBefore(sp, x.h.firstChild); }
+        const par = H4.filter(h=>h.compareDocumentPosition(x.el) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+        const base = par ? parseInt((par.querySelector(':scope > .wk-no')||{}).textContent,10) : NaN;
+        sp.textContent = on && !hid && isFinite(base) ? base + '-' + (cnt[base] = (cnt[base]||0) + 1) + '. ' : '';
+        subCtl(x, id); });
+    });
+    window.__km1Order = order;
+    try{ document.dispatchEvent(new Event('km1-ordered')); }catch(e){}
+    /* 본문이 다른 섹션 번호를 가리키는 문구도 바뀐 번호로 (예: 「④ 항목에서 원인·조치」 · 「1번 MTTR…」) */
+    const N = {}; U.forEach(u=>{ const sp = u.querySelector('.wk-no'); const v = sp && parseInt(sp.textContent,10); if(v) N[u.dataset.unit] = v; });
+  }
+  function move(id, d){
+    const order = (window.__km1Order||[]).slice(); const U = units();
+    const vis = order.filter(x=>{ const el = U.find(u=>u.dataset.unit===x); return el && visible(el); });
+    const i = vis.indexOf(id), j = i + d; if(i<0 || j<0 || j>=vis.length) return;
+    const a = order.indexOf(vis[i]), b = order.indexOf(vis[j]); [order[a], order[b]] = [order[b], order[a]];
+    setOrder(order); apply();
+    const el = U.find(u=>u.dataset.unit===id); if(el) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  }
+  window.km1OrderReset = function(){ setOrder([]); setSubOrd({}); apply(); };
+  window.km1OrderApply = apply;
+  /* 다시 그릴 때마다 · 공통 블록이 늦게 그려질 때마다 */
+  const kwh = document.getElementById('kwMonthly1');
+  if(kwh && window.MutationObserver) new MutationObserver(()=>{ try{ apply(); }catch(e){} }).observe(kwh, { childList:true });
+  try{ apply(); }catch(e){}
+  const pb = document.getElementById('km1Print');
+  if(pb && !document.getElementById('km1OrdReset')){ const b = document.createElement('button'); b.type = 'button'; b.id = 'km1OrdReset'; b.className = 'wk-ordreset';
+    b.textContent = '↺ 표 순서 처음대로'; b.title = '▲▼ 로 바꾼 표 순서를 원래대로 되돌립니다'; b.onclick = ()=>window.km1OrderReset(); pb.parentNode.insertBefore(b, pb); }
+  if(pb && !document.getElementById('km1HidShow')){ const b = document.createElement('button'); b.type = 'button'; b.id = 'km1HidShow'; b.className = 'wk-ordreset';
+    b.title = '✕ 로 숨긴 표를 모두 다시 보이게 합니다'; b.onclick = ()=>{ setHide([]); setSubHide([]); apply(); }; pb.parentNode.insertBefore(b, pb); try{ apply(); }catch(e){} }
+  const hs = document.createElement('style');
+  hs.textContent = '#km1Sheet .wk-hid, #km1Sheet .wk-shid{display:none !important;} #km1Sheet .wk-subt{font-size:13px;font-weight:800;color:#1f3864;margin:10px 0 4px;} .wk-ord.sub button{font-size:10px;padding:0 4px;} .wk-hidph.sub{margin:4px 0;} .wk-ord .hx{color:#b23a30;} .wk-hidph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:6px 12px;border:1px dashed #cbd5e1;border-radius:8px;background:#f8fafc;color:#64748b;font-size:12.5px;} .wk-hidph b{color:#334155;} .wk-hidph button{border:1px solid #1f3864;background:#fff;color:#1f3864;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;} .wk-hidph button:hover{background:#1f3864;color:#fff;} @media print{ .wk-hidph{display:none !important;} }';
   document.head.appendChild(hs);
 })();
 
