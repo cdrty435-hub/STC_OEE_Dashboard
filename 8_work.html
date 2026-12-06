@@ -131,7 +131,7 @@ button.pbtn{font:inherit;width:100%}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1930</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2010</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -308,17 +308,45 @@ async function postToChat(r, ups) {
     try { await liff.sendMessages([txt]); return 'self'; }
     catch (e) { try { await api('queue', { key: r.key }); } catch (_) {} return 'queued'; }
   }
+  let why = '';
   if (canShare()) {
     toast('공유 창에서 "STC Maintenance" 방을 골라 주세요 · เลือกกลุ่ม STC Maintenance', 4000);
     try {
       const res = await liff.shareTargetPicker([{ type: 'text', text: r.msg.slice(0, 4900) }], { isMultiple: false });
       if (res && res.status === 'success') return 'self';
-    } catch (e) {}
-    try { await api('queue', { key: r.key }); } catch (_) {}
-  }
+      why = 'cancel';
+    } catch (e) { why = (e && (e.code || e.message)) || 'error'; }
+  } else why = 'off';
+  try { await api('queue', { key: r.key }); } catch (_) {}
+  if (why !== 'cancel') { copySheet(r.msg, why); return 'copy'; }
   return 'queued';
 }
+
+/* 공유가 안 될 때: 글을 복사해서 LINE 방에 직접 붙여넣기 (PC LINE에서 Ctrl+V) */
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+function copySheet(text, why) {
+  const sh = document.createElement('div');
+  sh.className = 'sheet';
+  sh.innerHTML = '<div style="text-align:left"><p style="margin:0 0 8px"><b>방에 직접 붙여넣어 주세요 · คัดลอกไปวางในกลุ่ม</b><br>' +
+    '<span style="font-size:12.5px;color:var(--sub)">① 복사 → ② LINE <b>STC Maintenance</b> 방 → ③ <b>Ctrl+V</b> 후 보내기<br>คัดลอก → เปิดกลุ่ม STC Maintenance → วาง แล้วส่ง</span></p>' +
+    '<textarea readonly style="min-height:120px;font-size:13px">' + esc(text) + '</textarea>' +
+    (why === 'off' ? '<p style="font-size:11.5px;color:var(--mut);margin:6px 0 0">※ LIFF 설정에서 shareTargetPicker가 꺼져 있어 공유 창을 쓸 수 없습니다.</p>' : '') +
+    '<button type="button" class="b f1" style="margin-top:10px">📋 복사 · คัดลอก</button><button type="button" class="b f3">닫기 · ปิด</button></div>';
+  document.body.appendChild(sh);
+  const close = () => sh.remove();
+  sh.querySelector('.f1').onclick = async () => {
+    const ok = await copyText(text);
+    if (!ok) { sh.querySelector('textarea').select(); return toast('글을 길게 눌러 직접 복사해 주세요 · กดค้างเพื่อคัดลอก', 3500); }
+    toast('복사했습니다. LINE 방에 붙여넣어 주세요 · คัดลอกแล้ว', 3500);
+    sh.querySelector('.f1').textContent = '✅ 복사됨 · คัดลอกแล้ว';
+  };
+  sh.querySelector('.f3').onclick = close;
+}
 const postedMsg = how => how === 'self' ? '저장하고 방에 올렸습니다 · บันทึกและส่งแล้ว'
+  : how === 'copy' ? '저장했습니다. 복사한 글을 방에 붙여넣어 주세요 · บันทึกแล้ว วางข้อความในกลุ่ม'
   : how === 'queued' ? '저장했습니다. 방에는 아직 안 올라갔습니다 → 카드의 "방에 올리기"를 누르거나, 방에 아무 글이나 쓰면 봇이 올립니다 · ยังไม่ได้ส่งเข้ากลุ่ม' : '저장했습니다 · บันทึกแล้ว';
 
 /* ===== 탭 ===== */
@@ -746,7 +774,8 @@ async function act(id, a, c) {
       const r = await api('repost', { id });
       loading(false);
       const how = await postToChat({ msg: r.msg, key: r.keys });
-      toast(how === 'self' ? '방에 올렸습니다 · ส่งแล้ว' : postedMsg(how), 4000);
+      if (how === 'self') toast('방에 올렸습니다 · ส่งแล้ว', 3000);
+      else if (how === 'queued') toast('취소했습니다. 방에 아무 글이나 쓰면 봇이 올립니다 · ยกเลิกแล้ว', 4000);
       if (how === 'self') { const j = JOBS.find(x => x.id === id); if (j) j.pending = 0; show(); }
     } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
     return;
