@@ -19,6 +19,7 @@ h1 small{display:block;font-size:11.5px;font-weight:400;opacity:.75}
 .tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:none;padding:11px 6px;font:inherit;font-size:14px;color:var(--sub);border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
 .tabs button.on{color:var(--navy);font-weight:700;border-bottom-color:var(--navy)}
+.tabs button small{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:1px}
 .tabs .n{display:inline-block;min-width:19px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;margin-left:4px;line-height:18px}
 main{padding:12px}
 .sec{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
@@ -75,6 +76,25 @@ a{color:var(--navy2)}
 .trb textarea{min-height:60px;margin-top:8px;background:#fff}
 .trb .row{display:flex;gap:6px;align-items:center;margin-top:8px}
 .trb .row .b{flex:1;min-height:36px;padding:4px;font-size:13px}
+/* ===== PC (넓은 화면): 입력은 좌우 2칸, 목록은 카드 여러 줄 ===== */
+@media(min-width:1000px){
+  body{max-width:1240px;font-size:15px}
+  header{border-radius:0 0 14px 14px}
+  .top{padding:14px 22px 12px}
+  h1{font-size:18px}
+  main{padding:16px}
+  #t-new{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #t-new .sec{margin-bottom:14px}
+  .sendbar .go{max-width:1208px}
+  #list,#mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;align-items:start}
+  #list .card,#mine .card{margin-bottom:0}
+  #mine .lb,#mine .empty,#list .empty,#mine .copy{grid-column:1/-1}
+  .filters{margin-bottom:14px}
+}
+@media(min-width:1500px){
+  body{max-width:1480px}
+  .sendbar .go{max-width:1448px}
+}
 </style>
 </head>
 <body>
@@ -86,6 +106,7 @@ a{color:var(--navy2)}
 <main>
   <!-- 입력 -->
   <section id="t-new">
+   <div class="col">
     <div class="sec">
       <div class="lb"><span class="no">1</span>분류 <span class="th">ประเภท</span></div>
       <div class="g g3" id="kinds"></div>
@@ -98,8 +119,10 @@ a{color:var(--navy2)}
       <input type="text" id="eqFree" class="hide" placeholder="번호 또는 이름 · หมายเลข" style="margin-top:8px">
     </div>
 
+   </div>
+   <div class="col">
     <div class="sec">
-      <div class="lb"><span class="no">3</span>내용 <span class="th">รายละเอียด</span><small>태국어·한국어 모두 가능</small></div>
+      <div class="lb"><span class="no">3</span>내용 <span class="th">รายละเอียด</span><small>태국어·한국어 모두 가능 · พิมพ์ไทยหรือเกาหลีได้</small></div>
       <textarea id="text" placeholder="예) ปั๊มมีเสียงดัง / 펌프 소음"></textarea>
       <div id="trNew"></div>
     </div>
@@ -130,6 +153,7 @@ a{color:var(--navy2)}
       <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">📷 사진 추가 · เพิ่มรูป</label>
       <div class="photos" id="photoPrev"></div>
     </div>
+   </div>
 
     <div class="sendbar"><button class="go" id="send">보내기 · ส่ง</button></div>
   </section>
@@ -168,9 +192,21 @@ const GROUPS = {
   'MCT': [3,4,5,6,7,8,9,10,11].map(n => ['MCT'+n, 'MCT'+n]),
   '기타': null
 };
-const ZONES = ['FAC C','FAC D','FAC E','컴프레서실','FAC2 MC','FAC2 MCT','공무실','창고','기타'].map(z => [z, z]);
 const URG = [['긴급','ด่วน'],['보통','ปกติ'],['낮음','ไม่ด่วน']];
 const STATES = [['완료','เสร็จ'],['진행','กำลังทำ'],['부품대기','รออะไหล่']];
+/* 한국어 → 태국어 (화면 글자 2개 국어 표시) */
+const TH = {
+  '입력':'แจ้งงาน','요청 목록':'รายการแจ้ง','내 작업':'งานของฉัน','내 요청':'คำขอของฉัน','작업 요청':'แจ้งซ่อม',
+  '미배정':'ยังไม่มอบหมาย','배정':'มอบหมายแล้ว','진행':'กำลังทำ','부품대기':'รออะไหล่','완료':'เสร็จ','전체':'ทั้งหมด',
+  '요청':'แจ้งซ่อม','설비 이상':'ผิดปกติ','수리':'ซ่อม','PM':'บำรุงรักษา','안전':'ความปลอดภัย','전기':'ไฟฟ้า','개선':'ปรับปรุง','5S':'5ส',
+  '내가 맡기':'รับงานเอง','담당 지정':'มอบหมาย','담당 변경':'เปลี่ยนผู้รับผิดชอบ','시작':'เริ่มงาน','작업 재개':'ทำต่อ',
+  '완료 입력':'บันทึกเสร็จ','메모 추가':'เพิ่มบันทึก','번역 수정':'แก้คำแปล',
+  '긴급':'ด่วน','보통':'ปกติ','낮음':'ไม่ด่วน','보전팀':'ทีมซ่อมบำรุง','일반':'ทั่วไป',
+  '전기로':'เตาหลอม','컴프레서':'ปั๊มลม','진공':'สุญญากาศ','기타':'อื่นๆ','컴프레서실':'ห้องปั๊มลม','공무실':'ห้องซ่อมบำรุง','창고':'คลังสินค้า','구역':'พื้นที่'
+};
+const T = k => TH[k] ? k + ' · ' + TH[k] : k;                                  // 한 줄
+const TB = k => TH[k] ? esc(k) + '<small>' + TH[k] + '</small>' : esc(k);       // 버튼 두 줄
+const ZONES = ['FAC C','FAC D','FAC E','컴프레서실','FAC2 MC','FAC2 MCT','공무실','창고','기타'].map(z => [z, TH[z] || '']);
 
 let ME = null, TECHS = [], JOBS = [];
 const F = { kind:'요청', group:'DC', eq:'', urgent:'보통', state:'완료', asg:[], photos:[] };
@@ -209,9 +245,9 @@ function renderTabs() {
   const unassigned = JOBS.filter(j => j.state === '미배정').length;
   const mineN = tech ? JOBS.filter(j => isMine(j) && j.state !== '완료').length : JOBS.filter(j => j.requesterId === ME.id && j.state !== '완료').length;
   const tabs = tech
-    ? [['new','입력'],['list','요청 목록' + (unassigned ? '<span class="n">' + unassigned + '</span>' : '')],['mine','내 작업' + (mineN ? '<span class="n">' + mineN + '</span>' : '')]]
-    : [['new','작업 요청'],['mine','내 요청' + (mineN ? '<span class="n">' + mineN + '</span>' : '')]];
-  $('tabs').innerHTML = tabs.map(([k, l]) => '<button data-t="' + k + '" class="' + (TAB === k ? 'on' : '') + '">' + l + '</button>').join('');
+    ? [['new','입력'],['list','요청 목록', unassigned],['mine','내 작업', mineN]]
+    : [['new','작업 요청'],['mine','내 요청', mineN]];
+  $('tabs').innerHTML = tabs.map(([k, l, n]) => '<button data-t="' + k + '" class="' + (TAB === k ? 'on' : '') + '">' + esc(l) + (n ? '<span class="n">' + n + '</span>' : '') + '<small>' + (TH[l] || '') + '</small></button>').join('');
   $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { TAB = b.dataset.t; show(); });
 }
 function show() {
@@ -248,7 +284,7 @@ function renderForm() {
     btns($('eqs'), ZONES, F.eq, v => { F.eq = v; F.group = '구역'; renderForm(); });
     $('eqs').className = 'g g3';
   } else {
-    btns($('groups'), Object.keys(GROUPS).map(g => [g, '']), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
+    btns($('groups'), Object.keys(GROUPS).map(g => [g, '', T(g)]), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
     const list = GROUPS[F.group];
     $('eqFree').classList.toggle('hide', !!list);
     $('eqFree').placeholder = F.group === 'TP' ? 'TP 번호 · หมายเลข TP (예: 3)' : '설비 이름 · ชื่อเครื่อง';
@@ -272,7 +308,7 @@ function renderForm() {
 
 /* ===== 번역 확인·수정 상자 =====
    root: 넣을 자리, srcEl: 원문 입력칸. get() → { to, textTr } */
-const TRL = [['', '자동'], ['ko', '한국어'], ['th', 'ไทย'], ['en', 'English']];
+const TRL = [['', '자동 · อัตโนมัติ'], ['ko', '한국어'], ['th', 'ไทย'], ['en', 'English']];
 function trBlock(root, srcEl) {
   const st = { to: '', shown: false };
   root.innerHTML = '<div class="trb"><div style="font-size:11.5px;color:var(--sub)">번역 · แปล <span style="color:var(--mut)">— 확인하고 고칠 수 있습니다 · แก้ไขได้</span></div>' +
@@ -286,10 +322,10 @@ function trBlock(root, srcEl) {
   };
   const doTr = async () => {
     const t = srcEl.value.trim();
-    if (!t) return toast('내용을 먼저 입력해 주세요');
-    btn.disabled = true; btn.textContent = '번역 중…';
+    if (!t) return toast('내용을 먼저 입력해 주세요 · กรุณากรอกรายละเอียดก่อน');
+    btn.disabled = true; btn.textContent = '번역 중… · กำลังแปล…';
     try { const r = await api('translate', { text: t, to: st.to }); ta.value = r.tr || ''; ta.classList.remove('hide'); st.shown = true; }
-    catch (e) { toast('번역 실패: ' + e.message); }
+    catch (e) { toast('번역 실패 · แปลไม่สำเร็จ: ' + e.message); }
     btn.disabled = false; btn.textContent = '다시 번역 · แปลใหม่';
   };
   btn.onclick = doTr;
@@ -319,8 +355,8 @@ function shrink(file) {
 }
 async function addPhotos(files, arr, prevEl) {
   for (const f of Array.from(files)) {
-    if (arr.length >= 6) { toast('사진은 6장까지입니다'); break; }
-    try { arr.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다'); }
+    if (arr.length >= 6) { toast('사진은 6장까지 · สูงสุด 6 รูป'); break; }
+    try { arr.push(await shrink(f)); } catch (e) { toast('사진을 읽지 못했습니다 · อ่านรูปไม่ได้'); }
   }
   prevEl.innerHTML = arr.map((d, i) => '<img src="' + d + '" data-i="' + i + '" alt="사진 ' + (i + 1) + '">').join('');
   prevEl.querySelectorAll('img').forEach(im => im.onclick = () => { arr.splice(+im.dataset.i, 1); addPhotos([], arr, prevEl); });
@@ -332,8 +368,8 @@ async function send() {
     ? ((F.group === 'TP' && $('eqFree').value.trim()) ? 'TP' + $('eqFree').value.trim().replace(/^tp/i, '') : $('eqFree').value.trim())
     : F.eq;
   const text = $('text').value.trim();
-  if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요' : '설비를 골라 주세요');
-  if (!text) return toast('내용을 입력해 주세요');
+  if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요 · กรุณาเลือกพื้นที่' : '설비를 골라 주세요 · กรุณาเลือกเครื่อง');
+  if (!text) return toast('내용을 입력해 주세요 · กรุณากรอกรายละเอียด');
   $('send').disabled = true; loading(true);
   try {
     const names = F.asg.map(id => (TECHS.find(t => t.id === id) || {}).name || id);
@@ -351,7 +387,7 @@ async function send() {
     F.photos = []; F.asg = []; F.eq = ''; $('photoPrev').innerHTML = ''; TR_NEW.reset();
     renderForm(); renderTabs();
   } catch (e) {
-    loading(false); toast('실패: ' + e.message, 4000);
+    loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000);
   } finally {
     $('send').disabled = false;
   }
@@ -363,13 +399,13 @@ function card(j, opts) {
   const urg = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
   const photos = (arr, label) => arr && arr.length ? ' · ' + arr.map((u, i) => '<a href="' + esc(u) + '" target="_blank">' + label + (i + 1) + '</a>').join(' ') : '';
   let h = '<div class="card' + (urg ? ' urg' : '') + '" data-id="' + esc(j.id) + '">' +
-    '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(j.kind) + (urg ? ' · <span style="color:var(--bad)">긴급</span>' : '') + '</div>' +
+    '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(T(j.kind)) + (urg ? ' · <span style="color:var(--bad)">' + T('긴급') + '</span>' : '') + '</div>' +
     '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
-    '<span class="st s-' + esc(j.state) + '">' + esc(j.state) + '</span></div>' +
+    '<span class="st s-' + esc(j.state) + '">' + esc(j.state) + '<br><span style="font-weight:400;font-size:10.5px">' + (TH[j.state] || '') + '</span></span></div>' +
     '<div class="ctext">' + esc(j.text) + '</div>' + (j.textTr ? '<div class="ctr">' + esc(j.textTr) + '</div>' : '') +
-    '<div class="cm">담당: ' + esc(j.assignees || '미배정') + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · 부품: ' + esc(j.parts) : '') + photos(j.photoR, '사진') + '</div>';
-  if (j.memo) h += '<div class="sub" style="font-size:12.5px"><b>메모</b><div class="ctr">' + esc(j.memo) + '</div></div>';
-  if (j.state === '완료' && j.action) h += '<div class="sub"><b>조치</b> ' + esc(j.action) + (j.actionTr ? '<div class="ctr">' + esc(j.actionTr) + '</div>' : '') + '<div class="cm">' + esc(j.doneAt) + photos(j.photoD, '완료사진') + '</div></div>';
+    '<div class="cm">담당 · ผู้รับผิดชอบ: ' + esc(j.assignees || T('미배정')) + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · 부품 · อะไหล่: ' + esc(j.parts) : '') + photos(j.photoR, '사진·รูป ') + '</div>';
+  if (j.memo) h += '<div class="sub" style="font-size:12.5px"><b>메모 · บันทึก</b><div class="ctr">' + esc(j.memo) + '</div></div>';
+  if (j.state === '완료' && j.action) h += '<div class="sub"><b>조치 · การแก้ไข</b> ' + esc(j.action) + (j.actionTr ? '<div class="ctr">' + esc(j.actionTr) + '</div>' : '') + '<div class="cm">' + esc(j.doneAt) + photos(j.photoD, '완료사진·รูปเสร็จ ') + '</div></div>';
   const a = [];
   if (tech && j.state !== '완료') {
     if (j.state === '미배정') a.push(['take', '내가 맡기']);
@@ -379,7 +415,7 @@ function card(j, opts) {
     a.push(['완료', '완료 입력']);
   }
   if (tech || j.requesterId === ME.id) { a.push(['memo', '메모 추가']); a.push(['tr', '번역 수정']); }
-  if (a.length) h += '<div class="acts">' + a.map(([k, l]) => '<button class="b" data-a="' + k + '">' + l + '</button>').join('') + '</div>';
+  if (a.length) h += '<div class="acts">' + a.map(([k, l]) => '<button class="b" data-a="' + k + '">' + TB(l) + '</button>').join('') + '</div>';
   return h + '<div class="subform"></div></div>';
 }
 function bindCards(root) {
@@ -391,19 +427,19 @@ function bindCards(root) {
 function renderList() {
   const fs = [['미배정'],['배정'],['진행'],['부품대기'],['완료'],['전체']];
   const cnt = s => s === '전체' ? JOBS.filter(j => j.state !== '완료').length : JOBS.filter(j => j.state === s).length;
-  $('filters').innerHTML = fs.map(([s]) => '<button class="b' + (FILTER === s ? ' on' : '') + '" data-f="' + s + '">' + s + ' ' + cnt(s) + '</button>').join('');
+  $('filters').innerHTML = fs.map(([s]) => '<button class="b' + (FILTER === s ? ' on' : '') + '" data-f="' + s + '">' + esc(T(s)) + ' ' + cnt(s) + '</button>').join('');
   $('filters').querySelectorAll('button').forEach(b => b.onclick = () => { FILTER = b.dataset.f; renderList(); });
   const rows = JOBS.filter(j => FILTER === '전체' ? j.state !== '완료' : j.state === FILTER)
     .sort((a, b) => (b.urgent === '긴급') - (a.urgent === '긴급'));
-  $('list').innerHTML = rows.length ? rows.map(j => card(j)).join('') : '<div class="empty">해당 건이 없습니다</div>';
+  $('list').innerHTML = rows.length ? rows.map(j => card(j)).join('') : '<div class="empty">해당 건이 없습니다 · ไม่มีรายการ</div>';
   bindCards($('list'));
 }
 function renderMine() {
   const tech = ME.role === '보전팀';
   const rows = tech ? JOBS.filter(isMine) : JOBS.filter(j => j.requesterId === ME.id);
   const open = rows.filter(j => j.state !== '완료'), done = rows.filter(j => j.state === '완료').slice(0, 10);
-  $('mine').innerHTML = (open.length ? open.map(j => card(j)).join('') : '<div class="empty">진행 중인 건이 없습니다</div>') +
-    (done.length ? '<div class="lb">최근 완료</div>' + done.map(j => card(j)).join('') : '');
+  $('mine').innerHTML = (open.length ? open.map(j => card(j)).join('') : '<div class="empty">진행 중인 건이 없습니다 · ไม่มีงานค้าง</div>') +
+    (done.length ? '<div class="lb">최근 완료 · เสร็จล่าสุด</div>' + done.map(j => card(j)).join('') : '');
   bindCards($('mine'));
 }
 
@@ -414,16 +450,16 @@ function act(id, a, c) {
   if (a === '진행') return run('status', { id, to: '진행' });
   if (a === 'assign') {
     const sel = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">담당 기술자</div><div class="g g3 asgB"></div><button class="go" style="margin-top:10px;padding:10px">지정 · มอบหมาย</button></div>';
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">담당 기술자 · ผู้รับผิดชอบ</div><div class="g g3 asgB"></div><button class="go" style="margin-top:10px;padding:10px">지정 · มอบหมาย</button></div>';
     const g = box.querySelector('.asgB');
     const draw = () => { g.innerHTML = TECHS.map(t => '<button class="b' + (sel.indexOf(t.id) >= 0 ? ' on' : '') + '" data-v="' + esc(t.id) + '"></button>').join('');
       g.querySelectorAll('button').forEach(b => { b.textContent = (TECHS.find(t => t.id === b.dataset.v) || {}).name; b.onclick = () => { const i = sel.indexOf(b.dataset.v); i >= 0 ? sel.splice(i, 1) : sel.push(b.dataset.v); draw(); }; }); };
     draw();
-    box.querySelector('.go').onclick = () => { if (!sel.length) return toast('담당자를 골라 주세요'); run('assign', { id, ids: sel, names: sel.map(x => (TECHS.find(t => t.id === x) || {}).name || x) }); };
+    box.querySelector('.go').onclick = () => { if (!sel.length) return toast('담당자를 골라 주세요 · กรุณาเลือกผู้รับผิดชอบ'); run('assign', { id, ids: sel, names: sel.map(x => (TECHS.find(t => t.id === x) || {}).name || x) }); };
     return;
   }
   if (a === '부품대기') {
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">PR 번호 · เลข PR</div><input type="text" class="pr" placeholder="PR-0000"><div class="lb">필요 부품 · อะไหล่</div><input type="text" class="pt" placeholder="예) 유압 밸브 1EA"><button class="go" style="margin-top:10px;padding:10px">부품대기로 변경</button></div>';
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">PR 번호 · เลข PR</div><input type="text" class="pr" placeholder="PR-0000"><div class="lb">필요 부품 · อะไหล่</div><input type="text" class="pt" placeholder="예) 유압 밸브 1EA"><button class="go" style="margin-top:10px;padding:10px">부품대기로 변경 · เปลี่ยนเป็นรออะไหล่</button></div>';
     box.querySelector('.go').onclick = () => run('status', { id, to: '부품대기', pr: box.querySelector('.pr').value.trim(), parts: box.querySelector('.pt').value.trim() });
     return;
   }
@@ -432,7 +468,7 @@ function act(id, a, c) {
     const tb = trBlock(box.querySelector('.trm'), box.querySelector('.mx'));
     box.querySelector('.go').onclick = () => {
       const tx = box.querySelector('.mx').value.trim();
-      if (!tx) return toast('메모를 입력해 주세요');
+      if (!tx) return toast('메모를 입력해 주세요 · กรุณากรอกบันทึก');
       const t = tb.get();
       run('memo', { id, text: tx, trTo: t.to, textTr: t.textTr });
     };
@@ -440,7 +476,7 @@ function act(id, a, c) {
   }
   if (a === 'tr') {
     const j = JOBS.find(x => x.id === id) || {};
-    const fld = (j.state === '완료' && j.action) ? [['text', '내용 번역', j.textTr], ['action', '조치 번역', j.actionTr]] : [['text', '내용 번역', j.textTr]];
+    const fld = (j.state === '완료' && j.action) ? [['text', '내용 번역', j.textTr], ['action', '조치 번역 · คำแปลการแก้ไข', j.actionTr]] : [['text', '내용 번역', j.textTr]];
     box.innerHTML = '<div class="sub">' + fld.map(([k, l]) => '<div class="lb" style="margin-top:4px">' + l + ' · แก้คำแปล</div><textarea data-f="' + k + '"></textarea>').join('') +
       '<button class="go" style="margin-top:10px;padding:10px">번역 저장 · บันทึก</button></div>';
     fld.forEach(([k, , v]) => { box.querySelector('textarea[data-f="' + k + '"]').value = v || ''; });
@@ -451,18 +487,18 @@ function act(id, a, c) {
         for (const [k] of fld) r = await api('editTr', { id, field: k, value: box.querySelector('textarea[data-f="' + k + '"]').value });
         const i = JOBS.findIndex(x => x.id === id); if (i >= 0 && r) JOBS[i] = r.job;
         loading(false); toast('번역을 고쳤습니다 · แก้แล้ว'); show();
-      } catch (e) { loading(false); toast('실패: ' + e.message, 4000); }
+      } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
     };
     return;
   }
   if (a === '완료') {
     const ph = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진</div><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">📷 사진 추가</label><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">📷 사진 추가 · เพิ่มรูป</label><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
     box.querySelector('.fi').onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; };
     const tb = trBlock(box.querySelector('.trc'), box.querySelector('.tx'));
     box.querySelector('.go').onclick = () => {
       const tx = box.querySelector('.tx').value.trim();
-      if (!tx) return toast('조치 내용을 입력해 주세요');
+      if (!tx) return toast('조치 내용을 입력해 주세요 · กรุณากรอกการแก้ไข');
       const t = tb.get();
       run('status', { id, to: '완료', text: tx, parts: box.querySelector('.pt').value.trim(), photos: b64(ph), trTo: t.to, textTr: t.textTr });
     };
@@ -477,7 +513,7 @@ async function run(name, data) {
     loading(false);
     toast(postedMsg(await postToChat(r)), 3500);
     show();
-  } catch (e) { loading(false); toast('실패: ' + e.message, 4000); }
+  } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
 }
 
 /* ===== 시작 ===== */
@@ -487,7 +523,7 @@ async function run(name, data) {
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
     const r = await api('init');
     ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
-    $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(ME.role) + '</span>';
+    $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(T(ME.role)) + '</span>';
     $('photo').onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; };
     $('send').onclick = send;
     TR_NEW = trBlock($('trNew'), $('text'));
@@ -499,7 +535,7 @@ async function run(name, data) {
       try { const r2 = await api('list'); JOBS = r2.jobs || JOBS; show(); } catch (e) {}
     }, 60000);
   } catch (e) {
-    $('load').textContent = '열지 못했습니다: ' + e.message;
+    $('load').textContent = '열지 못했습니다 · เปิดไม่ได้: ' + e.message;
   }
 })();
 </script>
