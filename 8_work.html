@@ -49,7 +49,9 @@ input:focus,textarea:focus{outline:2px solid #c9d6ee;border-color:var(--navy);ba
 textarea{min-height:90px;resize:vertical}
 .photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .photos img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
-.pbtn{display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #b8c0cc;border-radius:10px;padding:12px;color:var(--sub);font-size:14px;cursor:pointer;background:#fafbfc}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn small{display:block;font-size:11px;color:var(--mut)}
+.pbtn{flex-direction:column;text-align:center;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #b8c0cc;border-radius:10px;padding:12px;color:var(--sub);font-size:14px;cursor:pointer;background:#fafbfc}
 .sendbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(to top,var(--bg) 70%,rgba(238,240,243,0));padding:14px 12px calc(12px + env(safe-area-inset-bottom))}
 .sendbar .go{max-width:576px;margin:0 auto;display:block}
 .go{width:100%;border:0;border-radius:12px;padding:14px;background:var(--navy);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(31,56,100,.25)}
@@ -106,7 +108,7 @@ a{color:var(--navy2)}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1605</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -156,7 +158,10 @@ a{color:var(--navy2)}
         <div class="g g3" id="asg"></div>
       </div>
       <div class="sub-lb" id="photoLabel">사진 · รูปภาพ (최대 6장)</div>
-      <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">📷 사진 추가 · เพิ่มรูป</label>
+      <div class="pbtns">
+        <label class="pbtn"><input type="file" id="photoCam" accept="image/*" capture="environment" class="hide">📷 사진 찍기<small>ถ่ายรูป</small></label>
+        <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label>
+      </div>
       <div class="photos" id="photoPrev"></div>
     </div>
    </div>
@@ -499,8 +504,8 @@ function act(id, a, c) {
   }
   if (a === '완료') {
     const ph = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">📷 사진 추가 · เพิ่มรูป</label><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
-    box.querySelector('.fi').onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; };
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><label class="pbtn"><input type="file" accept="image/*" capture="environment" class="hide fi">📷 사진 찍기<small>ถ่ายรูป</small></label><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    box.querySelectorAll('.fi').forEach(fi => fi.onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; });
     const tb = trBlock(box.querySelector('.trc'), box.querySelector('.tx'));
     box.querySelector('.go').onclick = () => {
       const tx = box.querySelector('.tx').value.trim();
@@ -543,7 +548,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     const r = await api('init');
     ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
     $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(T(ME.role)) + '</span>';
-    $('photo').onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; };
+    ['photo', 'photoCam'].forEach(id => $(id).onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; });
     $('send').onclick = send;
     TR_NEW = trBlock($('trNew'), $('text'));
     renderForm(); show();
