@@ -950,7 +950,7 @@ body.only-layout .f2-wrap{display:block;} body.only-layout .f2-main{max-width:no
       noWeek:true → 그 페이지엔 주차 선택이 없으므로 주차 동기화를 시도하지 않는다.
    ========================================================================= */
 const PORTAL_BUILD = Date.now().toString(36);   /* 열 때마다 바뀌는 캐시 무효화 표식 */
-const GROUPS = ['all','fac1','fac2','sheet','line'];      /* 1. 종합(FAC1·FAC2)  2. FAC1 다이캐스팅  3. FAC2 MCT  4. 구글시트(OEE_RawData_APQ) */
+const GROUPS = ['all','fac1','fac2','sheet','line','comp'];      /* 1. 종합(FAC1·FAC2)  2. FAC1 다이캐스팅  3. FAC2 MCT  4. 구글시트(OEE_RawData_APQ)  5. LINE 수집기  6. 컴프레샤 */
 const TABS = [
   { id:'overview', g:'all',  src:null },
   { id:'focus',    g:'all',  src:null },
@@ -973,7 +973,8 @@ const TABS = [
   { id:'f2mttr',   g:'fac2', src:'STC_FAC2_MTTR_MTBF.html' },   /* FAC2 MTTR & MTBF 주간보고 (F2_생산실적) — FAC1 주간보고(1장)과 같은 구성 */
   { id:'conv2',    g:'fac2', src:'STC_FAC2_DataConverter.html', tool:true, noWeek:true },
   { id:'gsheet',   g:'sheet', src:null },
-  { id:'linesheet', g:'line', src:null }      /* 5. LINE 수집기 구글시트 — renderLineSheet() 가 그린다 */          /* 4. 원천 구글시트 OEE_RawData_APQ — renderGSheet() 가 그린다 */
+  { id:'linesheet', g:'line', src:null },     /* 5. LINE 수집기 구글시트 — renderLineSheet() 가 그린다 */          /* 4. 원천 구글시트 OEE_RawData_APQ — renderGSheet() 가 그린다 */
+  { id:'compressor', g:'comp', src:'Compressor_History.html', noWeek:true }   /* 6. 에어 컴프레샤 점검·교체 이력 (FAC1 1~5호기 · FAC2 6~8호기) */
 ];
 
 /* =========================================================================
@@ -5891,6 +5892,10 @@ const lsT = k => (LS_TX[LANG]||LS_TX.ko)[k];
 Object.assign(I18N.ko, { 'grp.line':'LINE 수집기 (구글시트)', 'tab.linesheet':'LINE수집기' });
 Object.assign(I18N.en, { 'grp.line':'LINE collector (Google Sheet)', 'tab.linesheet':'LINE collector' });
 Object.assign(I18N.th, { 'grp.line':'ตัวเก็บข้อมูล LINE (Google Sheet)', 'tab.linesheet':'LINE collector' });
+/* 6. Air Compressor History (Facility Management 2 「4.Compressor_history」) */
+Object.assign(I18N.ko, { 'grp.comp':'컴프레샤 (Compressor History)', 'tab.compressor':'Compressor History' });
+Object.assign(I18N.en, { 'grp.comp':'Compressor History', 'tab.compressor':'Compressor History' });
+Object.assign(I18N.th, { 'grp.comp':'ประวัติคอมเพรสเซอร์', 'tab.compressor':'Compressor History' });
 function renderLineSheet(force){
   const host = document.getElementById('panel-linesheet'); if(!host) return;
   const url = `https://docs.google.com/spreadsheets/d/${LS_ID}/edit?gid=${LS_GID}#gid=${LS_GID}`;

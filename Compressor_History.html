@@ -262,8 +262,14 @@ tr:hover td{background:#242837;}
 .jd-early{background:#1e3a6e;color:#93c5fd;}
 .jd-late{background:#450a0a;color:#fca5a5;}
 .jd-ok{background:#064e3b;color:#6ee7b7;}
+.kit-items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px;}
+.kit-items span{background:rgba(255,255,255,0.04);border:1px solid #2e3248;border-radius:6px;padding:5px 7px;font-size:10px;color:#c4c9d9;font-weight:600;}
+.kit-items small{display:block;font-size:9px;color:#8b92a8;font-weight:400;font-family:Sarabun;}
+.kit-chk{flex-direction:row !important;align-items:center;gap:5px !important;background:#242837;border:1px solid #2e3248;border-radius:8px;padding:5px 9px;color:#c4c9d9 !important;cursor:pointer;}
+.kit-chk small{margin-left:3px;}
 .pm-add{background:#151821;border:1px solid #2e3248;border-radius:10px;padding:12px;}
-@media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:1000px){#compPartCards{grid-template-columns:1fr 1fr !important;}}
 </style>
 </head>
 <body>
@@ -304,7 +310,7 @@ tr:hover td{background:#242837;}
             <label class="mini-btn" style="cursor:pointer;">📂 불러오기<input type="file" accept=".json" onchange="importReplaceData(this)" style="display:none;"></label>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:14px;" id="compPartCards"></div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px;" id="compPartCards"></div>
 
         <!-- 압력·온도 추이 -->
         <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:10px;">📈 공기압력·온도 추이 / แนวโน้มความดัน·อุณหภูมิ<span style="font-size:9px;color:#535870;margin-left:6px;" id="compTrendNote"></span></div>
@@ -391,6 +397,7 @@ tr:hover td{background:#242837;}
 
     <div class="pm-add">
       <div style="font-size:12px;font-weight:600;color:#c4c9d9;margin-bottom:8px;">➕ 교체 등록 / บันทึกการเปลี่ยน</div>
+      <div id="pmItemsWrap" class="pm-row" style="margin-bottom:8px;"></div>
       <div class="pm-row">
         <label>날짜<small>วันที่</small><input type="date" id="pmDate" class="pm-input"></label>
         <label>가동시간(H)<small>ชั่วโมง</small><input type="number" id="pmHours" min="0" class="pm-input" style="width:120px;"></label>
@@ -442,10 +449,13 @@ function numOrNull(v){
 
 // 교체주기 기준 (단위: 시간)
 const PARTS_CYCLE = [
-  {id:'oil_sep',   name:'Oil Separator',  nameKo:'오일 세퍼레이터', nameTh:'ออยล์เซพาเรเตอร์', hours:3000,  alarmAt:300},
-  {id:'comp_oil',  name:'Compressor Oil', nameKo:'컴프레셔 오일',   nameTh:'น้ำมันคอมเพรสเซอร์',hours:3000,  alarmAt:300},
-  {id:'oil_filter',name:'Oil Filter',     nameKo:'오일 필터',       nameTh:'ฟิลเตอร์น้ำมัน',    hours:2000,  alarmAt:200},
-  {id:'air_filter',name:'Air Filter',     nameKo:'에어 필터',       nameTh:'ฟิลเตอร์อากาศ',     hours:2000,  alarmAt:200},
+  {id:'basic_kit', name:'Basic Consumables', nameKo:'기본 소모품 (4종)', nameTh:'วัสดุสิ้นเปลืองพื้นฐาน', hours:3000, alarmAt:300,
+   items:[
+     {id:'oil_sep',    name:'Oil Separator',  ko:'오일 세퍼레이터', th:'ออยล์เซพาเรเตอร์'},
+     {id:'comp_oil',   name:'Compressor Oil', ko:'컴프레셔 오일',   th:'น้ำมันคอมเพรสเซอร์'},
+     {id:'oil_filter', name:'Oil Filter',     ko:'오일 필터',       th:'ฟิลเตอร์น้ำมัน'},
+     {id:'air_filter', name:'Air Filter',     ko:'에어 필터',       th:'ฟิลเตอร์อากาศ'},
+   ]},
   {id:'screw',     name:'Screw Overhaul', nameKo:'스크류 오버홀',   nameTh:'สครูโอเวอร์ฮอล',    hours:25000, alarmAt:2000},
   {id:'main_motor',name:'Main Motor',     nameKo:'메인 모터',       nameTh:'มอเตอร์หลัก',       hours:25000, alarmAt:2000},
   {id:'fan_motor', name:'Fan Motor',      nameKo:'팬 모터',         nameTh:'พัดลมมอเตอร์',      hours:25000, alarmAt:2000},
@@ -655,6 +665,11 @@ function openPartModal(serial, partId){
   document.getElementById('pmDate').value  = todayStr();
   document.getElementById('pmHours').value = getLatestHours(serial) || '';
   document.getElementById('pmMemo').value  = '';
+  const part = getPartDef(partId);
+  document.getElementById('pmItemsWrap').innerHTML = part.items
+    ? '<span style="font-size:11px;color:#8b92a8;">교체 품목<small style="display:block;font-size:9px;color:#535870;">รายการที่เปลี่ยน</small></span>' +
+      part.items.map(it=>`<label class="kit-chk"><input type="checkbox" value="${it.id}" checked> ${it.name}<small>${it.ko}</small></label>`).join('')
+    : '';
   document.getElementById('partModal').style.display = 'flex';
   renderPartModal();
 }
@@ -708,11 +723,18 @@ function renderPartModal(){
         <td style="text-align:center;color:#c4c9d9;">${gap!==null? gap.toLocaleString()+' H':'-'}</td>
         <td style="text-align:center;">${judge}</td>
         <td style="text-align:center;color:#8b92a8;">${idx===hist.length-1? '<span style="color:'+color+';font-weight:600;">'+nxt.toLocaleString()+' H</span>' : nxt.toLocaleString()+' H'}</td>
-        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(h.memo||'').replace(/"/g,'&quot;')}">${h.memo||''}
+        <td style="max-width:240px;white-space:normal;line-height:1.8;" title="${(h.memo||'').replace(/"/g,'&quot;')}">${itemsLabel(partId,h)}${h.memo||''}
           <button onclick="deleteReplace(${idx})" title="삭제" style="float:right;border:none;background:none;color:#ef4444;cursor:pointer;font-size:13px;">✕</button></td>
       </tr>`;
     }).join('');
   }
+}
+
+function itemsLabel(partId, h){
+  const part = getPartDef(partId);
+  if(!part.items || !h.items) return '';
+  if(h.items.length===part.items.length) return '<span class="jd jd-ok" style="margin-right:4px;">4종 전체</span>';
+  return part.items.filter(it=>h.items.includes(it.id)).map(it=>'<span class="jd" style="background:#2d3147;color:#c4c9d9;margin-right:3px;">'+it.name+'</span>').join('');
 }
 
 function addReplace(){
@@ -721,14 +743,21 @@ function addReplace(){
   const date  = document.getElementById('pmDate').value;
   const hours = parseFloat(document.getElementById('pmHours').value);
   const memo  = document.getElementById('pmMemo').value.trim();
+  const part  = getPartDef(partId);
+  let items = null;
+  if(part.items){
+    items = [...document.querySelectorAll('#pmItemsWrap input:checked')].map(x=>x.value);
+    if(!items.length){ alert('교체한 품목을 1개 이상 선택하세요 / เลือกอย่างน้อย 1 รายการ'); return; }
+  }
   if(!date){ alert('교체 날짜를 넣어주세요 / กรุณาใส่วันที่'); return; }
   if(!(hours>=0)){ alert('교체 시 가동시간(H)을 넣어주세요 / กรุณาใส่ชั่วโมง'); return; }
   const hist = getReplaceHist(serial, partId);
   if(hist.length && hours < hist[hist.length-1].hours &&
      !confirm('이전 교체시간('+hist[hist.length-1].hours+'H)보다 작습니다. 그래도 추가할까요?')) return;
-  hist.push({date, hours, memo});
+  hist.push(items ? {date, hours, memo, items} : {date, hours, memo});
   saveReplaceHist(serial, partId, hist);
   document.getElementById('pmMemo').value = '';
+  document.querySelectorAll('#pmItemsWrap input').forEach(x=>x.checked=true);
   renderPartModal();
 }
 
@@ -901,6 +930,7 @@ function selectComp(serial, noScroll) {
         </div>
         <span style="font-size:9px;color:#8b92a8;background:#242837;border-radius:8px;padding:1px 6px;white-space:nowrap;">${st.count}회</span>
       </div>
+      ${part.items?'<div class="kit-items">'+part.items.map(it=>'<span>'+it.name+'<small>'+it.th+'</small></span>').join('')+'</div>':''}
       <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:4px;">${st.label}</div>
       <div style="font-size:10px;color:#8b92a8;line-height:1.5;">
         주기 ${st.cycle.toLocaleString()}H<br>
