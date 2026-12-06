@@ -74,6 +74,19 @@ textarea{min-height:90px;resize:vertical}
 .cm{font-size:12.5px;color:var(--sub);margin-top:2px}
 .ctext{margin-top:8px;white-space:pre-wrap;word-break:break-word}
 .ctr{font-size:13px;color:var(--sub);white-space:pre-wrap}
+.card.crow{padding:0;margin-bottom:6px}
+.rline{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;min-width:0}
+.rline:hover{background:#f7f8fa;border-radius:14px}
+.r-eq{font-weight:700;min-width:58px}
+.r-kind{color:var(--sub);font-size:13px;white-space:nowrap}
+.r-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.r-who{color:var(--sub);font-size:12.5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-time{color:var(--mut);font-size:12px;white-space:nowrap}
+.r-chev{color:var(--mut);font-size:13px;width:12px;text-align:center}
+.r-pend{font-size:13px}
+@media(max-width:560px){.r-who,.r-time{display:none}.rline{gap:8px;padding:11px 12px}}
+.card.open{border-color:#c9d6ee}
+.acts .b[data-a=del]{color:var(--bad);border-color:#f0c4c4;flex:0 0 auto;min-width:64px}
 .fv2{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:8px;font-size:14px}
 .fv2 .k{color:var(--sub);font-size:12px;font-weight:600;white-space:nowrap;padding-top:2px}
 .fv2 .v{word-break:break-word;white-space:pre-wrap}
@@ -139,10 +152,8 @@ button.pbtn{font:inherit;width:100%}
   .stepnav .b{flex:1;min-height:42px;font-weight:600}
   .stepnav .b.nx{background:var(--navy);border-color:var(--navy);color:#fff}
   /* 카드: 같은 줄은 높이를 맞추고, 버튼은 맨 아래에 나란히 */
-  #list,#mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;align-items:stretch}
-  #list .card,#mine .card{margin-bottom:0;display:flex;flex-direction:column}
-  #list .card .acts,#mine .card .acts{margin-top:auto;padding-top:12px}
-  #list .card .subform:empty,#mine .card .subform:empty{display:none}
+  #list,#mine{display:block}
+  #list .card,#mine .card{margin-bottom:8px}
   .fv2{grid-template-columns:96px 1fr}
   #mine .empty{padding:18px}
   #mine .lb,#mine .empty,#list .empty,#mine .copy{grid-column:1/-1}
@@ -184,7 +195,7 @@ button.pbtn{font:inherit;width:100%}
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
   <div class="langbar" id="langBar" data-notr><button data-l="ko">한국어</button><button data-l="th">ไทย</button><button data-l="en">English</button></div>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-2345</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1207-0030</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <div class="wrap">
@@ -293,7 +304,7 @@ const TH = {
   '미배정':'ยังไม่มอบหมาย','배정':'มอบหมายแล้ว','진행':'กำลังทำ','부품대기':'รออะไหล่','완료':'เสร็จ','전체':'ทั้งหมด',
   '요청':'แจ้งซ่อม','설비 이상':'ผิดปกติ','수리':'ซ่อม','PM':'บำรุงรักษา','안전':'ความปลอดภัย','전기':'ไฟฟ้า','개선':'ปรับปรุง','5S':'5ส',
   '내가 맡기':'รับงานเอง','담당 지정':'มอบหมาย','담당 변경':'เปลี่ยนผู้รับผิดชอบ','시작':'เริ่มงาน','작업 재개':'ทำต่อ',
-  '완료 입력':'บันทึกเสร็จ','메모 추가':'เพิ่มบันทึก','방에 올리기':'ส่งเข้ากลุ่ม','번역 수정':'แก้คำแปล',
+  '완료 입력':'บันทึกเสร็จ','메모 추가':'เพิ่มบันทึก','방에 올리기':'ส่งเข้ากลุ่ม','삭제':'ลบ','번역 수정':'แก้คำแปล',
   '긴급':'ด่วน','보통':'ปกติ','낮음':'ไม่ด่วน','보전팀':'ทีมซ่อมบำรุง','일반':'ทั่วไป',
   '전기로':'เตาหลอม','컴프레서':'ปั๊มลม','진공':'สุญญากาศ','기타':'อื่นๆ','컴프레서실':'ห้องปั๊มลม','공무실':'ห้องซ่อมบำรุง','창고':'คลังสินค้า','구역':'พื้นที่'
 };
@@ -309,7 +320,9 @@ const L3 = [   // [한국어, ไทย, English]
   ['미배정','ยังไม่มอบหมาย','Unassigned'],['배정','มอบหมายแล้ว','Assigned'],['진행','กำลังทำ','In progress'],['부품대기','รออะไหล่','Waiting parts'],['완료','เสร็จ','Done'],['전체','ทั้งหมด','All'],
   ['요청','แจ้งซ่อม','Request'],['설비 이상','ผิดปกติ','Abnormal'],['수리','ซ่อม','Repair'],['PM','บำรุงรักษา','PM'],['안전','ความปลอดภัย','Safety'],['전기','ไฟฟ้า','Electrical'],['개선','ปรับปรุง','Improvement'],['5S','5ส','5S'],
   ['내가 맡기','รับงานเอง','Take it'],['담당 지정','มอบหมาย','Assign'],['담당 변경','เปลี่ยนผู้รับผิดชอบ','Reassign'],['시작','เริ่มงาน','Start'],['작업 재개','ทำต่อ','Resume'],
-  ['완료 입력','บันทึกเสร็จ','Complete'],['메모 추가','เพิ่มบันทึก','Add memo'],['방에 올리기','ส่งเข้ากลุ่ม','Post to group'],['번역 수정','แก้คำแปล','Edit translation'],
+  ['완료 입력','บันทึกเสร็จ','Complete'],['메모 추가','เพิ่มบันทึก','Add memo'],['삭제','ลบ','Delete'],['삭제했습니다','ลบแล้ว','Deleted'],
+  ['이 작업을 삭제할까요','ลบงานนี้หรือไม่','Delete this job'],['사유','เหตุผล','Reason'],['삭제하기','ลบ','Delete'],
+  ['시트에는 기록이 남고, 목록·수리이력에서 빠집니다','ข้อมูลยังเก็บในชีต แต่จะไม่แสดงในรายการ','Kept in the sheet, removed from lists and repair history'],['방에 올리기','ส่งเข้ากลุ่ม','Post to group'],['번역 수정','แก้คำแปล','Edit translation'],
   ['긴급','ด่วน','Urgent'],['보통','ปกติ','Normal'],['낮음','ไม่ด่วน','Low'],['보전팀','ทีมซ่อมบำรุง','Maintenance'],['일반','ทั่วไป','General'],
   ['전기로','เตาหลอม','Furnace'],['컴프레서','ปั๊มลม','Compressor'],['진공','สุญญากาศ','Vacuum'],['기타','อื่นๆ','Other'],['컴프레서실','ห้องปั๊มลม','Compressor room'],['공무실','ห้องซ่อมบำรุง','Maint. office'],['창고','คลังสินค้า','Warehouse'],['구역','พื้นที่','Area'],
   ['분류','ประเภท','Type'],['설비','เครื่องจักร','Equipment'],['내용','รายละเอียด','Details'],['상세','ข้อมูลเพิ่มเติม','More'],
@@ -708,7 +721,7 @@ function renderPreview() {
     ($('due').value ? '기한: ' + esc($('due').value.replace('T', ' ')) + '<br>' : '') +
     (F.photos.length ? '📎 사진·동영상 ' + F.photos.length + '개' : '') + '</div>' +
     (need.length ? '<div class="need">' + need.map(x => '<div>• ' + esc(x) + '</div>').join('') + '</div>' : '') +
-    '<button class="go" id="pvSend"' + (need.length ? ' disabled' : '') + '>보내기 · ส่ง</button></div>';
+    '<button class="go" id="pvSend"' + (need.length || SENDING ? ' disabled' : '') + '>' + (SENDING ? '…' : '보내기 · ส่ง') + '</button></div>';
   $('pvSend').onclick = send;
 }
 window.addEventListener('resize', () => renderSide());
@@ -1027,7 +1040,8 @@ async function send() {
   const first = (FS[F.kind] || FS['요청'])[0];
   if (!eq) return toast(F.kind === '5S' ? '구역을 골라 주세요 · กรุณาเลือกพื้นที่' : '설비를 골라 주세요 · กรุณาเลือกเครื่อง');
   if (!nf.parts[first[0]]) return toast(first[1] + '을(를) 입력해 주세요 · กรุณากรอก' + first[2]);
-  $('send').disabled = true;
+  if (SENDING) return;                       // 두 번 눌러도 한 번만
+  SENDING = true; setSendBtns(true);
   try {
     let ups;
     try { ups = await uploadAll(F.photos); }
@@ -1041,7 +1055,7 @@ async function send() {
       ids: F.asg, names, media: ups, fields: nf.parts,
       trTo: TR_NEW.get().to, textTr: TR_NEW.get().textTr
     });
-    JOBS.unshift(r.job);
+    if (!JOBS.some(x => x.id === r.job.id)) JOBS.unshift(r.job);
     loading(false);
     toast(postedMsg(await postToChat(r, ups, F.photos)), 6000);
     Object.keys(FV).forEach(k => delete FV[k]); renderFields(); $('due').value = ''; $('pr').value = ''; $('parts').value = ''; $('eqFree').value = '';
@@ -1050,8 +1064,13 @@ async function send() {
   } catch (e) {
     loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000);
   } finally {
-    $('send').disabled = false;
+    SENDING = false; setSendBtns(false);
   }
+}
+let SENDING = false;
+function setSendBtns(on) {
+  ['send', 'pvSend'].forEach(id => { const b = $(id); if (b) b.disabled = on; });
+  document.querySelectorAll('.stepnav .sd').forEach(b => b.disabled = on);
 }
 
 /* ===== 목록 ===== */
@@ -1072,14 +1091,26 @@ function fieldView(text, tr) {
     return '<div class="k">' + esc(m[1]) + '</div><div class="v">' + esc(m[2]) + (t && t !== m[2] ? '<span class="t">' + esc(t) + '</span>' : '') + '</div>';
   }).join('') + '</div>' + (!pair && T.length ? '<div class="ctr" style="margin-top:4px">' + esc(T.join('\n')) + '</div>' : '');
 }
+const OPEN = new Set();   // 펼친 카드
+function firstLine(t) { const l = String(t || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || ''; return l.replace(/^[^:：]{1,14}[:：]\s*/, ''); }
 function card(j, opts) {
   const tech = ME.role === '보전팀';
+  if (!OPEN.has(j.id)) {   // 접힌 카드: 한 줄
+    const urgC = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
+    return '<div class="card crow' + (urgC ? ' urg' : '') + '" data-id="' + esc(j.id) + '"><div class="rline" data-tog>' +
+      '<span class="r-eq">' + esc(j.eq) + '</span><span class="r-kind">' + esc(Lk(j.kind)) + (urgC ? ' · <b style="color:var(--bad)">' + esc(Lk('긴급')) + '</b>' : '') + '</span>' +
+      '<span class="r-txt">' + esc(firstLine(j.text)) + '</span>' +
+      (j.pending ? '<span class="r-pend" title="' + esc(Lk('방에 아직 안 올라감')) + '">⏳</span>' : '') +
+      '<span class="r-who">' + esc(j.assignees || Lk('미배정')) + '</span>' +
+      '<span class="r-time">' + esc(String(j.createdAt || '').replace(/^\d{4}-/, '')) + '</span>' +
+      '<span class="st s-' + esc(j.state) + '">' + esc(Lk(j.state)) + '</span><span class="r-chev">▸</span></div></div>';
+  }
   const urg = j.kind === '요청' && j.urgent === '긴급' && j.state !== '완료';
   const photos = (arr, label) => arr && arr.length ? ' · ' + arr.map((u, i) => '<a href="' + esc(String(u).replace(/^🎬/, '')) + '" target="_blank">' + (/^🎬/.test(u) ? '🎬' : label) + (i + 1) + '</a>').join(' ') : '';
-  let h = '<div class="card' + (urg ? ' urg' : '') + '" data-id="' + esc(j.id) + '">' +
-    '<div class="ch"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(T(j.kind)) + (urg ? ' · <span style="color:var(--bad)">' + T('긴급') + '</span>' : '') + '</div>' +
+  let h = '<div class="card open' + (urg ? ' urg' : '') + '" data-id="' + esc(j.id) + '">' +
+    '<div class="ch" data-tog style="cursor:pointer"><div><div class="ct">' + esc(j.eq) + ' · ' + esc(T(j.kind)) + (urg ? ' · <span style="color:var(--bad)">' + T('긴급') + '</span>' : '') + '</div>' +
     (j.pending ? '<div class="cm" style="color:#b45309;font-weight:600">⏳ ' + esc(Lk('방에 아직 안 올라감')) + '</div>' : '') + '<div class="cm">#' + esc(j.id) + ' · ' + esc(j.createdAt) + ' · ' + esc(j.requester) + (j.due ? ' · 기한 ' + esc(j.due) : '') + '</div></div>' +
-    '<span class="st s-' + esc(j.state) + '">' + esc(Lk(j.state)) + '</span></div>' +
+    '<span style="display:flex;align-items:center;gap:8px"><span class="st s-' + esc(j.state) + '">' + esc(Lk(j.state)) + '</span><span class="r-chev">▾</span></span></div>' +
     fieldView(j.text, j.textTr) +
     '<div class="cm">' + esc(Lk('담당')) + ': ' + esc(j.assignees || Lk('미배정')) + (j.pr ? ' · ' + esc(j.pr) : '') + (j.parts ? ' · ' + esc(Lk('사용 부품')) + ': ' + esc(j.parts) : '') + photos(j.photoR, '사진·รูป ') + '</div>';
   if (j.memo) h += '<div class="sub" style="font-size:12.5px"><b>메모 · บันทึก</b><div class="ctr">' + esc(j.memo) + '</div></div>';
@@ -1092,7 +1123,7 @@ function card(j, opts) {
     if (j.state !== '부품대기') a.push(['부품대기', '부품대기']);
     a.push(['완료', '완료 입력']);
   }
-  if (tech || j.requesterId === ME.id) { a.push(['memo', '메모 추가']); a.push(['tr', '번역 수정']); }
+  if (tech || j.requesterId === ME.id) { a.push(['memo', '메모 추가']); a.push(['tr', '번역 수정']); a.push(['del', '삭제']); }
   if (j.pending) a.unshift(['repost', '방에 올리기']);
   if (a.length) h += '<div class="acts">' + a.map(([k, l]) => '<button class="b" data-a="' + k + '">' + TB(l) + '</button>').join('') + '</div>';
   return h + '<div class="subform"></div></div>';
@@ -1100,6 +1131,14 @@ function card(j, opts) {
 function bindCards(root) {
   root.querySelectorAll('.card').forEach(c => {
     const id = c.dataset.id;
+    const tg = c.querySelector('[data-tog]');
+    if (tg) tg.onclick = e => {
+      if (e.target.closest('a,button')) return;
+      OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id);
+      const j = JOBS.find(x => x.id === id); if (!j) return;
+      const tmp = document.createElement('div'); tmp.innerHTML = card(j);
+      const nc = tmp.firstChild; c.replaceWith(nc); bindCards({ querySelectorAll: () => [nc] });
+    };
     c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(id, b.dataset.a, c));
   });
 }
@@ -1140,6 +1179,22 @@ async function act(id, a, c) {
   if (a === '부품대기') {
     box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">PR 번호 · เลข PR</div><input type="text" class="pr" placeholder="PR-0000"><div class="lb">필요 부품 · อะไหล่</div><input type="text" class="pt" placeholder="예) 유압 밸브 1EA"><button class="go" style="margin-top:10px;padding:10px">부품대기로 변경 · เปลี่ยนเป็นรออะไหล่</button></div>';
     box.querySelector('.go').onclick = () => run('status', { id, to: '부품대기', pr: box.querySelector('.pr').value.trim(), parts: box.querySelector('.pt').value.trim() });
+    return;
+  }
+  if (a === 'del') {
+    box.innerHTML = '<div class="sub" style="border-color:#f3c7c7;background:#fff7f7"><div class="lb" style="margin-top:0;color:var(--bad)">이 작업을 삭제할까요? · ลบงานนี้หรือไม่?</div>' +
+      '<div style="font-size:12.5px;color:var(--sub);margin-bottom:6px">시트에는 기록이 남고, 목록·수리이력에서 빠집니다 · ข้อมูลยังเก็บในชีต แต่จะไม่แสดงในรายการ</div>' +
+      '<input type="text" class="rs" placeholder="사유 · เหตุผล (선택)">' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="b cx" style="flex:1">취소 · ยกเลิก</button><button class="go dl" style="flex:1;padding:10px;background:var(--bad);box-shadow:none">삭제하기 · ลบ</button></div></div>';
+    box.querySelector('.cx').onclick = () => { box.innerHTML = ''; };
+    box.querySelector('.dl').onclick = async () => {
+      const btn = box.querySelector('.dl'); btn.disabled = true; loading(true);
+      try {
+        await api('delete', { id, reason: box.querySelector('.rs').value.trim() });
+        JOBS = JOBS.filter(x => x.id !== id); OPEN.delete(id);
+        loading(false); toast('삭제했습니다 · ลบแล้ว', 2500); show();
+      } catch (e) { loading(false); btn.disabled = false; toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
+    };
     return;
   }
   if (a === 'repost') {
@@ -1203,7 +1258,10 @@ async function act(id, a, c) {
     };
   }
 }
+let RUNNING = false;
 async function run(name, data, ups, items) {
+  if (RUNNING) return;
+  RUNNING = true;
   loading(true);
   try {
     const r = await api(name, data);
@@ -1213,6 +1271,7 @@ async function run(name, data, ups, items) {
     toast(postedMsg(await postToChat(r, ups, items)), 6000);
     show();
   } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
+  finally { RUNNING = false; }
 }
 
 /* ===== PC 앱 설치 (크롬·엣지) ===== */
