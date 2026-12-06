@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAC2 MTTR / MTBF 주간보고</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+<style>
+  :root{--ink:#1d2433;--sub:#5a6674;--mut:#8a93a3;--line:#dde1e7;--navy:#1f3864;--bg:#eef0f3;--good:#2f8a3a;--bad:#c0392b;--warn:#c27c0e;--acc:#e8eef8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Noto Sans KR","Noto Sans Thai","Malgun Gothic",sans-serif}
+  .bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  .bar label{font-size:12px;color:var(--sub)}
+  .bar select,.bar input{font:inherit;padding:5px 8px;border:1px solid #c9ced6;border-radius:6px;background:#fff}
+  .bar button{font:inherit;padding:5px 12px;border:1px solid #c9ced6;border-radius:6px;background:#fff;cursor:pointer}
+  .bar button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+  .bar .lang button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .bar .st{margin-left:auto;font-size:11.5px;color:var(--mut)}
+  .brk{position:absolute;top:48px;left:16px;z-index:9;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:12px 14px;max-width:520px}
+  .brk h5{margin:0 0 6px;font-size:13px}
+  .brk .hint{font-size:11.5px;color:var(--sub);margin-bottom:8px}
+  .brk label{display:inline-flex;align-items:center;gap:5px;margin:3px 10px 3px 0;font-size:12.5px;color:var(--ink)}
+  .sheet{max-width:1500px;margin:14px auto;background:#fff;border-radius:10px;padding:18px 22px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .cover{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:3px solid var(--navy);padding-bottom:8px;margin-bottom:12px}
+  .cover h1{margin:0;font-size:22px;color:var(--navy)}
+  .cover .meta{text-align:right;font-size:12px;color:var(--sub)}
+  .cover .meta b{color:var(--ink);font-size:16px}
+  .blk{margin:14px 0 6px}
+  .blk h4{margin:0 0 8px;font-size:14.5px;color:var(--navy);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .blk h4 small{font-weight:400;color:var(--mut);font-size:11.5px}
+  .kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .kc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fafbfc}
+  .kc .t{font-size:12px;color:var(--sub);font-weight:600}
+  .kc .v{font-size:24px;font-weight:800;margin:2px 0}
+  .kc .v small{font-size:12px;font-weight:600;color:var(--sub);margin-left:3px}
+  .kc .d{font-size:11.5px;color:var(--sub)}
+  .kc .d .up{color:var(--good);font-weight:700}.kc .d .dn{color:var(--bad);font-weight:700}
+  .kc .tg{font-size:11px;color:var(--mut);margin-top:3px}
+  .kc .tg input{width:56px;font:inherit;font-size:11px;padding:1px 4px;border:1px solid #d5d9df;border-radius:4px}
+  .verdict{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--acc);font-size:12.5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .canv{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .canv h5{margin:0 0 4px;font-size:12.5px;color:var(--sub)}
+  .worst{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .wc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .wc .hd{display:flex;align-items:center;gap:8px}
+  .wc .rk{width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+  .wc .mc{font-size:17px;font-weight:800}
+  .wc .nums{font-size:12px;color:var(--sub)}
+  .wc .nums b{color:var(--ink)}
+  .wc ul{margin:0;padding-left:18px;font-size:12px}
+  .wc textarea{width:100%;min-height:46px;font:inherit;font-size:12px;border:1px solid #d5d9df;border-radius:6px;padding:5px 7px;resize:vertical;background:#fffef3}
+  .wc .lb{font-size:11.5px;font-weight:700;color:var(--sub)}
+  table.t{width:100%;border-collapse:collapse;font-size:12px}
+  table.t th,table.t td{border:1px solid var(--line);padding:4px 7px;text-align:right;white-space:nowrap}
+  table.t th{background:#f3f5f8;color:var(--sub);font-weight:700;text-align:center}
+  table.t td.l{text-align:left}
+  table.t tr.tot td{font-weight:800;background:#f7f8fa}
+  .note{font-size:11.5px;color:var(--sub);margin-top:6px}
+  textarea.memo{width:100%;min-height:60px;font:inherit;font-size:12.5px;border:1px solid #d5d9df;border-radius:6px;padding:6px 8px;background:#fffef3}
+  .msg{padding:40px;text-align:center;color:var(--sub)}
+  .chip{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:8px;background:#fde8e6;color:var(--bad);margin-left:4px}
+  body.focus .bar{display:none}
+  @media(max-width:900px){.kpi{grid-template-columns:repeat(3,1fr)}.two,.worst{grid-template-columns:1fr}}
+  @page{size:A4 landscape;margin:8mm}
+  @media print{
+    body{background:#fff;font-size:10.5px}
+    .bar,.brk{display:none!important}
+    .sheet{box-shadow:none;margin:0;padding:0;max-width:none}
+    .kc .v{font-size:18px}
+    .blk{margin:8px 0 4px;break-inside:avoid}
+    textarea{border:none!important;background:none!important;resize:none}
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <label id="lbWeek">보고 주차</label><select id="weekSelect"></select>
+  <label id="lbAuthor">작성</label><input id="author" style="width:140px">
+  <label id="lbSeq">차수</label><input id="seq" style="width:70px">
+  <button type="button" id="brkBtn">🔧 고장 기준</button>
+  <span class="lang" id="langBox"><button data-l="ko">한국어</button><button data-l="en">English</button><button data-l="th">ไทย</button></span>
+  <button type="button" id="reload">⟳</button>
+  <button type="button" id="focusBtn">⛶</button>
+  <button type="button" class="pri" id="printBtn">🖨</button>
+  <span class="st" id="st"></span>
+</div>
+<div class="brk" id="brkBox" style="display:none"></div>
+<div class="sheet" id="sheet"><div class="msg" id="msg">…</div></div>
+
+<script>
+/* =====================================================================
+   FAC2 MTTR / MTBF 주간보고 (A4 가로 1장) — FAC1 「주간보고 (1장)」과 같은 구성
+   원천 : 구글시트 OEE_RawData_APQ 「F2_생산실적」 (FAC2 변환기 출력, In-Out Data 1행 = 1행)
+   · PPT  = 계획(h) 합계
+   · 실가동 = 실가동(h) 합계
+   · NOT  = '고장 기준'으로 고른 로스 열(분)의 합 ÷ 60
+   · NOF  = 고장 로스가 있는 「설비 × 일자」 수 (원본에 고장 건수가 없어 하루 1건으로 셈)
+   · MTBF = 실가동 ÷ NOF · MTTR = NOT ÷ NOF · 가동률 = 실가동 ÷ PPT · NOR = NOT ÷ PPT
+   ===================================================================== */
+const SHEET_PUB_KEY = '2PACX-1vQ6U8gG0Mr3oJ-5XOOzr7Eh_oZGc-BGHFG0n1__eor4Zc8aJaMuf01NXCAHJECH6U8aUvtnQGLKD5-_';
+const SHEET_ID = '1m-b3Ur5VhewDhM0cbv39q8cuMm9Y0asyH1NyV0coDD4';
+const TAB_NAME = 'F2_생산실적';
+const gidPm = () => { try{ return localStorage.getItem('stc_f2_gid_pm') || '1950067484'; }catch(e){ return '1950067484'; } };
+const URLS = () => [
+  `https://docs.google.com/spreadsheets/d/e/${SHEET_PUB_KEY}/pub?gid=${gidPm()}&single=true&output=csv`,
+  `https://docs.google.com/spreadsheets/d/e/${SHEET_PUB_KEY}/pub?output=csv&sheet=${encodeURIComponent(TAB_NAME)}`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(TAB_NAME)}`
+];
+
+/* ---------- 언어 ---------- */
+const TX = {
+  ko:{ title:'FAC2 설비보전 MTTR / MTBF 주간 보고서', week:'보고 주차', author:'작성', seq:'차수', brk:'🔧 고장 기준', focus:'⛶ 보고서 보기', print:'🖨 인쇄 / PDF',
+    s1:'① 주간 요약', s2:'② 설비별 MTTR / MTBF', s3:'③ 주차별 추이 (MTTR · MTBF · 가동률)', s4:'④ 워스트 3 설비 및 조치', s5:'⑤ 로스 유형별 시간', s6:'⑥ 설비별 PPT 기준 지표 (NOR / AOT)', s7:'⑦ 특이사항 · 다음 주 계획',
+    nof:'고장횟수 NOF', not:'고장정지 NOT', mtbf:'MTBF', mttr:'MTTR', av:'가동률', loss:'총 로스', h:'h', cnt:'건', prev:'전주', tgt:'목표', noFail:'무고장',
+    better:'개선', worse:'악화', same:'보합', mttrC:'설비별 MTTR (h/건) — 낮을수록 좋음', mtbfC:'설비별 MTBF (h/건) — 높을수록 좋음',
+    mc:'설비', ppt:'PPT(h)', run:'실가동(h)', aot:'AOT(h)', nor:'NOR', parts:'주요 품번', topLoss:'주요 로스', cause:'원인', action:'조치 · 담당 · 완료일',
+    lossT:'로스 유형', thisW:'금주(h)', prevW:'전주(h)', diff:'증감', brkMark:'고장', total:'합계', range:'주차 범위',
+    loading:'구글시트 F2_생산실적을 읽는 중…', fail:'F2_생산실적 탭을 읽지 못했습니다. 시트 게시(웹에 게시 · 전체 문서)와 gid를 확인하세요.', noData:'이 주차에 데이터가 없습니다.',
+    brkH:'고장(계획외 정지)으로 볼 로스 열', brkHint:'고른 로스만 NOT·NOF에 들어갑니다. 회의·청소·소재대기·검사처럼 계획/운영 로스는 빼세요. (브라우저에 저장)', brkNone:'⚠ 고장 기준이 비어 있습니다 — 🔧 고장 기준에서 고장 로스를 골라 주세요.',
+    def:'PPT=계획생산시간 · NOT=고장정지시간(고장 기준 로스 합) · NOF=고장 로스가 있는 설비×일자 수(원본에 건수가 없어 하루 1건) · AOT=PPT−NOT · MTBF=실가동÷NOF · MTTR=NOT÷NOF · NOR=NOT÷PPT · 가동률=실가동÷PPT',
+    src:'원천: 구글시트 OEE_RawData_APQ 「F2_생산실적」 (FAC2 변환기 출력)', memoPh:'이번 주 특이사항, 다음 주 계획을 적어 주세요 (주차별 저장)',
+    vGood:'MTBF가 목표 이상이고 MTTR이 목표 이하입니다.', vBad:'목표 미달 지표가 있습니다', rows:'행', updated:'기준', rank:'NOT 순', none:'없음' },
+  en:{ title:'FAC2 Maintenance MTTR / MTBF Weekly Report', week:'Week', author:'By', seq:'Rev.', brk:'🔧 Breakdown basis', focus:'⛶ Report view', print:'🖨 Print / PDF',
+    s1:'① Weekly summary', s2:'② MTTR / MTBF by machine', s3:'③ Weekly trend (MTTR · MTBF · Availability)', s4:'④ Worst 3 machines & actions', s5:'⑤ Loss time by type', s6:'⑥ PPT-based indicators by machine (NOR / AOT)', s7:'⑦ Notes · next week plan',
+    nof:'Failures NOF', not:'Breakdown NOT', mtbf:'MTBF', mttr:'MTTR', av:'Availability', loss:'Total loss', h:'h', cnt:'', prev:'Prev', tgt:'Target', noFail:'No failure',
+    better:'better', worse:'worse', same:'flat', mttrC:'MTTR by machine (h/failure) — lower is better', mtbfC:'MTBF by machine (h/failure) — higher is better',
+    mc:'M/C', ppt:'PPT(h)', run:'Run(h)', aot:'AOT(h)', nor:'NOR', parts:'Main parts', topLoss:'Top losses', cause:'Cause', action:'Action · owner · due',
+    lossT:'Loss type', thisW:'This wk(h)', prevW:'Prev wk(h)', diff:'Δ', brkMark:'BD', total:'Total', range:'Weeks',
+    loading:'Reading Google Sheet F2_생산실적…', fail:'Could not read the F2_생산실적 tab. Check sheet publishing and gid.', noData:'No data for this week.',
+    brkH:'Loss columns counted as breakdown', brkHint:'Only selected losses go into NOT/NOF. Leave out planned/operational losses (meeting, cleaning, material wait, inspection). Saved in this browser.', brkNone:'⚠ No breakdown basis selected — choose breakdown losses in 🔧 Breakdown basis.',
+    def:'PPT=planned time · NOT=breakdown time (sum of selected losses) · NOF=machine-days with breakdown loss (source has no event count: 1/day) · AOT=PPT−NOT · MTBF=Run÷NOF · MTTR=NOT÷NOF · NOR=NOT÷PPT · Availability=Run÷PPT',
+    src:'Source: Google Sheet OEE_RawData_APQ "F2_생산실적" (FAC2 converter output)', memoPh:'Notes for this week and plan for next week (saved per week)',
+    vGood:'MTBF meets target and MTTR is within target.', vBad:'Some indicators miss target', rows:'rows', updated:'as of', rank:'by NOT', none:'none' },
+  th:{ title:'รายงาน MTTR / MTBF ประจำสัปดาห์ งานซ่อมบำรุง FAC2', week:'สัปดาห์', author:'ผู้จัดทำ', seq:'ครั้งที่', brk:'🔧 เกณฑ์เครื่องเสีย', focus:'⛶ ดูรายงาน', print:'🖨 พิมพ์ / PDF',
+    s1:'① สรุปประจำสัปดาห์', s2:'② MTTR / MTBF ตามเครื่องจักร', s3:'③ แนวโน้มรายสัปดาห์ (MTTR · MTBF · อัตราเดินเครื่อง)', s4:'④ เครื่องจักร Worst 3 และการแก้ไข', s5:'⑤ เวลาสูญเสียตามประเภท', s6:'⑥ ตัวชี้วัดตาม PPT รายเครื่อง (NOR / AOT)', s7:'⑦ หมายเหตุ · แผนสัปดาห์หน้า',
+    nof:'จำนวนครั้งที่เสีย NOF', not:'เวลาหยุดเสีย NOT', mtbf:'MTBF', mttr:'MTTR', av:'อัตราเดินเครื่อง', loss:'เวลาสูญเสียรวม', h:'ชม.', cnt:'ครั้ง', prev:'สัปดาห์ก่อน', tgt:'เป้า', noFail:'ไม่มีเสีย',
+    better:'ดีขึ้น', worse:'แย่ลง', same:'ทรงตัว', mttrC:'MTTR รายเครื่อง (ชม./ครั้ง) — ยิ่งต่ำยิ่งดี', mtbfC:'MTBF รายเครื่อง (ชม./ครั้ง) — ยิ่งสูงยิ่งดี',
+    mc:'เครื่อง', ppt:'PPT(ชม.)', run:'เดินจริง(ชม.)', aot:'AOT(ชม.)', nor:'NOR', parts:'ชิ้นงานหลัก', topLoss:'ความสูญเสียหลัก', cause:'สาเหตุ', action:'การแก้ไข · ผู้รับผิดชอบ · กำหนดเสร็จ',
+    lossT:'ประเภทความสูญเสีย', thisW:'สัปดาห์นี้(ชม.)', prevW:'สัปดาห์ก่อน(ชม.)', diff:'เปลี่ยนแปลง', brkMark:'เสีย', total:'รวม', range:'ช่วงสัปดาห์',
+    loading:'กำลังอ่าน Google Sheet F2_생산실적…', fail:'อ่านแท็บ F2_생산실적 ไม่ได้ กรุณาตรวจสอบการเผยแพร่ชีตและ gid', noData:'ไม่มีข้อมูลในสัปดาห์นี้',
+    brkH:'คอลัมน์ความสูญเสียที่นับเป็นเครื่องเสีย', brkHint:'เฉพาะรายการที่เลือกจะนับใน NOT/NOF ไม่ควรเลือกความสูญเสียตามแผน (ประชุม ทำความสะอาด รอวัตถุดิบ ตรวจสอบ) บันทึกในเบราว์เซอร์นี้', brkNone:'⚠ ยังไม่ได้เลือกเกณฑ์เครื่องเสีย — เลือกใน 🔧 เกณฑ์เครื่องเสีย',
+    def:'PPT=เวลาผลิตตามแผน · NOT=เวลาหยุดเสีย (ผลรวมความสูญเสียที่เลือก) · NOF=จำนวนเครื่อง×วันที่มีการเสีย (ต้นฉบับไม่มีจำนวนครั้ง นับวันละ 1) · AOT=PPT−NOT · MTBF=เวลาเดินจริง÷NOF · MTTR=NOT÷NOF · NOR=NOT÷PPT · อัตราเดินเครื่อง=เวลาเดินจริง÷PPT',
+    src:'ที่มา: Google Sheet OEE_RawData_APQ "F2_생산실적" (FAC2 converter)', memoPh:'หมายเหตุสัปดาห์นี้และแผนสัปดาห์หน้า (บันทึกแยกตามสัปดาห์)',
+    vGood:'MTBF ถึงเป้าและ MTTR อยู่ในเป้า', vBad:'มีตัวชี้วัดที่ไม่ถึงเป้า', rows:'แถว', updated:'ข้อมูล ณ', rank:'ตาม NOT', none:'ไม่มี' }
+};
+let LANG = (() => { try{ return localStorage.getItem('stc_portal_lang') || 'ko'; }catch(e){ return 'ko'; } })();
+if(!TX[LANG]) LANG = 'ko';
+const X = k => (TX[LANG] && TX[LANG][k]) || TX.ko[k] || k;
+/* 포털(통합 대시보드)이 언어를 바꾸면 이 함수를 부른다 */
+window.setLang = function(l){ if(!TX[l]) l = 'ko'; LANG = l; try{ localStorage.setItem('stc_f2mt_lang', l); }catch(e){} render(); };
+window.STC_NO_TR = true;   /* 셸의 자동 번역 대상 아님 (스스로 3개 국어) */
+
+/* ---------- 유틸 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if(v==null) return 0; const n = parseFloat(String(v).replace(/[,%\s]/g,'')); return isFinite(n) ? n : 0; };
+const f1 = (v, d=1) => v==null || !isFinite(v) ? '–' : v.toLocaleString(undefined,{minimumFractionDigits:d, maximumFractionDigits:d});
+const wkNum = w => { const m = String(w).match(/(\d+)/); return m ? +m[1] : 0; };
+const p2 = n => String(n).padStart(2,'0');
+const LS = { get:(k,d)=>{ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } }, set:(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+
+function parseCSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=c; }
+    else if(c==='"') q = true;
+    else if(c===','){ row.push(cell); cell=''; }
+    else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; }
+    else if(c!=='\r') cell+=c;
+  }
+  if(cell!=='' || row.length){ row.push(cell); rows.push(row); }
+  if(!rows.length) return [];
+  const H = rows[0].map(h=>h.trim());
+  return rows.slice(1).filter(r=>r.some(x=>String(x).trim()!=='')).map(r=>{ const o={}; H.forEach((h,i)=>o[h]=r[i]==null?'':r[i]); return o; });
+}
+function toDate(v){
+  const s = String(v==null?'':v).trim(); let m;
+  if((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+  if((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))){ let a=+m[1], b=+m[2]; if(a>12){ const x=a; a=b; b=x; } return `${m[3]}-${p2(a)}-${p2(b)}`; }
+  return '';
+}
+const normMc = v => { const s = String(v||'').trim(), m = s.match(/^M\s*C\s*(T?)\s*[-_ ]?0*(\d{1,2})$/i); return m ? (m[1] ? 'MCT'+parseInt(m[2],10) : 'MC'+p2(m[2])) : s; };
+const mcNo = mc => { const m = String(mc).match(/^MC(T?)(\d+)/i); return m ? (m[1] ? 100 : 0) + +m[2] : 999; };
+const weekOf = d => { const base = new Date('2026-09-16T00:00:00'), x = new Date(d+'T00:00:00'); return 'W' + p2(39 + Math.floor((x - base) / 864e5 / 7)); };
+
+/* ---------- 데이터 ---------- */
+let ROWS = [], LOSS = [], WEEKS = [], LOADED_AT = null;
+async function load(){
+  $('sheet').innerHTML = `<div class="msg">${esc(X('loading'))}</div>`;
+  let last = null;
+  for(const u of URLS()){
+    try{
+      const r = await fetch(u + (u.includes('?')?'&':'?') + '_=' + Date.now(), { cache:'no-store' });
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = parseCSV(await r.text());
+      if(rows.length && ('설비' in rows[0]) && ('계획(h)' in rows[0])){ norm(rows); LOADED_AT = new Date(); render(); return; }
+      last = new Error('header');
+    }catch(e){ last = e; }
+  }
+  $('sheet').innerHTML = `<div class="msg">${esc(X('fail'))}<br><small>${esc(last ? last.message : '')}</small></div>`;
+}
+function norm(rows){
+  const keys = Object.keys(rows[0]);
+  LOSS = keys.filter(k=>/^로스_/.test(k)).map(k=>({ key:k, name:k.replace(/^로스_/,'').replace(/\(분\)$/,'').trim() }));
+  ROWS = rows.map(r=>{
+    const d = toDate(r['일자']); if(!d) return null;
+    const mc = normMc(r['설비']); if(!mc) return null;
+    const o = { d, w:String(r['주차']||'').trim().toUpperCase() || weekOf(d), mc, pn:String(r['품번(QC)']||r['품번']||'').trim(), name:String(r['Part name']||'').trim(),
+      t:num(r['Total']), p:num(r['계획(h)']), a:num(r['실가동(h)']), tl:num(r['총로스(분)']), ls:{} };
+    LOSS.forEach(L=>{ const v = num(r[L.key]); if(v) o.ls[L.name] = v; });
+    if(!/^W\d+$/.test(o.w)) o.w = weekOf(d);
+    return o;
+  }).filter(o=>o && (o.p>0 || o.t>0 || o.tl>0));
+  WEEKS = [...new Set(ROWS.map(r=>r.w))].sort((a,b)=>wkNum(a)-wkNum(b));
+}
+
+/* ---------- 고장 기준 ---------- */
+const BRK_RE = /break|repair|m\/?c\b|machine|mechan|electric|hydraul|spindle|alarm|trouble|고장|수리|설비|เสีย|ซ่อม/i;
+const BRK_NOT = /setting|set ?up|change|meeting|5s|clean|mat'?l|material|cmm|inspect|wait|plan|break ?time|rest|lunch|tool change|no work|no order/i;
+function brkSet(){
+  const saved = LS.get('stc_f2mt_brk', null);
+  if(Array.isArray(saved)) return new Set(saved.filter(n=>LOSS.some(L=>L.name===n)));
+  return new Set(LOSS.filter(L=>BRK_RE.test(L.name) && !BRK_NOT.test(L.name)).map(L=>L.name));
+}
+function drawBrkBox(){
+  const S = brkSet();
+  $('brkBox').innerHTML = `<h5>${esc(X('brkH'))}</h5><div class="hint">${esc(X('brkHint'))}</div>` +
+    LOSS.map(L=>`<label><input type="checkbox" data-n="${esc(L.name)}" ${S.has(L.name)?'checked':''}>${esc(L.name)}</label>`).join('') +
+    `<div style="margin-top:8px;text-align:right"><button type="button" id="brkClose">OK</button></div>`;
+  $('brkBox').querySelectorAll('input').forEach(c=>c.onchange = ()=>{
+    LS.set('stc_f2mt_brk', [...$('brkBox').querySelectorAll('input:checked')].map(x=>x.dataset.n)); render(); });
+  $('brkClose').onclick = () => { $('brkBox').style.display = 'none'; };
+}
+
+/* ---------- 집계 ---------- */
+function agg(rows, S){
+  const A = { ppt:0, run:0, not:0, loss:0, nofDays:new Set(), ls:{}, parts:{} };
+  rows.forEach(r=>{
+    A.ppt += r.p; A.run += r.a; A.loss += r.tl;
+    let b = 0; Object.entries(r.ls).forEach(([n,v])=>{ A.ls[n] = (A.ls[n]||0) + v; if(S.has(n)) b += v; });
+    A.not += b; if(b > 0) A.nofDays.add(r.d + '|' + r.mc);
+    if(r.t > 0){ const k = r.name || r.pn; if(k) A.parts[k] = (A.parts[k]||0) + r.t; }
+  });
+  A.nof = A.nofDays.size; A.notH = A.not/60; A.lossH = A.loss/60;
+  A.mtbf = A.nof ? A.run / A.nof : null;
+  A.mttr = A.nof ? A.notH / A.nof : 0;
+  A.av = A.ppt ? A.run / A.ppt * 100 : null;
+  A.nor = A.ppt ? A.notH / A.ppt * 100 : null;
+  A.aot = A.ppt - A.notH;
+  return A;
+}
+const byMc = (rows, S) => { const m = {}; rows.forEach(r=>{ (m[r.mc] = m[r.mc] || []).push(r); }); return Object.keys(m).sort((a,b)=>mcNo(a)-mcNo(b) || (a<b?-1:1)).map(mc=>({ mc, ...agg(m[mc], S) })); };
+
+/* ---------- 그리기 ---------- */
+const CH = {};
+function chart(id, cfg){ if(CH[id]) CH[id].destroy(); const el = $(id); if(!el || typeof Chart==='undefined') return; CH[id] = new Chart(el, cfg); }
+function delta(cur, prev, higherBetter, d=1){
+  if(cur==null || prev==null) return `${esc(X('prev'))} –`;
+  const df = cur - prev, good = higherBetter ? df > 0 : df < 0, flat = Math.abs(df) < 1e-9;
+  return `${esc(X('prev'))} ${f1(prev, d)} · <span class="${flat?'':good?'up':'dn'}">${df>0?'▲':df<0?'▼':'–'} ${f1(Math.abs(df), d)}</span> ${esc(flat?X('same'):good?X('better'):X('worse'))}`;
+}
+function render(){
+  document.documentElement.lang = LANG;
+  document.title = X('title');
+  $('lbWeek').textContent = X('week'); $('lbAuthor').textContent = X('author'); $('lbSeq').textContent = X('seq');
+  $('brkBtn').textContent = X('brk'); $('focusBtn').textContent = X('focus'); $('printBtn').textContent = X('print');
+  $('langBox').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.l===LANG));
+  if(!ROWS.length) return;
+  const sel = $('weekSelect'), keep = sel.value;
+  sel.innerHTML = WEEKS.map(w=>`<option value="${w}">${w}</option>`).join('');
+  sel.value = WEEKS.includes(keep) ? keep : (LS.get('stc_f2mt_week', '') && WEEKS.includes(LS.get('stc_f2mt_week','')) ? LS.get('stc_f2mt_week','') : WEEKS[WEEKS.length-1]);
+  const W = sel.value, wi = WEEKS.indexOf(W), PW = wi > 0 ? WEEKS[wi-1] : null;
+  const S = brkSet();
+  if($('brkBox').style.display !== 'none') drawBrkBox();
+  const rowsW = ROWS.filter(r=>r.w===W), rowsP = PW ? ROWS.filter(r=>r.w===PW) : [];
+  const A = agg(rowsW, S), P = PW ? agg(rowsP, S) : null;
+  const dates = rowsW.map(r=>r.d).sort();
+  const TG = LS.get('stc_f2mt_tgt', { mtbf:40, mttr:2, av:85 });
+  $('author').value = LS.get('stc_f2mt_author', ''); $('seq').value = LS.get('stc_f2mt_seq_'+W, '');
+  $('st').textContent = `${ROWS.length.toLocaleString()} ${X('rows')} · ${X('updated')} ${LOADED_AT ? LOADED_AT.toLocaleTimeString() : ''}`;
+
+  if(!rowsW.length){ $('sheet').innerHTML = `<div class="msg">${esc(X('noData'))}</div>`; return; }
+  const mcs = byMc(rowsW, S), mcsP = PW ? byMc(rowsP, S) : [];
+
+  /* ① 요약 카드 */
+  const card = (t, v, unit, dl, tgKey) => `<div class="kc"><div class="t">${esc(t)}</div><div class="v">${v}<small>${esc(unit)}</small></div><div class="d">${dl}</div>` +
+    (tgKey ? `<div class="tg">${esc(X('tgt'))} <input data-tg="${tgKey}" value="${TG[tgKey]}"> ${esc(unit)}</div>` : '<div class="tg">&nbsp;</div>') + `</div>`;
+  const vMtbf = A.mtbf==null ? `<span style="font-size:15px">${esc(X('noFail'))}</span>` : f1(A.mtbf);
+  const miss = [];
+  if(A.mtbf!=null && A.mtbf < TG.mtbf) miss.push('MTBF');
+  if(A.mttr > TG.mttr) miss.push('MTTR');
+  if(A.av!=null && A.av < TG.av) miss.push(X('av'));
+  const worst = mcs.filter(m=>m.notH>0).sort((a,b)=>b.notH-a.notH);
+  const verdict = (miss.length ? `⚠ ${esc(X('vBad'))}: <b>${miss.map(esc).join(', ')}</b>` : `✔ ${esc(X('vGood'))}`) +
+    (worst.length ? ` · ${esc(X('not'))} 1위 <b>${esc(worst[0].mc)}</b> ${f1(worst[0].notH)}${esc(X('h'))}` : '') +
+    (!S.size ? `<br><b style="color:var(--bad)">${esc(X('brkNone'))}</b>` : '');
+
+  const memo = LS.get('stc_f2mt_memo_'+W, '');
+  const h = `
+  <div class="cover"><div><h1>${esc(X('title'))}</h1></div>
+    <div class="meta"><b>${esc(W)}</b> (${esc(dates[0])} ~ ${esc(dates[dates.length-1])})<br>${esc(X('author'))}: ${esc($('author').value||'-')} · ${esc(X('seq'))}: ${esc($('seq').value||'-')}</div></div>
+
+  <div class="blk"><h4>${esc(X('s1'))}<small>${PW ? esc(X('prev'))+' = '+esc(PW) : ''}</small></h4>
+    <div class="kpi">
+      ${card(X('nof'), f1(A.nof,0), X('cnt'), delta(A.nof, P&&P.nof, false, 0))}
+      ${card(X('not'), f1(A.notH), X('h'), delta(A.notH, P&&P.notH, false))}
+      ${card(X('mtbf'), vMtbf, A.mtbf==null?'':X('h'), delta(A.mtbf, P&&P.mtbf, true), 'mtbf')}
+      ${card(X('mttr'), f1(A.mttr,2), X('h'), delta(A.mttr, P&&P.mttr, false, 2), 'mttr')}
+      ${card(X('av'), f1(A.av), '%', delta(A.av, P&&P.av, true), 'av')}
+      ${card(X('loss'), f1(A.lossH), X('h'), delta(A.lossH, P&&P.lossH, false))}
+    </div>
+    <div class="verdict">${verdict}</div></div>
+
+  <div class="blk"><h4>${esc(X('s2'))}</h4>
+    <div class="two"><div class="canv"><h5>${esc(X('mttrC'))}</h5><div style="height:200px"><canvas id="cMttr"></canvas></div></div>
+      <div class="canv"><h5>${esc(X('mtbfC'))}</h5><div style="height:200px"><canvas id="cMtbf"></canvas></div></div></div></div>
+
+  <div class="blk"><h4>${esc(X('s3'))}<small>${esc(X('range'))}: ${esc(WEEKS[Math.max(0,wi-7)])} ~ ${esc(W)}</small></h4>
+    <div class="canv"><div style="height:210px"><canvas id="cTrend"></canvas></div></div></div>
+
+  <div class="blk"><h4>${esc(X('s4'))}<small>${esc(X('rank'))}</small></h4>
+    <div class="worst">${worstCards(worst.length ? worst : mcs.slice().sort((a,b)=>b.lossH-a.lossH), W)}</div></div>
+
+  <div class="blk"><h4>${esc(X('s5'))}</h4>
+    <div class="two"><div class="canv"><div style="height:${Math.max(160, LOSS.length*22)}px"><canvas id="cLoss"></canvas></div></div>
+      <div>${lossTable(A, P, S)}</div></div></div>
+
+  <div class="blk"><h4>${esc(X('s6'))}</h4>${pptTable(mcs, A)}
+    <div class="note">${esc(X('def'))}<br>${esc(X('src'))}</div></div>
+
+  <div class="blk"><h4>${esc(X('s7'))}</h4><textarea class="memo" id="memo" placeholder="${esc(X('memoPh'))}">${esc(memo)}</textarea></div>`;
+  $('sheet').innerHTML = h;
+
+  /* 입력 저장 */
+  $('sheet').querySelectorAll('[data-tg]').forEach(i=>i.onchange = ()=>{ const t = LS.get('stc_f2mt_tgt', { mtbf:40, mttr:2, av:85 }); t[i.dataset.tg] = num(i.value); LS.set('stc_f2mt_tgt', t); render(); });
+  $('memo').oninput = e => LS.set('stc_f2mt_memo_'+W, e.target.value);
+  $('sheet').querySelectorAll('[data-wk]').forEach(t=>t.oninput = ()=>LS.set(t.dataset.wk, t.value));
+
+  /* 차트 */
+  const labels = mcs.map(m=>m.mc);
+  const tgLine = (v, n) => ({ type:'line', label:X('tgt'), data:labels.map(()=>v), borderColor:'#c0392b', borderDash:[5,4], pointRadius:0, borderWidth:1.5 });
+  chart('cMttr', { type:'bar', data:{ labels, datasets:[{ label:'MTTR', data:mcs.map(m=>+m.mttr.toFixed(2)), backgroundColor:mcs.map(m=>m.mttr>TG.mttr?'#e07a5f':'#5b8bd6') }, tgLine(TG.mttr)] },
+    options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } } });
+  chart('cMtbf', { type:'bar', data:{ labels, datasets:[{ label:'MTBF', data:mcs.map(m=>m.mtbf==null?null:+m.mtbf.toFixed(1)), backgroundColor:mcs.map(m=>m.mtbf!=null&&m.mtbf<TG.mtbf?'#e07a5f':'#3d9a5b') }, tgLine(TG.mtbf)] },
+    options:{ maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } } });
+  const TW = WEEKS.slice(Math.max(0, wi-7), wi+1), TA = TW.map(w=>agg(ROWS.filter(r=>r.w===w), S));
+  chart('cTrend', { data:{ labels:TW, datasets:[
+      { type:'bar', label:'MTBF (h)', data:TA.map(a=>a.mtbf==null?null:+a.mtbf.toFixed(1)), backgroundColor:'rgba(61,154,91,.55)', yAxisID:'y' },
+      { type:'line', label:'MTTR (h)', data:TA.map(a=>+a.mttr.toFixed(2)), borderColor:'#e07a5f', backgroundColor:'#e07a5f', yAxisID:'y2', tension:.25 },
+      { type:'line', label:X('av')+' (%)', data:TA.map(a=>a.av==null?null:+a.av.toFixed(1)), borderColor:'#1f3864', backgroundColor:'#1f3864', yAxisID:'y1', tension:.25 } ] },
+    options:{ maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      scales:{ y:{ beginAtZero:true, position:'left', title:{ display:true, text:'MTBF (h)' } }, y2:{ beginAtZero:true, position:'left', grid:{ display:false }, title:{ display:true, text:'MTTR (h)' } },
+        y1:{ min:0, max:100, position:'right', grid:{ display:false }, title:{ display:true, text:'%' } } } } });
+  const LL = Object.entries(A.ls).sort((a,b)=>b[1]-a[1]);
+  chart('cLoss', { type:'bar', data:{ labels:LL.map(x=>x[0]), datasets:[{ data:LL.map(x=>+(x[1]/60).toFixed(1)), backgroundColor:LL.map(x=>S.has(x[0])?'#c0392b':'#eb9b6a') }] },
+    options:{ indexAxis:'y', maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ beginAtZero:true, title:{ display:true, text:X('h') } }, y:{ ticks:{ autoSkip:false } } } } });
+}
+function worstCards(list, W){
+  const top = list.slice(0,3);
+  if(!top.length) return `<div class="note">${esc(X('none'))}</div>`;
+  return top.map((m,i)=>{
+    const parts = Object.entries(m.parts).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);
+    const losses = Object.entries(m.ls).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const k = `stc_f2mt_w_${W}_${m.mc}_`;
+    return `<div class="wc"><div class="hd"><span class="rk">${i+1}</span><span class="mc">${esc(m.mc)}</span></div>
+      <div class="nums">${esc(X('not'))} <b>${f1(m.notH)}${esc(X('h'))}</b> · NOF <b>${m.nof}</b> · MTTR <b>${f1(m.mttr,2)}</b> · MTBF <b>${m.mtbf==null?'–':f1(m.mtbf)}</b> · ${esc(X('av'))} <b>${f1(m.av)}%</b></div>
+      <div class="nums">${esc(X('parts'))}: ${parts.map(esc).join(', ') || '-'}</div>
+      <div class="lb">${esc(X('topLoss'))}</div><ul>${losses.map(([n,v])=>`<li>${esc(n)} ${f1(v/60)}${esc(X('h'))}${brkSet().has(n)?`<span class="chip">${esc(X('brkMark'))}</span>`:''}</li>`).join('') || '<li>-</li>'}</ul>
+      <div class="lb">${esc(X('cause'))}</div><textarea data-wk="${k}c">${esc(LS.get(k+'c',''))}</textarea>
+      <div class="lb">${esc(X('action'))}</div><textarea data-wk="${k}a">${esc(LS.get(k+'a',''))}</textarea></div>`;
+  }).join('');
+}
+function lossTable(A, P, S){
+  const names = [...new Set([...Object.keys(A.ls), ...(P ? Object.keys(P.ls) : [])])].sort((a,b)=>(A.ls[b]||0)-(A.ls[a]||0));
+  const tr = names.map(n=>{ const c = (A.ls[n]||0)/60, p = P ? (P.ls[n]||0)/60 : null, d = p==null ? null : c - p;
+    return `<tr><td class="l">${esc(n)}${S.has(n)?`<span class="chip">${esc(X('brkMark'))}</span>`:''}</td><td>${f1(c)}</td><td>${p==null?'–':f1(p)}</td>
+      <td style="color:${d==null||Math.abs(d)<.05?'inherit':d>0?'var(--bad)':'var(--good)'}">${d==null?'–':(d>0?'+':'')+f1(d)}</td></tr>`; }).join('');
+  const tc = A.lossH, tp = P ? P.lossH : null;
+  return `<table class="t"><thead><tr><th>${esc(X('lossT'))}</th><th>${esc(X('thisW'))}</th><th>${esc(X('prevW'))}</th><th>${esc(X('diff'))}</th></tr></thead>
+    <tbody>${tr}<tr class="tot"><td class="l">${esc(X('total'))}</td><td>${f1(tc)}</td><td>${tp==null?'–':f1(tp)}</td><td>${tp==null?'–':(tc-tp>0?'+':'')+f1(tc-tp)}</td></tr></tbody></table>`;
+}
+function pptTable(mcs, A){
+  const row = (m, cls) => `<tr class="${cls||''}"><td class="l">${esc(m.mc)}</td><td>${f1(m.ppt)}</td><td>${f1(m.run)}</td><td>${f1(m.notH)}</td><td>${m.nof}</td><td>${f1(m.aot)}</td>
+    <td>${m.mtbf==null?'–':f1(m.mtbf)}</td><td>${f1(m.mttr,2)}</td><td>${m.nor==null?'–':f1(m.nor,2)+'%'}</td><td>${m.av==null?'–':f1(m.av)+'%'}</td><td>${f1(m.lossH)}</td></tr>`;
+  return `<table class="t"><thead><tr><th>${esc(X('mc'))}</th><th>${esc(X('ppt'))}</th><th>${esc(X('run'))}</th><th>NOT(h)</th><th>NOF</th><th>${esc(X('aot'))}</th><th>MTBF(h)</th><th>MTTR(h)</th><th>NOR</th><th>${esc(X('av'))}</th><th>${esc(X('loss'))}(h)</th></tr></thead>
+    <tbody>${mcs.map(m=>row(m)).join('')}${row({ mc:X('total'), ...A }, 'tot')}</tbody></table>`;
+}
+
+/* ---------- 이벤트 ---------- */
+$('weekSelect').onchange = () => { LS.set('stc_f2mt_week', $('weekSelect').value); render(); };
+$('author').onchange = () => { LS.set('stc_f2mt_author', $('author').value); render(); };
+$('seq').onchange = () => { LS.set('stc_f2mt_seq_'+$('weekSelect').value, $('seq').value); render(); };
+$('brkBtn').onclick = () => { const b = $('brkBox'); if(b.style.display==='none'){ drawBrkBox(); b.style.display='block'; } else b.style.display='none'; };
+$('langBox').querySelectorAll('button').forEach(b=>b.onclick = () => window.setLang(b.dataset.l));
+$('reload').onclick = load;
+$('focusBtn').onclick = () => document.body.classList.toggle('focus');
+document.addEventListener('keydown', e => { if(e.key==='Escape') document.body.classList.remove('focus'); });
+$('printBtn').onclick = () => window.print();
+render(); load();
+</script>
+</body>
+</html>
