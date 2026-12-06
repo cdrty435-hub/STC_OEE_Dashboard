@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STC 설비보전 입력</title>
+<link rel="manifest" href="work_manifest.json">
+<meta name="theme-color" content="#1f3864">
+<link rel="icon" href="work_icon_192.png">
+<link rel="apple-touch-icon" href="work_icon_192.png">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
 :root{--bg:#eef0f3;--card:#fff;--ink:#1d2433;--sub:#5b6474;--mut:#8a93a3;--line:#dde1e7;--navy:#1f3864;--navy2:#2b4a80;--acc:#1f3864;--accbg:#e8eef8;--ok:#2f6d12;--okbg:#e7f3dc;--warn:#8a5208;--warnbg:#fbefd9;--bad:#b42323;--badbg:#fde9e9;--pro:#4b3fa8;--probg:#eeecfd}
@@ -70,6 +74,8 @@ textarea{min-height:90px;resize:vertical}
 .load{position:fixed;inset:0;background:rgba(238,240,243,.9);display:flex;align-items:center;justify-content:center;z-index:30;font-size:15px;color:var(--sub)}
 a{color:var(--navy2)}
 .hide{display:none!important}
+#installBtn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+#installBtn:hover{background:rgba(255,255,255,.22)}
 .trb{margin-top:10px;padding:10px;border-radius:10px;background:#f3f5f8}
 .trb .chips{margin-bottom:0}
 .trb .chips .b{min-height:30px;padding:3px 12px;font-size:12.5px}
@@ -100,7 +106,7 @@ a{color:var(--navy2)}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง</small></h1><div class="me" id="me"></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -284,7 +290,7 @@ function renderForm() {
     btns($('eqs'), ZONES, F.eq, v => { F.eq = v; F.group = '구역'; renderForm(); });
     $('eqs').className = 'g g3';
   } else {
-    btns($('groups'), Object.keys(GROUPS).map(g => [g, '', T(g)]), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
+    btns($('groups'), Object.keys(GROUPS).map(g => [g, '']), F.group, v => { F.group = v; F.eq = ''; $('eqFree').value = ''; renderForm(); });
     const list = GROUPS[F.group];
     $('eqFree').classList.toggle('hide', !!list);
     $('eqFree').placeholder = F.group === 'TP' ? 'TP 번호 · หมายเลข TP (예: 3)' : '설비 이름 · ชื่อเครื่อง';
@@ -515,6 +521,19 @@ async function run(name, data) {
     show();
   } catch (e) { loading(false); toast('실패 · ไม่สำเร็จ: ' + e.message, 4000); }
 }
+
+/* ===== PC 앱 설치 (크롬·엣지) ===== */
+let INSTALL_EV = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); INSTALL_EV = e;
+  if (!(window.liff && liff.isInClient && liff.isInClient())) $('installBtn').classList.remove('hide');
+});
+window.addEventListener('appinstalled', () => { $('installBtn').classList.add('hide'); toast('설치했습니다. 바탕화면·작업표시줄의 "보전입력" 아이콘으로 여세요', 4000); });
+document.getElementById('installBtn').onclick = async () => {
+  if (!INSTALL_EV) return toast('브라우저 주소창 오른쪽의 설치 아이콘(⊕)을 눌러 주세요', 4000);
+  INSTALL_EV.prompt(); await INSTALL_EV.userChoice; INSTALL_EV = null; $('installBtn').classList.add('hide');
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('work_sw.js').catch(() => {});
 
 /* ===== 시작 ===== */
 (async function start() {
