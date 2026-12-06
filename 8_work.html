@@ -76,6 +76,21 @@ textarea{min-height:90px;resize:vertical}
 .load{position:fixed;inset:0;background:rgba(238,240,243,.9);display:flex;align-items:center;justify-content:center;z-index:30;font-size:15px;color:var(--sub)}
 a{color:var(--navy2)}
 .hide{display:none!important}
+button.pbtn{font:inherit;width:100%}
+.cam{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.cam video{flex:1;width:100%;height:100%;object-fit:cover;background:#000}
+.cam.flash video{opacity:.35}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;color:#fff;font-size:14px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.camtop button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:18px;padding:7px 14px;font:inherit;font-size:14px}
+.cambar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:center;gap:28px;padding:18px 0 calc(22px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.camshot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25)}
+.camshot:active{background:#fff}
+.camdone{border:0;background:#fff;color:#1f3864;border-radius:20px;padding:9px 16px;font:inherit;font-weight:700;font-size:14px}
+.camthumb{width:46px;height:46px;border-radius:8px;object-fit:cover;border:2px solid #fff;background:#333}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:100%;max-width:600px;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet p{margin:0 0 12px;font-size:14px;color:var(--sub)}
+.sheet .b{width:100%;margin-bottom:8px}
 #installBtn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
 #installBtn:hover{background:rgba(255,255,255,.22)}
 .trb{margin-top:10px;padding:10px;border-radius:10px;background:#f3f5f8}
@@ -108,7 +123,7 @@ a{color:var(--navy2)}
 <body>
 <div class="load" id="load">불러오는 중 · กำลังโหลด…</div>
 <header>
-  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1605</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
+  <div class="top"><h1>STC 설비보전 입력<small>แจ้งงานซ่อมบำรุง · v1206-1615</small></h1><div style="display:flex;align-items:center;gap:8px"><button id="installBtn" class="hide" title="PC에 앱으로 설치 · ติดตั้งเป็นแอป">⬇ 앱 설치</button><div class="me" id="me"></div></div></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
@@ -159,7 +174,7 @@ a{color:var(--navy2)}
       </div>
       <div class="sub-lb" id="photoLabel">사진 · รูปภาพ (최대 6장)</div>
       <div class="pbtns">
-        <label class="pbtn"><input type="file" id="photoCam" accept="image/*" capture="environment" class="hide">📷 사진 찍기<small>ถ่ายรูป</small></label>
+        <button type="button" class="pbtn" id="camBtn">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" id="photoCam" accept="image/*" capture="environment" class="hide">
         <label class="pbtn"><input type="file" id="photo" accept="image/*" multiple class="hide">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label>
       </div>
       <div class="photos" id="photoPrev"></div>
@@ -349,6 +364,66 @@ function trBlock(root, srcEl) {
 }
 let TR_NEW = null;
 
+/* ===== 화면 안에서 카메라 켜기 (LINE에서 카메라가 바로 안 열리는 휴대폰 대응) ===== */
+async function openCamera(arr, prevEl, fallbackInput) {
+  if (arr.length >= 6) return toast('사진은 6장까지 · สูงสุด 6 รูป');
+  let stream = null;
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch (e) { stream = null; }
+  }
+  if (!stream) return camFallback(fallbackInput);
+  const ov = document.createElement('div');
+  ov.className = 'cam';
+  ov.innerHTML = '<video playsinline autoplay muted></video>' +
+    '<div class="camtop"><span class="camcnt"></span><button type="button" class="camx">✕ 닫기 · ปิด</button></div>' +
+    '<div class="cambar"><img class="camthumb" alt=""><button type="button" class="camshot" aria-label="촬영 · ถ่าย"></button><button type="button" class="camdone">완료 · เสร็จ</button></div>';
+  document.body.appendChild(ov);
+  const v = ov.querySelector('video');
+  v.srcObject = stream;
+  try { await v.play(); } catch (e) {}
+  const thumb = ov.querySelector('.camthumb');
+  const upd = () => {
+    ov.querySelector('.camcnt').textContent = '📷 ' + arr.length + ' / 6';
+    if (arr.length) thumb.src = arr[arr.length - 1]; else thumb.removeAttribute('src');
+  };
+  upd();
+  const close = () => { stream.getTracks().forEach(t => t.stop()); ov.remove(); addPhotos([], arr, prevEl); };
+  ov.querySelector('.camx').onclick = close;
+  ov.querySelector('.camdone').onclick = close;
+  ov.querySelector('.camshot').onclick = () => {
+    if (arr.length >= 6) return toast('사진은 6장까지 · สูงสุด 6 รูป');
+    const w = v.videoWidth, h = v.videoHeight;
+    if (!w || !h) return toast('카메라 준비 중 · กำลังเปิดกล้อง');
+    const sc = Math.min(1, 1280 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    arr.push(c.toDataURL('image/jpeg', 0.8));
+    upd();
+    ov.classList.add('flash'); setTimeout(() => ov.classList.remove('flash'), 150);
+    if (navigator.vibrate) navigator.vibrate(30);
+  };
+}
+
+/* 카메라를 켤 수 없을 때: 고를 수 있는 방법을 보여 줌 (버튼을 직접 눌러야 휴대폰이 허용함) */
+function camFallback(fallbackInput) {
+  const sh = document.createElement('div');
+  sh.className = 'sheet';
+  const inLine = window.liff && liff.isInClient && liff.isInClient();
+  sh.innerHTML = '<div><p>이 휴대폰의 LINE에서는 카메라를 바로 켤 수 없습니다.<br>กล้องเปิดใน LINE ไม่ได้ เลือกวิธีด้านล่าง</p>' +
+    '<button type="button" class="b f1">📷 휴대폰 카메라·앨범 · กล้อง/อัลบั้ม</button>' +
+    (inLine ? '<button type="button" class="b f2">🌐 브라우저로 열기 · เปิดในเบราว์เซอร์</button>' : '') +
+    '<button type="button" class="b f3">취소 · ยกเลิก</button></div>';
+  document.body.appendChild(sh);
+  const close = () => sh.remove();
+  sh.querySelector('.f1').onclick = () => { close(); fallbackInput.click(); };
+  if (inLine) sh.querySelector('.f2').onclick = () => { close(); liff.openWindow({ url: location.href.split('#')[0], external: true }); };
+  sh.querySelector('.f3').onclick = close;
+  sh.onclick = e => { if (e.target === sh) close(); };
+}
+
 function shrink(file) {
   return new Promise((res, rej) => {
     const img = new Image();
@@ -504,8 +579,9 @@ function act(id, a, c) {
   }
   if (a === '완료') {
     const ph = [];
-    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><label class="pbtn"><input type="file" accept="image/*" capture="environment" class="hide fi">📷 사진 찍기<small>ถ่ายรูป</small></label><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
+    box.innerHTML = '<div class="sub"><div class="lb" style="margin-top:0">조치 내용 · การแก้ไข</div><textarea class="tx" placeholder="예) ซีลรั่ว เปลี่ยนซีลแล้ว"></textarea><div class="trc"></div><div class="lb">사용 부품 · อะไหล่ที่ใช้</div><input type="text" class="pt"><div class="lb">완료 사진 · รูปหลังซ่อม</div><div class="pbtns"><button type="button" class="pbtn camB">📷 사진 찍기<small>ถ่ายรูป</small></button><input type="file" accept="image/*" capture="environment" class="hide fi fiCam"><label class="pbtn"><input type="file" accept="image/*" multiple class="hide fi">🖼 앨범에서 선택<small>เลือกจากอัลบั้ม</small></label></div><div class="photos pv"></div><button class="go" style="margin-top:10px;padding:10px">완료 · เสร็จ</button></div>';
     box.querySelectorAll('.fi').forEach(fi => fi.onchange = e => { addPhotos(e.target.files, ph, box.querySelector('.pv')); e.target.value = ''; });
+    box.querySelector('.camB').onclick = () => openCamera(ph, box.querySelector('.pv'), box.querySelector('.fiCam'));
     const tb = trBlock(box.querySelector('.trc'), box.querySelector('.tx'));
     box.querySelector('.go').onclick = () => {
       const tx = box.querySelector('.tx').value.trim();
@@ -549,6 +625,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
     ME = r.me; TECHS = r.techs || []; JOBS = r.jobs || [];
     $('me').innerHTML = esc(ME.name) + '<span class="role" style="background:' + (ME.role === '보전팀' ? '#d6e4ff;color:#1f3864' : '#ece9ff;color:#4b3fa8') + '">' + esc(T(ME.role)) + '</span>';
     ['photo', 'photoCam'].forEach(id => $(id).onchange = e => { addPhotos(e.target.files, F.photos, $('photoPrev')); e.target.value = ''; });
+    $('camBtn').onclick = () => openCamera(F.photos, $('photoPrev'), $('photoCam'));
     $('send').onclick = send;
     TR_NEW = trBlock($('trNew'), $('text'));
     renderForm(); show();
