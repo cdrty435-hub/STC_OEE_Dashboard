@@ -6,6 +6,7 @@
 <title>STC — Compressor History</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
 <style>
 /* ════════════════════════════════════════
    다크 테마 색상 팔레트
@@ -250,7 +251,7 @@ tr:hover td{background:#f1f4f8;}
 .mini-btn{padding:5px 11px;border:1px solid #d9dee7;border-radius:8px;cursor:pointer;font-size:11px;color:#374151;background:#f1f4f8;white-space:nowrap;}
 .mini-btn:hover{background:#e6eaf0;}
 .pm-overlay{position:fixed;inset:0;background:rgba(10,12,18,.75);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px;}
-.pm-dialog{background:#ffffff;border:1px solid #3b82f6;border-radius:12px;padding:18px 20px;width:min(860px,100%);max-height:92vh;overflow:auto;}
+.pm-dialog{background:#ffffff;border:1px solid #3b82f6;border-radius:12px;padding:18px 20px;width:min(1120px,100%);max-height:92vh;overflow:auto;}
 .pm-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
 .pm-box{background:#f1f4f8;border:1px solid #d9dee7;border-radius:10px;padding:10px 12px;}
 .pm-lbl{font-size:11px;color:#6b7280;}
@@ -270,6 +271,18 @@ tr:hover td{background:#f1f4f8;}
 .kit-items small{display:block;font-size:9px;color:#6b7280;font-weight:400;font-family:Sarabun;}
 .kit-chk{flex-direction:row !important;align-items:center;gap:5px !important;background:#f1f4f8;border:1px solid #d9dee7;border-radius:8px;padding:5px 9px;color:#374151 !important;cursor:pointer;}
 .kit-chk small{margin-left:3px;}
+.att-row{margin-top:10px;padding-top:10px;border-top:1px dashed #d9dee7;}
+.att-list{display:flex;flex-wrap:wrap;gap:5px;flex:1;}
+.att{display:inline-flex;align-items:center;gap:4px;border:1px solid #d9dee7;background:#fff;border-radius:7px;padding:2px 7px;font-size:11px;color:#374151;max-width:240px;cursor:pointer;margin:1px 2px 1px 0;}
+.att b{font-size:10px;padding:0 5px;border-radius:5px;color:#fff;}
+.att .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.att .x{border:0;background:none;color:#ef4444;cursor:pointer;font-size:11px;padding:0 0 0 2px;}
+.att.new{border-style:dashed;background:#f0f9ff;}
+.cat-점검{background:#2563eb;} .cat-견적{background:#d97706;} .cat-레포트{background:#059669;} .cat-기타{background:#6b7280;}
+.rowbtn{border:1px solid #d9dee7;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;padding:2px 6px;margin:1px;}
+.rowbtn.del{color:#ef4444;}
+tr.editing td{background:#fff7e6 !important;}
+#pmHistBody td:nth-child(-n+4), #pmHistBody td:nth-child(6){white-space:nowrap;}
 .pm-add{background:#f7f9fc;border:1px solid #d9dee7;border-radius:10px;padding:12px;}
 @media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:1000px){#compPartCards{grid-template-columns:1fr 1fr !important;}}
@@ -395,7 +408,8 @@ tr:hover td{background:#f1f4f8;}
   <section id="tab-parts" class="tabpane">
     <div class="card">
       <div class="card-title"><span class="dot" style="background:#10b981"></span>부품 교체 현황 — 전 호기 / สถานะการเปลี่ยนอะไหล่ทุกเครื่อง
-        <span style="font-size:10px;color:#9ca3af;font-weight:400;">칸을 누르면 교체 이력 입력</span></div>
+        <span style="font-size:10px;color:#9ca3af;font-weight:400;">칸을 누르면 교체 이력 입력</span>
+        <button class="mini-btn" onclick="exportPartsPPT()" style="margin-left:auto;">📊 PPT 출력</button></div>
       <div style="overflow-x:auto;"><table id="partsMatrix"></table></div>
     </div>
   </section>
@@ -422,6 +436,7 @@ tr:hover td{background:#f1f4f8;}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
           <div style="font-size:12px;font-weight:600;color:#374151;">🔧 부품 교체주기 현황 / สถานะอะไหล่<span style="font-size:9px;color:#9ca3af;margin-left:6px;">카드를 누르면 교체 이력 입력 / คลิกเพื่อบันทึกการเปลี่ยน</span></div>
           <div style="display:flex;gap:6px;">
+            <button class="mini-btn" onclick="exportPartsPPT(curComp)">📊 PPT 출력</button>
             <button class="mini-btn" onclick="exportReplaceData()">💾 교체기록 백업</button>
             <label class="mini-btn" style="cursor:pointer;">📂 불러오기<input type="file" accept=".json" onchange="importReplaceData(this)" style="display:none;"></label>
           </div>
@@ -515,7 +530,7 @@ tr:hover td{background:#f1f4f8;}
     </div>
 
     <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px;">📋 교체 이력 / ประวัติการเปลี่ยน</div>
-    <div style="overflow:auto;max-height:260px;border:1px solid #d9dee7;border-radius:8px;margin-bottom:12px;">
+    <div style="overflow:auto;max-height:330px;border:1px solid #d9dee7;border-radius:8px;margin-bottom:12px;">
       <table>
         <thead style="position:sticky;top:0;background:#ffffff;"><tr>
           <th style="text-align:center;">회차<small>ครั้งที่</small></th>
@@ -525,19 +540,33 @@ tr:hover td{background:#f1f4f8;}
           <th style="text-align:center;">판정<small>สถานะ</small></th>
           <th style="text-align:center;">다음 교체<small>ครั้งถัดไป</small></th>
           <th>메모<small>หมายเหตุ</small></th>
+          <th>첨부<small>ไฟล์แนบ</small></th>
+          <th style="text-align:center;width:70px;">관리<small>แก้ไข</small></th>
         </tr></thead>
         <tbody id="pmHistBody"></tbody>
       </table>
     </div>
 
     <div class="pm-add">
-      <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;">➕ 교체 등록 / บันทึกการเปลี่ยน</div>
+      <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;" id="pmFormTitle">➕ 교체 등록 / บันทึกการเปลี่ยน</div>
       <div id="pmItemsWrap" class="pm-row" style="margin-bottom:8px;"></div>
       <div class="pm-row">
         <label>날짜<small>วันที่</small><input type="date" id="pmDate" class="pm-input"></label>
         <label>가동시간(H)<small>ชั่วโมง</small><input type="number" id="pmHours" min="0" class="pm-input" style="width:120px;"></label>
         <label style="flex:1;min-width:160px;">메모<small>หมายเหตุ</small><input type="text" id="pmMemo" class="pm-input" style="width:100%;" placeholder="작업자, 부품번호 등"></label>
-        <button class="btn btn-primary" onclick="addReplace()" style="align-self:flex-end;">추가 / เพิ่ม</button>
+        <button class="btn btn-primary" id="pmSaveBtn" onclick="addReplace()" style="align-self:flex-end;">추가 / เพิ่ม</button>
+        <button class="mini-btn" id="pmCancelBtn" onclick="cancelEdit()" style="align-self:flex-end;display:none;padding:8px 12px;">취소</button>
+      </div>
+      <div class="pm-row att-row">
+        <span style="font-size:11px;color:#6b7280;">📎 파일 첨부<small style="display:block;font-size:9px;color:#9ca3af;">แนบไฟล์</small></span>
+        <select id="pmAttCat" class="pm-input">
+          <option value="점검">점검 / ตรวจสอบ</option>
+          <option value="견적">견적 / ใบเสนอราคา</option>
+          <option value="레포트">레포트 / รายงาน</option>
+          <option value="기타">기타 / อื่นๆ</option>
+        </select>
+        <label class="mini-btn" style="cursor:pointer;flex-direction:row;color:#374151;">파일 선택<input type="file" id="pmAttFile" multiple style="display:none;" onchange="addPendingFiles(this)"></label>
+        <div id="pmAttList" class="att-list"></div>
       </div>
       <div style="font-size:10px;color:#9ca3af;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록은 이 브라우저에 저장됩니다.</div>
     </div>
@@ -793,23 +822,76 @@ function getPartStatus(serial, partId, _cycle, alarmAt) {
   return                       {...common, status:'ok',     label:remain.toFixed(0)+'H 남음'};
 }
 
+
+// ── 첨부파일 저장소 (IndexedDB: 파일 크기가 커서 localStorage 대신 사용) ──
+const FDB_NAME='compFiles', FDB_STORE='files';
+function fdbOpen(){
+  return new Promise((res,rej)=>{
+    const rq = indexedDB.open(FDB_NAME,1);
+    rq.onupgradeneeded = ()=> rq.result.createObjectStore(FDB_STORE);
+    rq.onsuccess = ()=> res(rq.result); rq.onerror = ()=> rej(rq.error);
+  });
+}
+async function fdbTx(mode, fn){
+  const db = await fdbOpen();
+  return new Promise((res,rej)=>{
+    const tx = db.transaction(FDB_STORE, mode); const st = tx.objectStore(FDB_STORE);
+    const r = fn(st); tx.oncomplete = ()=> res(r && r.result); tx.onerror = ()=> rej(tx.error);
+  });
+}
+const fdbPut = (id,blob)=> fdbTx('readwrite', st=>st.put(blob,id));
+const fdbGet = id      => fdbTx('readonly',  st=>st.get(id));
+const fdbDel = id      => fdbTx('readwrite', st=>st.delete(id));
+function newId(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtSize(b){ return b>1048576 ? (b/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(b/1024))+'KB'; }
+
+async function openAttachment(id, name){
+  try{
+    const blob = await fdbGet(id);
+    if(!blob){ alert('파일을 찾을 수 없습니다. 다른 PC/브라우저에서 첨부한 파일일 수 있습니다.\n(백업 파일로 불러오면 함께 옮겨집니다)'); return; }
+    const url = URL.createObjectURL(blob);
+    if(/^(image\/|application\/pdf|text\/)/.test(blob.type)) window.open(url,'_blank');
+    else { const a=document.createElement('a'); a.href=url; a.download=name||'file'; a.click(); }
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  }catch(e){ alert('파일 열기 실패'); }
+}
+function attChip(a, removable, onRemove){
+  return `<span class="att${a._new?' new':''}" title="${a.name} (${fmtSize(a.size||0)})" ${a._new?'':`onclick="openAttachment('${a.id}','${String(a.name).replace(/'/g,"\\'")}')"`}>
+    <b class="cat-${a.cat}">${a.cat}</b><span class="n">${a.name}</span>${removable?`<button class="x" onclick="event.stopPropagation();${onRemove}">✕</button>`:''}</span>`;
+}
+
 // ── 교체 이력 창 ──
 let curPartModal = null;   // {serial, partId}
+let editIdx = null;        // 수정 중인 회차 (0부터)
+let formAtts = [];         // 폼에 있는 첨부 (기존 + 새로 추가)
+let removedAtts = [];      // 수정 중 삭제한 기존 첨부 id
+
+function resetForm(){
+  editIdx = null; formAtts = []; removedAtts = [];
+  const serial = curPartModal ? curPartModal.serial : null;
+  document.getElementById('pmDate').value  = todayStr();
+  document.getElementById('pmHours').value = serial ? (getLatestHours(serial) || '') : '';
+  document.getElementById('pmMemo').value  = '';
+  document.querySelectorAll('#pmItemsWrap input').forEach(x=>x.checked=true);
+  document.getElementById('pmFormTitle').textContent = '➕ 교체 등록 / บันทึกการเปลี่ยน';
+  document.getElementById('pmSaveBtn').textContent   = '추가 / เพิ่ม';
+  document.getElementById('pmCancelBtn').style.display = 'none';
+  renderFormAtts();
+}
 
 function openPartModal(serial, partId){
   curPartModal = {serial, partId};
-  document.getElementById('pmDate').value  = todayStr();
-  document.getElementById('pmHours').value = getLatestHours(serial) || '';
-  document.getElementById('pmMemo').value  = '';
   const part = getPartDef(partId);
   document.getElementById('pmItemsWrap').innerHTML = part.items
     ? '<span style="font-size:11px;color:#6b7280;">교체 품목<small style="display:block;font-size:9px;color:#9ca3af;">รายการที่เปลี่ยน</small></span>' +
       part.items.map(it=>`<label class="kit-chk"><input type="checkbox" value="${it.id}" checked> ${it.name}<small>${it.ko}</small></label>`).join('')
     : '';
+  resetForm();
   document.getElementById('partModal').style.display = 'flex';
   renderPartModal();
 }
 function closePartModal(){
+  formAtts = []; editIdx = null;
   document.getElementById('partModal').style.display = 'none';
   curPartModal = null;
   if(curComp) selectComp(curComp, true);
@@ -839,31 +921,40 @@ function renderPartModal(){
 
   const body = document.getElementById('pmHistBody');
   if(!hist.length){
-    body.innerHTML = '<tr><td colspan="7" class="empty-msg">교체 기록 없음 — 아래에 날짜와 시간을 넣고 추가하세요<br><small style="font-family:Sarabun;">ยังไม่มีประวัติการเปลี่ยน</small></td></tr>';
+    body.innerHTML = '<tr><td colspan="9" class="empty-msg">교체 기록 없음 — 아래에 날짜와 시간을 넣고 추가하세요<br><small style="font-family:Sarabun;">ยังไม่มีประวัติการเปลี่ยน</small></td></tr>';
   } else {
     body.innerHTML = hist.map((h,idx)=>{
       const gap = idx>0 ? (h.hours - hist[idx-1].hours) : null;
-      let judge = '<span style="color:#9ca3af;">최초 등록</span>';
-      if(gap!==null){
-        const diff = gap - st.cycle;
-        const tol  = st.cycle*0.05;   // ±5% 이내는 정상 교체
-        if(diff < -tol)      judge = '<span class="jd jd-early">조기 교체<br>'+Math.abs(diff).toLocaleString()+'H 미달</span>';
-        else if(diff > tol)  judge = '<span class="jd jd-late">지연 교체<br>'+diff.toLocaleString()+'H 초과</span>';
-        else                 judge = '<span class="jd jd-ok">정상 교체</span>';
-      }
       const nxt = h.hours + st.cycle;
-      return `<tr>
+      return `<tr class="${editIdx===idx?'editing':''}">
         <td style="text-align:center;font-weight:700;color:#1d4ed8;">${idx+1}회</td>
         <td style="text-align:center;">${h.date}</td>
         <td style="text-align:center;font-weight:700;color:#111827;">${Number(h.hours).toLocaleString()} H</td>
         <td style="text-align:center;color:#374151;">${gap!==null? gap.toLocaleString()+' H':'-'}</td>
-        <td style="text-align:center;">${judge}</td>
+        <td style="text-align:center;">${judgeHtml(gap, st.cycle)}</td>
         <td style="text-align:center;color:#6b7280;">${idx===hist.length-1? '<span style="color:'+color+';font-weight:600;">'+nxt.toLocaleString()+' H</span>' : nxt.toLocaleString()+' H'}</td>
-        <td style="max-width:240px;white-space:normal;line-height:1.8;" title="${(h.memo||'').replace(/"/g,'&quot;')}">${itemsLabel(partId,h)}${h.memo||''}
-          <button onclick="deleteReplace(${idx})" title="삭제" style="float:right;border:none;background:none;color:#ef4444;cursor:pointer;font-size:13px;">✕</button></td>
+        <td style="max-width:220px;white-space:normal;line-height:1.8;">${itemsLabel(partId,h)}${h.memo||''}</td>
+        <td style="max-width:220px;white-space:normal;">${(h.atts||[]).map(a=>attChip(a,false)).join('') || '<span style="color:#9ca3af;">-</span>'}</td>
+        <td style="text-align:center;white-space:nowrap;">
+          <button class="rowbtn" onclick="editReplace(${idx})" title="수정 / แก้ไข">✎</button>
+          <button class="rowbtn del" onclick="deleteReplace(${idx})" title="삭제 / ลบ">✕</button></td>
       </tr>`;
     }).join('');
   }
+}
+
+function judgeInfo(gap, cycle){
+  if(gap===null) return {k:'first', t:'최초 등록'};
+  const diff = gap - cycle, tol = cycle*0.05;
+  if(diff < -tol) return {k:'early', t:'조기 교체 '+Math.abs(diff).toLocaleString()+'H 미달'};
+  if(diff >  tol) return {k:'late',  t:'지연 교체 '+diff.toLocaleString()+'H 초과'};
+  return {k:'ok', t:'정상 교체'};
+}
+function judgeHtml(gap, cycle){
+  const j = judgeInfo(gap, cycle);
+  if(j.k==='first') return '<span style="color:#9ca3af;">최초 등록</span>';
+  const cls = {early:'jd-early', late:'jd-late', ok:'jd-ok'}[j.k];
+  return '<span class="jd '+cls+'">'+j.t.replace('교체 ','교체<br>')+'</span>';
 }
 
 function itemsLabel(partId, h){
@@ -873,7 +964,50 @@ function itemsLabel(partId, h){
   return part.items.filter(it=>h.items.includes(it.id)).map(it=>'<span class="jd" style="background:#e6eaf0;color:#374151;margin-right:3px;">'+it.name+'</span>').join('');
 }
 
-function addReplace(){
+// ── 첨부 (폼) ──
+function addPendingFiles(input){
+  const cat = document.getElementById('pmAttCat').value;
+  [...input.files].forEach(f=>{
+    if(f.size > 30*1048576){ alert(f.name+' : 30MB 이하 파일만 첨부할 수 있습니다'); return; }
+    formAtts.push({id:newId(), cat, name:f.name, type:f.type, size:f.size, date:todayStr(), _new:true, _file:f});
+  });
+  input.value='';
+  renderFormAtts();
+}
+function removeFormAtt(id){
+  const a = formAtts.find(x=>x.id===id);
+  if(a && !a._new) removedAtts.push(id);
+  formAtts = formAtts.filter(x=>x.id!==id);
+  renderFormAtts();
+}
+function renderFormAtts(){
+  const box = document.getElementById('pmAttList');
+  box.innerHTML = formAtts.length ? formAtts.map(a=>attChip(a,true,`removeFormAtt('${a.id}')`)).join('')
+    : '<span style="font-size:10.5px;color:#9ca3af;">점검표 · 견적서 · 레포트 · 사진 등 (PDF·이미지·엑셀 등, 30MB 이하)</span>';
+}
+
+// ── 수정 ──
+function editReplace(idx){
+  if(!curPartModal) return;
+  const h = getReplaceHist(curPartModal.serial, curPartModal.partId)[idx];
+  if(!h) return;
+  editIdx = idx; removedAtts = [];
+  formAtts = (h.atts||[]).map(a=>({...a}));
+  document.getElementById('pmDate').value  = h.date;
+  document.getElementById('pmHours').value = h.hours;
+  document.getElementById('pmMemo').value  = h.memo||'';
+  document.querySelectorAll('#pmItemsWrap input').forEach(x=>x.checked = !h.items || h.items.includes(x.value));
+  document.getElementById('pmFormTitle').textContent = '✎ '+(idx+1)+'회차 수정 / แก้ไขครั้งที่ '+(idx+1);
+  document.getElementById('pmSaveBtn').textContent   = '수정 저장 / บันทึก';
+  document.getElementById('pmCancelBtn').style.display = '';
+  renderFormAtts();
+  renderPartModal();
+  document.querySelector('.pm-add').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function cancelEdit(){ resetForm(); renderPartModal(); }
+
+// ── 추가 / 수정 저장 ──
+async function addReplace(){
   if(!curPartModal) return;
   const {serial, partId} = curPartModal;
   const date  = document.getElementById('pmDate').value;
@@ -888,22 +1022,34 @@ function addReplace(){
   if(!date){ alert('교체 날짜를 넣어주세요 / กรุณาใส่วันที่'); return; }
   if(!(hours>=0)){ alert('교체 시 가동시간(H)을 넣어주세요 / กรุณาใส่ชั่วโมง'); return; }
   const hist = getReplaceHist(serial, partId);
-  if(hist.length && hours < hist[hist.length-1].hours &&
+  if(editIdx===null && hist.length && hours < hist[hist.length-1].hours &&
      !confirm('이전 교체시간('+hist[hist.length-1].hours+'H)보다 작습니다. 그래도 추가할까요?')) return;
-  hist.push(items ? {date, hours, memo, items} : {date, hours, memo});
+
+  // 새 파일 저장
+  try{
+    for(const a of formAtts.filter(x=>x._new)) await fdbPut(a.id, a._file);
+    for(const id of removedAtts) await fdbDel(id);
+  }catch(e){ alert('첨부파일 저장 실패 — 브라우저 저장 공간을 확인하세요'); return; }
+  const atts = formAtts.map(({_new,_file,...a})=>a);
+
+  const rec = {date, hours, memo};
+  if(items) rec.items = items;
+  if(atts.length) rec.atts = atts;
+  if(editIdx!==null) hist[editIdx] = rec; else hist.push(rec);
   saveReplaceHist(serial, partId, hist);
-  document.getElementById('pmMemo').value = '';
-  document.querySelectorAll('#pmItemsWrap input').forEach(x=>x.checked=true);
+  resetForm();
   renderPartModal();
 }
 
 function deleteReplace(idx){
   if(!curPartModal) return;
-  if(!confirm((idx+1)+'회차 기록을 삭제할까요? / ลบรายการนี้?')) return;
+  if(!confirm((idx+1)+'회차 기록을 삭제할까요? (첨부파일도 함께 삭제)\nลบรายการนี้?')) return;
   const {serial, partId} = curPartModal;
   const hist = getReplaceHist(serial, partId);
+  (hist[idx].atts||[]).forEach(a=>fdbDel(a.id).catch(()=>{}));
   hist.splice(idx,1);
   saveReplaceHist(serial, partId, hist);
+  if(editIdx===idx) resetForm(); else if(editIdx!==null && editIdx>idx) editIdx--;
   renderPartModal();
 }
 
@@ -920,32 +1066,42 @@ function resetCycle(){
   renderPartModal();
 }
 
-// ── 교체기록 백업 / 불러오기 (다른 PC로 옮길 때) ──
-function exportReplaceData(){
-  const data = {};
+// ── 교체기록 백업 / 불러오기 (다른 PC로 옮길 때, 첨부파일 포함) ──
+function blobToDataURL(b){ return new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); }); }
+async function exportReplaceData(){
+  const data = {}, files = {};
   try{
     for(let i=0;i<localStorage.length;i++){
       const k = localStorage.key(i);
       if(/^comp_(hist|cycle|replace)_/.test(k)) data[k] = localStorage.getItem(k);
     }
   }catch(e){}
-  const blob = new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  for(const k of Object.keys(data).filter(k=>k.startsWith('comp_hist_'))){
+    try{ for(const h of JSON.parse(data[k])) for(const a of (h.atts||[])){
+      const b = await fdbGet(a.id).catch(()=>null); if(b) files[a.id] = {type:b.type, data:await blobToDataURL(b)};
+    }}catch(e){}
+  }
+  data.__files = files;
+  const blob = new Blob([JSON.stringify(data)],{type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'Compressor_Replace_Backup_'+todayStr()+'.json';
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
 }
 function importReplaceData(input){
   const f = input.files[0]; if(!f) return;
   const rd = new FileReader();
-  rd.onload = ()=>{
+  rd.onload = async ()=>{
     try{
       const data = JSON.parse(rd.result);
-      let n=0;
+      let n=0, nf=0;
       Object.keys(data).forEach(k=>{ if(/^comp_(hist|cycle|replace)_/.test(k)){ lsSet(k, data[k]); n++; } });
-      alert('불러오기 완료 / นำเข้าสำเร็จ: '+n+'개 항목');
-      renderCompCards(); if(curComp) selectComp(curComp, true);
+      for(const [id,v] of Object.entries(data.__files||{})){
+        const blob = await (await fetch(v.data)).blob(); await fdbPut(id, blob); nf++;
+      }
+      alert('불러오기 완료 / นำเข้าสำเร็จ: '+n+'개 항목, 첨부 '+nf+'개');
+      renderCompCards(); if(curComp) selectComp(curComp, true); renderPartsMatrix();
     }catch(e){ alert('파일 형식이 맞지 않습니다'); }
     input.value='';
   };
@@ -1469,6 +1625,135 @@ function renderWeekly(){
     </div>
   </div>
   <div class="wk-foot">판정: 이상 = 온도 ≥${TEMP_DANGER}℃ 또는 부품 교체주기 초과 · 주의 = 온도 ≥${TEMP_WARN}℃, 오일레벨 이상, 부품 교체 임박 · 주간 가동시간 = 주말 누적시간 − 전주 마지막 누적시간 · 부품 교체 기록은 이 브라우저 저장분 기준</div>`;
+}
+
+// ══════════════════════════════════════
+//  부품 교체주기 PPT 출력 (PptxGenJS)
+//   exportPartsPPT()        → 전 호기: ① 교체 현황표 ② 교체 예정 + 최근 교체 이력
+//   exportPartsPPT(serial)  → 해당 호기: ① 부품별 현황 ② 교체 이력 (많으면 다음 장)
+// ══════════════════════════════════════
+function exportPartsPPT(serial){
+  if(typeof PptxGenJS==='undefined'){ alert('PPT 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'); return; }
+  const pptx = new PptxGenJS();
+  pptx.layout = 'LAYOUT_WIDE';            // 13.33 x 7.5 in
+  const F = 'Malgun Gothic', NAVY='1F3864';
+  const H  = (t)=>({text:t, options:{bold:true, color:'FFFFFF', fill:{color:NAVY}, align:'center', valign:'middle'}});
+  const stColor = s => s==='danger'?'B91C1C':s==='warn'?'B45309':'047857';
+  const stText  = st => st.remain<=0 ? '초과 '+Math.abs(st.remain).toFixed(0)+'H' : st.remain.toFixed(0)+'H';
+  const tblOpt  = (extra)=>Object.assign({fontFace:F, fontSize:10, color:'1F2937', border:{type:'solid', pt:0.5, color:'D1D5DB'}, valign:'middle', margin:0.04, autoPage:false}, extra||{});
+
+  function header(sl, title, sub){
+    sl.background = {color:'FFFFFF'};
+    sl.addShape(pptx.ShapeType.rect, {x:0, y:0, w:13.33, h:0.75, fill:{color:'1E2A44'}});
+    sl.addText(title, {x:0.4, y:0.08, w:9.5, h:0.6, fontFace:F, fontSize:22, bold:true, color:'FFFFFF'});
+    sl.addText('STC 설비보전팀 · '+todayStr(), {x:9.6, y:0.08, w:3.35, h:0.6, fontFace:F, fontSize:11, color:'F5B800', align:'right', bold:true});
+    if(sub) sl.addText(sub, {x:0.4, y:0.82, w:12.5, h:0.35, fontFace:F, fontSize:11, color:'6B7280'});
+  }
+  function partLabel(u, p){ return p.items ? p.name+' (4종)' : p.name; }
+
+  // 전 호기 교체 이력 모으기
+  function allHist(filterSerial){
+    const out=[];
+    COMP_MASTER.filter(c=>!filterSerial||c.serial===filterSerial).forEach(c=>PARTS_CYCLE.forEach(p=>{
+      const hist=getReplaceHist(c.serial,p.id), cyc=getCycle(c.serial,p.id);
+      hist.forEach((h,i)=>{ const gap=i>0?h.hours-hist[i-1].hours:null;
+        out.push({c,p,h,no:i+1,gap,judge:judgeInfo(gap,cyc)}); });
+    }));
+    return out.sort((a,b)=>b.h.date.localeCompare(a.h.date));
+  }
+  const memoOf = (r)=>{
+    const it = r.p.items && r.h.items && r.h.items.length<r.p.items.length ? r.p.items.filter(x=>r.h.items.includes(x.id)).map(x=>x.name).join('·')+' ' : '';
+    const at = (r.h.atts||[]).length ? ' [첨부 '+r.h.atts.map(a=>a.cat).join('·')+']' : '';
+    return it+(r.h.memo||'')+at;
+  };
+  const judgeColor = k => k==='late'?'B91C1C':k==='early'?'1D4ED8':k==='ok'?'047857':'6B7280';
+  function histRows(list, withUnit){
+    return list.map(r=>{
+      const row=[{text:r.h.date, options:{align:'center'}}];
+      if(withUnit) row.push({text:r.c.name.replace('AIR COMPRESSOR','COMP'), options:{align:'center'}});
+      row.push({text:partLabel(r.c,r.p)}, {text:r.no+'회', options:{align:'center'}},
+        {text:Number(r.h.hours).toLocaleString(), options:{align:'right'}},
+        {text:r.gap!==null?r.gap.toLocaleString():'-', options:{align:'right'}},
+        {text:r.judge.t, options:{align:'center', color:judgeColor(r.judge.k), bold:r.judge.k!=='first'}},
+        {text:memoOf(r)});
+      return row;
+    });
+  }
+
+  if(!serial){
+    // ① 전 호기 교체 현황표
+    const sl = pptx.addSlide();
+    header(sl, 'Air Compressor 부품 교체주기 현황', '셀 = 남은 시간 / 예상 교체일 · 빨강 = 주기 초과, 주황 = 교체 임박 · 하루 평균 가동시간으로 예상일 계산');
+    const rows = [[H('호기'), H('FAC'), H('현재(H)')].concat(PARTS_CYCLE.map(p=>H(p.name+(p.items?' (4종)':'')+'\n주기 '+getCycle(COMP_MASTER[0].serial,p.id).toLocaleString()+'H')))];
+    COMP_MASTER.forEach(c=>{
+      const cur=getLatestHours(c.serial);
+      const r=[{text:c.name, options:{bold:true}}, {text:c.plant, options:{align:'center'}}, {text:cur?cur.toLocaleString():'-', options:{align:'right'}}];
+      PARTS_CYCLE.forEach(p=>{
+        if(!cur){ r.push({text:'-', options:{align:'center', color:'9CA3AF'}}); return; }
+        const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
+        r.push({text:stText(st)+'\n'+(st.remain<=0?'즉시 교체':(st.est||'-'))+'  ('+st.count+'회)',
+                options:{align:'center', bold:st.status!=='ok', color:stColor(st.status), fill:{color:st.status==='danger'?'FEE2E2':st.status==='warn'?'FEF3C7':'FFFFFF'}}});
+      });
+      rows.push(r);
+    });
+    sl.addTable(rows, tblOpt({x:0.4, y:1.25, w:12.5, colW:[2.0,0.7,1.0].concat(PARTS_CYCLE.map(()=> (12.5-3.7)/PARTS_CYCLE.length)), rowH:0.56, fontSize:10.5}));
+
+    // ② 교체 예정 + 최근 교체 이력
+    const sl2 = pptx.addSlide();
+    header(sl2, '교체 예정 · 최근 교체 이력', '교체 예정 = 주기 초과·임박·8주 이내 예상 / 최근 이력 = 교체일 최신순');
+    const lim = new Date(Date.now()+56*86400000).toISOString().slice(0,10);
+    const due=[];
+    COMP_MASTER.forEach(c=>{ if(!getLatestHours(c.serial)) return; PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
+      if(st.remain<=0||st.status==='warn'||(st.est&&st.est<=lim)) due.push({c,p,st}); }); });
+    due.sort((a,b)=>a.st.remain-b.st.remain);
+    sl2.addText('■ 교체 예정', {x:0.4, y:1.2, w:5, h:0.3, fontFace:F, fontSize:13, bold:true, color:NAVY});
+    const dRows=[[H('호기'),H('부품'),H('다음 교체(H)'),H('남은 시간'),H('예상일')]].concat(
+      (due.length?due.slice(0,8):[null]).map(d=> d? [{text:d.c.name.replace('AIR COMPRESSOR','COMP')},{text:partLabel(d.c,d.p)},
+        {text:d.st.next.toLocaleString(),options:{align:'right'}},{text:stText(d.st),options:{align:'center',bold:true,color:stColor(d.st.status)}},
+        {text:d.st.remain<=0?'즉시':(d.st.est||'-'),options:{align:'center'}}] : [{text:'해당 없음',options:{colspan:5,align:'center',color:'6B7280'}}]));
+    sl2.addTable(dRows, tblOpt({x:0.4, y:1.55, w:12.5, colW:[2.2,3.6,2.2,2.2,2.3], rowH:0.3}));
+    const hy = 1.55 + 0.3*(Math.min(due.length,8)||1) + 0.3 + 0.35;
+    sl2.addText('■ 최근 교체 이력', {x:0.4, y:hy, w:5, h:0.3, fontFace:F, fontSize:13, bold:true, color:NAVY});
+    const recent = allHist().slice(0, Math.max(3, Math.floor((7.1-(hy+0.35))/0.3)-1));
+    const hRows=[[H('교체일'),H('호기'),H('부품'),H('회차'),H('교체시간(H)'),H('사용시간(H)'),H('판정'),H('내용 / 첨부')]]
+      .concat(recent.length? histRows(recent,true) : [[{text:'교체 기록 없음',options:{colspan:8,align:'center',color:'6B7280'}}]]);
+    sl2.addTable(hRows, tblOpt({x:0.4, y:hy+0.35, w:12.5, colW:[1.2,1.1,2.2,0.7,1.3,1.3,2.0,2.7], rowH:0.3, fontSize:9.5}));
+    pptx.writeFile({fileName:'Compressor_Parts_'+todayStr()+'.pptx'});
+    return;
+  }
+
+  // ── 호기별 ──
+  const c = COMP_MASTER.find(x=>x.serial===serial); if(!c) return;
+  const cur = getLatestHours(serial);
+  const sl = pptx.addSlide();
+  header(sl, c.name+' — 부품 교체주기', c.serial+' · '+c.plant+(c.model&&c.model!=='-'?' · '+c.model:'')+' · 현재 '+(cur?cur.toLocaleString():'-')+'H (점검일 '+getLastDate(serial)+') · 하루 평균 '+(getDailyRate(serial)?getDailyRate(serial).toFixed(1):'-')+'H');
+  const pRows=[[H('부품'),H('주기(H)'),H('교체 횟수'),H('마지막 교체'),H('다음 교체(H)'),H('남은 시간'),H('예상 교체일'),H('상태')]];
+  PARTS_CYCLE.forEach(p=>{
+    const st=getPartStatus(serial,p.id,p.hours,p.alarmAt), hist=getReplaceHist(serial,p.id), last=hist[hist.length-1];
+    pRows.push([{text:partLabel(c,p), options:{bold:true}},
+      {text:st.cycle.toLocaleString(),options:{align:'right'}},{text:st.count+'회',options:{align:'center'}},
+      {text:last? last.date+'\n'+Number(last.hours).toLocaleString()+'H':'-',options:{align:'center'}},
+      {text:st.next.toLocaleString(),options:{align:'right'}},
+      {text:stText(st),options:{align:'center',bold:true,color:stColor(st.status)}},
+      {text:st.remain<=0?'즉시 교체':(st.est||'-'),options:{align:'center'}},
+      {text:st.status==='danger'?'교체 초과':st.status==='warn'?'교체 임박':'정상',options:{align:'center',bold:true,color:stColor(st.status),fill:{color:st.status==='danger'?'FEE2E2':st.status==='warn'?'FEF3C7':'D1FAE5'}}}]);
+  });
+  sl.addTable(pRows, tblOpt({x:0.4, y:1.25, w:12.5, colW:[3.3,1.1,1.1,1.6,1.5,1.4,1.4,1.1], rowH:0.5, fontSize:10.5}));
+
+  const list = allHist(serial);
+  const top = 1.25 + 0.5*(PARTS_CYCLE.length+1) + 0.75;
+  sl.addText('Basic Consumables (4종) = '+(PARTS_CYCLE[0].items||[]).map(i=>i.name).join(' · '), {x:0.4, y:1.25+0.5*(PARTS_CYCLE.length+1)+0.08, w:12.5, h:0.25, fontFace:F, fontSize:9, color:'6B7280'});
+  const head=[H('교체일'),H('부품'),H('회차'),H('교체시간(H)'),H('사용시간(H)'),H('판정'),H('내용 / 첨부')];
+  const cw=[1.3,2.6,0.8,1.5,1.5,2.1,2.7];
+  sl.addText('■ 교체 이력 (최신순)', {x:0.4, y:top-0.32, w:6, h:0.3, fontFace:F, fontSize:13, bold:true, color:NAVY});
+  const first = Math.max(1, Math.floor((7.15-top)/0.3)-1);
+  sl.addTable([head].concat(list.length? histRows(list.slice(0,first),false) : [[{text:'교체 기록 없음',options:{colspan:7,align:'center',color:'6B7280'}}]]),
+              tblOpt({x:0.4, y:top, w:12.5, colW:cw, rowH:0.3, fontSize:9.5}));
+  for(let i=first; i<list.length; i+=19){       // 남은 이력은 다음 장
+    const s2=pptx.addSlide(); header(s2, c.name+' — 교체 이력 (계속)', c.serial);
+    s2.addTable([head].concat(histRows(list.slice(i,i+19),false)), tblOpt({x:0.4, y:1.25, w:12.5, colW:cw, rowH:0.3, fontSize:9.5}));
+  }
+  pptx.writeFile({fileName:'Compressor_'+c.name.replace(/\s+/g,'_')+'_Parts_'+todayStr()+'.pptx'});
 }
 
 // 데이터 갱신 시 다른 화면도 다시 그리기
