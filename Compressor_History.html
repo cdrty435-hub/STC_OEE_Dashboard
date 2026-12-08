@@ -295,6 +295,21 @@ tr:hover td{background:#f1f4f8;}
 tr.editing td{background:#fff7e6 !important;}
 #pmHistBody td:nth-child(-n+4), #pmHistBody td:nth-child(6){white-space:nowrap;}
 .ap-grid input{width:100%;}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:14px;}
+@media(max-width:1100px){.calc-grid{grid-template-columns:1fr;}}
+.calc-box{border:1px solid #e6ebf1;border-radius:10px;padding:14px 16px;background:#fbfcfe;display:flex;flex-direction:column;gap:6px;}
+.calc-box label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#374151;font-weight:600;}
+.calc-box label small{font-size:9.5px;color:#9ca3af;font-weight:400;font-family:Sarabun;}
+.calc-box .pm-input{font-size:14px;padding:7px 9px;}
+.calc-h{font-size:13.5px;font-weight:800;color:#14284b;border-left:4px solid #e8a33d;padding-left:8px;margin-bottom:4px;}
+.calc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.calc-note{font-size:11px;color:#6b7280;line-height:1.5;}
+.calc-result{margin-top:10px;background:#eef4ff;border:1px solid #c7d7fe;border-radius:10px;padding:12px 14px;}
+.calc-result .big{font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.15;}
+.calc-result .big .u{font-size:14px;color:#6b7280;margin-left:3px;}
+.calc-result .sub{font-size:12px;color:#374151;margin-top:3px;}
+.calc-result.small .big{font-size:22px;}
+#ccParts table{font-size:12px;} #ccParts th{font-size:11px;} #ccParts td:nth-child(n+2){white-space:nowrap;}
 .pm-add{background:#f7f9fc;border:1px solid #d9dee7;border-radius:10px;padding:12px;}
 @media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
 #compPartCards .part-card.kit{grid-column:span 2;}
@@ -401,6 +416,7 @@ tr.editing td{background:#fff7e6 !important;}
     <button class="tabbtn active" data-tab="tab-status"><span class="no">1</span><span class="tx">설비 현황<small>สถานะเครื่อง</small></span></button>
     <button class="tabbtn" data-tab="tab-parts"><span class="no">2</span><span class="tx">부품 교체 현황<small>สถานะการเปลี่ยนอะไหล่</small></span></button>
     <button class="tabbtn" data-tab="tab-hist"><span class="no">3</span><span class="tx">점검 이력<small>ประวัติการตรวจสอบ</small></span></button>
+    <button class="tabbtn" data-tab="tab-calc"><span class="no">4</span><span class="tx">가동시간 계산<small>คำนวณชั่วโมงเดินเครื่อง</small></span></button>
     <div class="nav-util">
       <button class="mini-btn" onclick="loadData()" style="width:100%;">↻ 새로고침 / รีเฟรช</button>
       <div style="display:flex;align-items:center;gap:5px;margin-top:6px;"><span class="status-dot" id="connDot"></span><span id="connText" style="font-size:10px;color:#6b7280;line-height:1.3;">로드 중...</span></div>
@@ -484,6 +500,67 @@ tr.editing td{background:#fff7e6 !important;}
   </section>
 
   <!-- ===== 3. 점검 이력 ===== -->
+  <!-- ===== 4. 가동시간 계산 ===== -->
+  <section id="tab-calc" class="tabpane">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#8b5cf6"></span>가동시간 계산 / คำนวณชั่วโมงเดินเครื่อง
+        <span style="font-size:10px;color:#9ca3af;font-weight:400;">기준 날짜·시간 + 하루 가동시간 → 다른 날짜의 가동시간 예상</span></div>
+
+      <div class="calc-grid">
+        <div class="calc-box">
+          <div class="calc-h">① 기준 / ค่าอ้างอิง</div>
+          <label>컴프레샤<small>เครื่อง</small>
+            <select id="ccComp" class="pm-input" onchange="calcLoadComp()"></select></label>
+          <div class="calc-2">
+            <label>기준 날짜<small>วันที่</small><input type="date" id="ccDate1" class="pm-input" oninput="calcRun()"></label>
+            <label>그날 가동시간 (H)<small>ชั่วโมง</small><input type="number" id="ccHours1" class="pm-input" min="0" oninput="calcRun()"></label>
+          </div>
+          <div class="calc-h" style="margin-top:12px;">② 하루 가동시간 / ชั่วโมงต่อวัน</div>
+          <div class="calc-2">
+            <label>H / 일<small>ชม./วัน</small><input type="number" id="ccRate" class="pm-input" min="0" max="24" step="0.1" oninput="calcRun()"></label>
+            <div style="display:flex;gap:5px;align-items:flex-end;flex-wrap:wrap;">
+              <button class="mini-btn" onclick="calcSetRate('data')" title="점검 기록으로 계산">기록 평균</button>
+              <button class="mini-btn" onclick="calcSetRate(24)">24H</button>
+              <button class="mini-btn" onclick="calcSetRate(20)">20H</button>
+              <button class="mini-btn" onclick="calcSetRate(16)">16H</button>
+            </div>
+          </div>
+          <div id="ccRateNote" class="calc-note"></div>
+          <details style="margin-top:8px;">
+            <summary style="font-size:11.5px;color:#2563eb;cursor:pointer;">두 번 기록한 값으로 하루 가동시간 구하기</summary>
+            <div class="calc-2" style="margin-top:6px;">
+              <label>두 번째 날짜<small>วันที่ 2</small><input type="date" id="ccDate2" class="pm-input"></label>
+              <label>그날 가동시간 (H)<small>ชั่วโมง 2</small><input type="number" id="ccHours2" class="pm-input" min="0"></label>
+            </div>
+            <button class="mini-btn" style="margin-top:6px;" onclick="calcRateFromTwo()">하루 가동시간 계산 → ②에 넣기</button>
+          </details>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-h">③ 날짜 → 가동시간 / วันที่ → ชั่วโมง</div>
+          <label>알고 싶은 날짜<small>วันที่ต้องการ</small><input type="date" id="ccTarget" class="pm-input" oninput="calcRun()"></label>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+            <button class="mini-btn" onclick="calcAddDays(7)">+7일</button>
+            <button class="mini-btn" onclick="calcAddDays(30)">+1개월</button>
+            <button class="mini-btn" onclick="calcAddDays(90)">+3개월</button>
+            <button class="mini-btn" onclick="calcAddDays(180)">+6개월</button>
+            <button class="mini-btn" onclick="calcAddDays(365)">+1년</button>
+          </div>
+          <div class="calc-result" id="ccResult"></div>
+
+          <div class="calc-h" style="margin-top:14px;">④ 가동시간 → 날짜 / ชั่วโมง → วันที่</div>
+          <label>목표 가동시간 (H)<small>ชั่วโมงเป้าหมาย</small><input type="number" id="ccTargetH" class="pm-input" min="0" oninput="calcRun()" placeholder="예: 다음 교체 44,170"></label>
+          <div class="calc-result small" id="ccResult2"></div>
+        </div>
+
+        <div class="calc-box">
+          <div class="calc-h">⑤ 이 날짜에 부품 상태 / สถานะอะไหล่ ณ วันที่</div>
+          <div id="ccParts"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-hist" class="tabpane">
     <!-- 전체 점검 이력 테이블 -->
     <div class="card">
@@ -1528,6 +1605,7 @@ function showTab(id){
   document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active', p.id===id));
   if(id==='tab-week')  renderWeekly();
   if(id==='tab-parts') renderPartsMatrix();
+  if(id==='tab-calc')  calcInit();
   try{ localStorage.setItem('comp_tab', id); }catch(e){}
 }
 document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click', ()=>showTab(b.dataset.tab)));
@@ -1883,6 +1961,107 @@ function exportPartsPPT(serial){
   pptx.writeFile({fileName:'Compressor_'+c.name.replace(/\s+/g,'_')+'_Parts_'+todayStr()+'.pptx'});
 }
 
+// ══════════════════════════════════════
+//  4. 가동시간 계산기
+// ══════════════════════════════════════
+function dayDiff(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function addDaysStr(d,n){ const x=new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return fmtDate(x); }
+
+function calcInit(){
+  const sel = document.getElementById('ccComp');
+  if(!sel.options.length){
+    sel.innerHTML = COMP_MASTER.map(c=>`<option value="${c.serial}">${c.name} (${c.plant})</option>`).join('') + '<option value="">직접 입력 (호기 없음)</option>';
+    sel.value = curComp || COMP_MASTER[0].serial;
+    calcLoadComp();
+  } else calcRun();
+}
+function calcLoadComp(){
+  const serial = document.getElementById('ccComp').value;
+  if(serial){
+    const last = COMP_DATA.filter(r=>r.serial===serial && r.hours>0).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    document.getElementById('ccDate1').value  = last ? last.date : todayStr();
+    document.getElementById('ccHours1').value = last ? last.hours : '';
+    calcSetRate('data', true);
+  }
+  if(!document.getElementById('ccTarget').value) document.getElementById('ccTarget').value = addDaysStr(todayStr(), 30);
+  calcRun();
+}
+function calcSetRate(v, quiet){
+  const serial = document.getElementById('ccComp').value;
+  let r = v;
+  if(v==='data'){
+    r = serial ? getDailyRate(serial) : 0;
+    if(!r && !quiet) alert('이 호기는 점검 기록으로 하루 가동시간을 구할 수 없습니다. 직접 넣어주세요.');
+    r = r ? +r.toFixed(1) : '';
+  }
+  document.getElementById('ccRate').value = r;
+  calcRun();
+}
+function calcRateFromTwo(){
+  const d1=document.getElementById('ccDate1').value, h1=parseFloat(document.getElementById('ccHours1').value);
+  const d2=document.getElementById('ccDate2').value, h2=parseFloat(document.getElementById('ccHours2').value);
+  if(!d1||!d2||isNaN(h1)||isNaN(h2)){ alert('①의 기준 날짜·시간과 두 번째 날짜·시간을 모두 넣어주세요'); return; }
+  const days = dayDiff(d1,d2);
+  if(days===0){ alert('두 날짜가 같습니다'); return; }
+  const r = (h2-h1)/days;
+  if(r<0){ alert('가동시간이 줄어듭니다. 날짜와 시간을 확인하세요'); return; }
+  document.getElementById('ccRate').value = +Math.min(24,r).toFixed(2);
+  calcRun();
+}
+function calcAddDays(n){
+  const base = document.getElementById('ccDate1').value || todayStr();
+  document.getElementById('ccTarget').value = addDaysStr(base, n);
+  calcRun();
+}
+function calcRun(){
+  const serial = document.getElementById('ccComp').value;
+  const d1 = document.getElementById('ccDate1').value;
+  const h1 = parseFloat(document.getElementById('ccHours1').value);
+  const rate = parseFloat(document.getElementById('ccRate').value);
+  const dt = document.getElementById('ccTarget').value;
+  const th = parseFloat(document.getElementById('ccTargetH').value);
+  const note = document.getElementById('ccRateNote');
+  const dr = serial ? getDailyRate(serial) : 0;
+  note.innerHTML = (serial && dr ? '점검 기록 평균: <b>'+dr.toFixed(1)+' H/일</b> (최근 30일)' : '점검 기록 평균 없음') +
+                   (rate>24 ? '<br><span style="color:#b91c1c;">하루 24시간을 넘을 수 없습니다</span>' : '');
+  const r1 = document.getElementById('ccResult'), r2 = document.getElementById('ccResult2');
+  const ok = d1 && !isNaN(h1) && rate>=0 && !isNaN(rate);
+  let predH = null;
+  if(ok && dt){
+    const days = dayDiff(d1, dt);
+    predH = Math.round(h1 + rate*days);
+    r1.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${dt} 예상 가동시간 / ชั่วโมงที่คาดการณ์</div>
+      <div class="big">${predH.toLocaleString()}<span class="u">H</span></div>
+      <div class="sub">${d1} ${h1.toLocaleString()}H ${days>=0?'+':'−'} ${Math.abs(days)}일 × ${rate}H = ${days>=0?'+':'−'}${Math.round(Math.abs(rate*days)).toLocaleString()}H</div>`;
+  } else r1.innerHTML = '<div class="calc-note">①의 날짜·가동시간, ②의 하루 가동시간, ③의 날짜를 넣으면 계산됩니다.</div>';
+
+  if(ok && !isNaN(th)){
+    if(rate<=0) r2.innerHTML = '<div class="calc-note">하루 가동시간이 0이면 날짜를 계산할 수 없습니다.</div>';
+    else {
+      const days = Math.ceil((th - h1)/rate);
+      r2.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${th.toLocaleString()}H 되는 날 / วันที่ถึง</div>
+        <div class="big">${addDaysStr(d1, days)}</div>
+        <div class="sub">${days>=0? days+'일 후' : Math.abs(days)+'일 전'} (${d1} 기준)</div>`;
+    }
+  } else r2.innerHTML = '';
+
+  // 부품 상태 (해당 날짜 예상 시간 기준)
+  const box = document.getElementById('ccParts');
+  if(!serial || predH===null){ box.innerHTML = '<div class="calc-note">호기를 고르고 ③ 날짜를 넣으면 그 날의 부품별 남은 시간이 나옵니다.</div>'; return; }
+  box.innerHTML = `<div class="calc-note" style="margin-bottom:6px;">${dt} · 예상 ${predH.toLocaleString()}H 기준</div>
+    <table><thead><tr><th>부품</th><th>다음 교체(H)</th><th>남은 시간</th><th>교체일 예상</th></tr></thead><tbody>` +
+    PARTS_CYCLE.map(p=>{
+      const st = getPartStatus(serial,p.id,p.hours,p.alarmAt);
+      const remain = st.next - predH;
+      const col = remain<=0?'#b91c1c':remain<=p.alarmAt?'#b45309':'#047857';
+      const when = rate>0 ? addDaysStr(d1, Math.ceil((st.next-h1)/rate)) : '-';
+      return `<tr><td style="font-weight:600;color:#111827;">${p.name}${p.items?' (4종)':''}</td>
+        <td style="text-align:right;">${st.next.toLocaleString()}</td>
+        <td style="text-align:center;font-weight:700;color:${col};">${remain<=0?'초과 '+Math.abs(remain).toLocaleString():remain.toLocaleString()}H</td>
+        <td style="text-align:center;">${when}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+
 // 데이터 갱신 시 다른 화면도 다시 그리기
 const _renderCompressorBase = renderCompressor;
 renderCompressor = function(){
@@ -1892,6 +2071,7 @@ renderCompressor = function(){
   const act = document.querySelector('.tabpane.active');
   if(act && act.id==='tab-week')  renderWeekly();
   if(act && act.id==='tab-parts') renderPartsMatrix();
+  if(act && act.id==='tab-calc')  calcRun();
 };
 // 교체 이력 창을 닫으면 표·보고서도 갱신
 const _closePartModalBase = closePartModal;
