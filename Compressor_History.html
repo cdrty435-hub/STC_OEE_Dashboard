@@ -295,7 +295,9 @@ tr:hover td{background:#f1f4f8;}
 tr.editing td{background:#fff7e6 !important;}
 #pmHistBody td:nth-child(-n+4), #pmHistBody td:nth-child(6){white-space:nowrap;}
 .ap-grid input{width:100%;}
-.calc-grid{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:14px;}
+.calc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.15fr);gap:14px;}
+.calc-box{min-width:0;}
+#ccParts table{width:100%;table-layout:fixed;} #ccParts th:first-child{width:34%;}
 @media(max-width:1100px){.calc-grid{grid-template-columns:1fr;}}
 .calc-box{border:1px solid #e6ebf1;border-radius:10px;padding:14px 16px;background:#fbfcfe;display:flex;flex-direction:column;gap:6px;}
 .calc-box label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#374151;font-weight:600;}
@@ -303,13 +305,17 @@ tr.editing td{background:#fff7e6 !important;}
 .calc-box .pm-input{font-size:14px;padding:7px 9px;}
 .calc-h{font-size:13.5px;font-weight:800;color:#14284b;border-left:4px solid #e8a33d;padding-left:8px;margin-bottom:4px;}
 .calc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.calc-3{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;}
+.calc-3 > label:nth-child(3){grid-column:1/-1;}
+.calc-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;}
+.calc-box .pm-input{width:100%;min-width:0;box-sizing:border-box;}
 .calc-note{font-size:11px;color:#6b7280;line-height:1.5;}
 .calc-result{margin-top:10px;background:#eef4ff;border:1px solid #c7d7fe;border-radius:10px;padding:12px 14px;}
 .calc-result .big{font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.15;}
 .calc-result .big .u{font-size:14px;color:#6b7280;margin-left:3px;}
 .calc-result .sub{font-size:12px;color:#374151;margin-top:3px;}
 .calc-result.small .big{font-size:22px;}
-#ccParts table{font-size:12px;} #ccParts th{font-size:11px;} #ccParts td:nth-child(n+2){white-space:nowrap;}
+#ccParts table{font-size:12px;} #ccParts th{font-size:11px;} #ccParts td:nth-child(2),#ccParts td:nth-child(3){white-space:nowrap;} #ccParts td:nth-child(4){text-align:center;line-height:1.35;}
 .pm-add{background:#f7f9fc;border:1px solid #d9dee7;border-radius:10px;padding:12px;}
 @media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
 #compPartCards .part-card.kit{grid-column:span 2;}
@@ -511,9 +517,10 @@ tr.editing td{background:#fff7e6 !important;}
           <div class="calc-h">① 기준 / ค่าอ้างอิง</div>
           <label>컴프레샤<small>เครื่อง</small>
             <select id="ccComp" class="pm-input" onchange="calcLoadComp()"></select></label>
-          <div class="calc-2">
+          <div class="calc-3">
             <label>기준 날짜<small>วันที่</small><input type="date" id="ccDate1" class="pm-input" oninput="calcRun()"></label>
-            <label>그날 가동시간 (H)<small>ชั่วโมง</small><input type="number" id="ccHours1" class="pm-input" min="0" oninput="calcRun()"></label>
+            <label>시각<small>เวลา</small><input type="time" id="ccTime1" class="pm-input" value="08:00" oninput="calcRun()"></label>
+            <label>그때 가동시간 (H)<small>ชั่วโมง</small><input type="number" id="ccHours1" class="pm-input" min="0" step="0.1" oninput="calcRun()"></label>
           </div>
           <div class="calc-h" style="margin-top:12px;">② 하루 가동시간 / ชั่วโมงต่อวัน</div>
           <div class="calc-2">
@@ -528,9 +535,10 @@ tr.editing td{background:#fff7e6 !important;}
           <div id="ccRateNote" class="calc-note"></div>
           <details style="margin-top:8px;">
             <summary style="font-size:11.5px;color:#2563eb;cursor:pointer;">두 번 기록한 값으로 하루 가동시간 구하기</summary>
-            <div class="calc-2" style="margin-top:6px;">
+            <div class="calc-3" style="margin-top:6px;">
               <label>두 번째 날짜<small>วันที่ 2</small><input type="date" id="ccDate2" class="pm-input"></label>
-              <label>그날 가동시간 (H)<small>ชั่วโมง 2</small><input type="number" id="ccHours2" class="pm-input" min="0"></label>
+              <label>시각<small>เวลา</small><input type="time" id="ccTime2" class="pm-input" value="08:00"></label>
+              <label>그때 가동시간 (H)<small>ชั่วโมง 2</small><input type="number" id="ccHours2" class="pm-input" min="0" step="0.1"></label>
             </div>
             <button class="mini-btn" style="margin-top:6px;" onclick="calcRateFromTwo()">하루 가동시간 계산 → ②에 넣기</button>
           </details>
@@ -538,7 +546,17 @@ tr.editing td{background:#fff7e6 !important;}
 
         <div class="calc-box">
           <div class="calc-h">③ 날짜 → 가동시간 / วันที่ → ชั่วโมง</div>
-          <label>알고 싶은 날짜<small>วันที่ต้องการ</small><input type="date" id="ccTarget" class="pm-input" oninput="calcRun()"></label>
+          <div class="calc-2">
+            <label>알고 싶은 날짜<small>วันที่ต้องการ</small><input type="date" id="ccTarget" class="pm-input" oninput="calcRun()"></label>
+            <label>시각<small>เวลา</small><input type="time" id="ccTargetTime" class="pm-input" value="08:00" oninput="calcRun()"></label>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+            <button class="mini-btn" onclick="calcSetTime('08:00')">08:00</button>
+            <button class="mini-btn" onclick="calcSetTime('12:00')">12:00</button>
+            <button class="mini-btn" onclick="calcSetTime('17:00')">17:00</button>
+            <button class="mini-btn" onclick="calcSetTime('20:00')">20:00</button>
+            <button class="mini-btn" onclick="calcSetTime('now')">지금</button>
+          </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
             <button class="mini-btn" onclick="calcAddDays(7)">+7일</button>
             <button class="mini-btn" onclick="calcAddDays(30)">+1개월</button>
@@ -1965,6 +1983,12 @@ function exportPartsPPT(serial){
 //  4. 가동시간 계산기
 // ══════════════════════════════════════
 function dayDiff(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function normTime(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2,'0')+':'+m[2] : '08:00'; }
+function toDT(d,t){ return new Date(d+'T'+normTime(t)+':00'); }
+function daysBetweenDT(d1,t1,d2,t2){ return (toDT(d2,t2)-toDT(d1,t1))/86400000; }   // 소수 일수
+function fmtDT(dt){ return fmtDate(dt)+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'); }
+function fmtSpan(days){ const th=Math.round(Math.abs(days)*24), d=Math.floor(th/24), h=th%24; return (d?d+'일 ':'')+(h?h+'시간':(d?'':'0시간')); }
+function fmtH(v){ return (Math.round(v*10)/10).toLocaleString(undefined,{maximumFractionDigits:1}); }
 function addDaysStr(d,n){ const x=new Date(d+'T00:00:00'); x.setDate(x.getDate()+n); return fmtDate(x); }
 
 function calcInit(){
@@ -1980,6 +2004,7 @@ function calcLoadComp(){
   if(serial){
     const last = COMP_DATA.filter(r=>r.serial===serial && r.hours>0).sort((a,b)=>b.date.localeCompare(a.date))[0];
     document.getElementById('ccDate1').value  = last ? last.date : todayStr();
+    document.getElementById('ccTime1').value  = last && last.checkTime ? normTime(last.checkTime) : '08:00';
     document.getElementById('ccHours1').value = last ? last.hours : '';
     calcSetRate('data', true);
   }
@@ -1997,12 +2022,16 @@ function calcSetRate(v, quiet){
   document.getElementById('ccRate').value = r;
   calcRun();
 }
+function calcSetTime(t){
+  if(t==='now'){ const n=new Date(); document.getElementById('ccTarget').value=fmtDate(n); t=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+  document.getElementById('ccTargetTime').value = t; calcRun();
+}
 function calcRateFromTwo(){
   const d1=document.getElementById('ccDate1').value, h1=parseFloat(document.getElementById('ccHours1').value);
   const d2=document.getElementById('ccDate2').value, h2=parseFloat(document.getElementById('ccHours2').value);
   if(!d1||!d2||isNaN(h1)||isNaN(h2)){ alert('①의 기준 날짜·시간과 두 번째 날짜·시간을 모두 넣어주세요'); return; }
-  const days = dayDiff(d1,d2);
-  if(days===0){ alert('두 날짜가 같습니다'); return; }
+  const days = daysBetweenDT(d1, document.getElementById('ccTime1').value, d2, document.getElementById('ccTime2').value);
+  if(Math.abs(days)<1/24){ alert('두 시점이 너무 가깝습니다 (1시간 이상 차이 필요)'); return; }
   const r = (h2-h1)/days;
   if(r<0){ alert('가동시간이 줄어듭니다. 날짜와 시간을 확인하세요'); return; }
   document.getElementById('ccRate').value = +Math.min(24,r).toFixed(2);
@@ -2024,40 +2053,42 @@ function calcRun(){
   const dr = serial ? getDailyRate(serial) : 0;
   note.innerHTML = (serial && dr ? '점검 기록 평균: <b>'+dr.toFixed(1)+' H/일</b> (최근 30일)' : '점검 기록 평균 없음') +
                    (rate>24 ? '<br><span style="color:#b91c1c;">하루 24시간을 넘을 수 없습니다</span>' : '');
+  const t1 = document.getElementById('ccTime1').value, tt = document.getElementById('ccTargetTime').value;
   const r1 = document.getElementById('ccResult'), r2 = document.getElementById('ccResult2');
   const ok = d1 && !isNaN(h1) && rate>=0 && !isNaN(rate);
   let predH = null;
   if(ok && dt){
-    const days = dayDiff(d1, dt);
-    predH = Math.round(h1 + rate*days);
-    r1.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${dt} 예상 가동시간 / ชั่วโมงที่คาดการณ์</div>
-      <div class="big">${predH.toLocaleString()}<span class="u">H</span></div>
-      <div class="sub">${d1} ${h1.toLocaleString()}H ${days>=0?'+':'−'} ${Math.abs(days)}일 × ${rate}H = ${days>=0?'+':'−'}${Math.round(Math.abs(rate*days)).toLocaleString()}H</div>`;
-  } else r1.innerHTML = '<div class="calc-note">①의 날짜·가동시간, ②의 하루 가동시간, ③의 날짜를 넣으면 계산됩니다.</div>';
+    const days = daysBetweenDT(d1, t1, dt, tt);
+    predH = h1 + rate*days;
+    r1.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${dt} ${normTime(tt)} 예상 가동시간 / ชั่วโมงที่คาดการณ์</div>
+      <div class="big">${fmtH(predH)}<span class="u">H</span></div>
+      <div class="sub">${d1} ${normTime(t1)} 기준 ${fmtH(h1)}H ${days>=0?'+':'−'} ${fmtSpan(days)} (${Math.abs(days).toFixed(2)}일) × ${rate}H/일 = ${days>=0?'+':'−'}${fmtH(Math.abs(rate*days))}H</div>`;
+  } else r1.innerHTML = '<div class="calc-note">①의 날짜·시각·가동시간, ②의 하루 가동시간, ③의 날짜·시각을 넣으면 계산됩니다.</div>';
 
   if(ok && !isNaN(th)){
     if(rate<=0) r2.innerHTML = '<div class="calc-note">하루 가동시간이 0이면 날짜를 계산할 수 없습니다.</div>';
     else {
-      const days = Math.ceil((th - h1)/rate);
-      r2.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${th.toLocaleString()}H 되는 날 / วันที่ถึง</div>
-        <div class="big">${addDaysStr(d1, days)}</div>
-        <div class="sub">${days>=0? days+'일 후' : Math.abs(days)+'일 전'} (${d1} 기준)</div>`;
+      const days = (th - h1)/rate;
+      const when = new Date(toDT(d1,t1).getTime() + days*86400000);
+      r2.innerHTML = `<div style="font-size:11.5px;color:#6b7280;">${fmtH(th)}H 되는 날짜·시각 / วันที่และเวลาที่ถึง</div>
+        <div class="big">${fmtDT(when)}</div>
+        <div class="sub">${fmtSpan(days)} ${days>=0?'후':'전'} (${d1} ${normTime(t1)} 기준)</div>`;
     }
   } else r2.innerHTML = '';
 
   // 부품 상태 (해당 날짜 예상 시간 기준)
   const box = document.getElementById('ccParts');
   if(!serial || predH===null){ box.innerHTML = '<div class="calc-note">호기를 고르고 ③ 날짜를 넣으면 그 날의 부품별 남은 시간이 나옵니다.</div>'; return; }
-  box.innerHTML = `<div class="calc-note" style="margin-bottom:6px;">${dt} · 예상 ${predH.toLocaleString()}H 기준</div>
-    <table><thead><tr><th>부품</th><th>다음 교체(H)</th><th>남은 시간</th><th>교체일 예상</th></tr></thead><tbody>` +
+  box.innerHTML = `<div class="calc-note" style="margin-bottom:6px;">${dt} ${normTime(tt)} · 예상 ${fmtH(predH)}H 기준</div>
+    <table><thead><tr><th>부품</th><th>다음 교체(H)</th><th>남은 시간</th><th>교체 예상 일시</th></tr></thead><tbody>` +
     PARTS_CYCLE.map(p=>{
       const st = getPartStatus(serial,p.id,p.hours,p.alarmAt);
-      const remain = st.next - predH;
+      const remain = Math.round((st.next - predH)*10)/10;
       const col = remain<=0?'#b91c1c':remain<=p.alarmAt?'#b45309':'#047857';
-      const when = rate>0 ? addDaysStr(d1, Math.ceil((st.next-h1)/rate)) : '-';
+      const when = rate>0 ? '<span style="white-space:nowrap">'+fmtDT(new Date(toDT(d1,t1).getTime() + (st.next-h1)/rate*86400000)).replace(' ','</span><br><span style="color:#6b7280;">')+'</span>' : '-';
       return `<tr><td style="font-weight:600;color:#111827;">${p.name}${p.items?' (4종)':''}</td>
         <td style="text-align:right;">${st.next.toLocaleString()}</td>
-        <td style="text-align:center;font-weight:700;color:${col};">${remain<=0?'초과 '+Math.abs(remain).toLocaleString():remain.toLocaleString()}H</td>
+        <td style="text-align:center;font-weight:700;color:${col};">${remain<=0?'초과 '+fmtH(Math.abs(remain)):fmtH(remain)}H</td>
         <td style="text-align:center;">${when}</td></tr>`;
     }).join('') + '</tbody></table>';
 }
