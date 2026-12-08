@@ -316,6 +316,9 @@ tr.editing td{background:#fff7e6 !important;}
 .calc-result .sub{font-size:12px;color:#374151;margin-top:3px;}
 .calc-result.small .big{font-size:22px;}
 #ccParts table{font-size:12px;} #ccParts th{font-size:11px;} #ccParts td:nth-child(2),#ccParts td:nth-child(3){white-space:nowrap;} #ccParts td:nth-child(4){text-align:center;line-height:1.35;}
+.meter-tag{display:inline-block;margin-left:6px;vertical-align:middle;font-size:10px;font-weight:700;color:#7c3aed;background:#ede9fe;border-radius:8px;padding:1px 7px;}
+.reset-box{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#4c1d95;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.reset-box b{color:#111827;}
 .pm-add{background:#f7f9fc;border:1px solid #d9dee7;border-radius:10px;padding:12px;}
 @media(max-width:700px){.pm-summary{grid-template-columns:repeat(2,1fr);}.kit-items{grid-template-columns:repeat(2,1fr);}}
 #compPartCards .part-card.kit{grid-column:span 2;}
@@ -469,6 +472,8 @@ tr.editing td{background:#fff7e6 !important;}
           </div>
           <button onclick="closeCompDetail()" style="padding:5px 12px;border:1px solid #d9dee7;border-radius:8px;cursor:pointer;font-size:12px;color:#6b7280;background:#f1f4f8;">✕ 닫기</button>
         </div>
+
+        <div id="compResetBox" style="display:none;"></div>
 
         <!-- 부품 교체주기 -->
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
@@ -791,6 +796,7 @@ async function loadData() {
     const res  = await fetch(COMP_URL + '&t=' + Date.now());
     const text = await res.text();
     COMP_DATA  = parseCompCSV(text);
+    applyMeterResets(COMP_DATA);
     setConnStatus('ok', `연결됨 / เชื่อมต่อ | 점검 ${COMP_DATA.length}건`);
     renderCompressor();
     if(curComp) selectComp(curComp, true);
@@ -875,8 +881,66 @@ function parseCompCSV(text) {
 // ══════════════════════════════════════
 //  컴프레셔 최신 누적시간 계산
 // ══════════════════════════════════════
+// ══════════════════════════════════════
+//  가동시간 미터 리셋 보정 (기존 누적값 기준 + 리셋 미터값 병행)
+//   점검값이 크게 줄어들면(직전값의 50% 미만, 50H 이상 감소) 리셋으로 봄
+//   누적 = 리셋 직전 누적 추정값 + 리셋 후 미터값
+//   리셋 직전 누적 = 마지막 정상 기록 + (경과시간 × 직전 하루 평균) − 리셋 후 미터값
+//   → 화면의 [보정값 수정]으로 직접 넣으면 그 값을 우선 사용 (comp_reset_{serial}_{date})
+// ══════════════════════════════════════
+let METER_RESETS = {};   // serial → [{date, time, lastDate, lastH, meterAfter, base, auto, manual}]
+function rowDT(r){ return new Date(r.date+'T'+((typeof normTime==='function')?normTime(r.checkTime):'08:00')+':00'); }
+function applyMeterResets(data){
+  METER_RESETS = {};
+  const bySerial = {};
+  data.forEach(r=>{ r.meter = r.hours; (bySerial[r.serial] = bySerial[r.serial] || []).push(r); });
+  Object.entries(bySerial).forEach(([serial, rows])=>{
+    rows.sort((a,b)=> rowDT(a)-rowDT(b));
+    let offset = 0, prev = null;           // prev = 마지막으로 값이 있던 행 (보정 후 기준)
+    const hist = [];
+    rows.forEach(r=>{
+      if(!(r.meter>0)){ r.hours = 0; return; }
+      const curCum = r.meter + offset;
+      if(prev && r.meter + offset < prev.hours - 50 && (r.meter + offset) < prev.hours*0.5){
+        // 직전 하루 평균 (리셋 전 기록, 최근 30일)
+        const from = rowDT(prev).getTime() - 30*86400000;
+        const win = hist.filter(h=>rowDT(h).getTime()>=from);
+        let rate = 0;
+        if(win.length>=2){ const a=win[0], b=win[win.length-1]; const d=(rowDT(b)-rowDT(a))/86400000; if(d>0) rate=(b.hours-a.hours)/d; }
+        rate = Math.min(24, Math.max(0, rate));
+        const gapDays = Math.max(0, (rowDT(r)-rowDT(prev))/86400000);
+        const autoBase = Math.round(Math.max(prev.hours, prev.hours + rate*gapDays - r.meter));
+        let manual = null; try{ manual = parseFloat(localStorage.getItem('comp_reset_'+serial+'_'+r.date)); }catch(e){}
+        const base = manual>0 ? manual : autoBase;
+        offset = base;
+        (METER_RESETS[serial] = METER_RESETS[serial] || []).push({date:r.date, time:r.checkTime, lastDate:prev.date, lastH:prev.hours, meterAfter:r.meter, base, auto:autoBase, manual:manual>0?manual:null, rate});
+      }
+      r.hours = r.meter + offset;
+      r.reset = !!METER_RESETS[serial] && r.hours !== r.meter;
+      prev = r; hist.push(r);
+    });
+  });
+}
+function getLatestMeter(serial){
+  const rows = COMP_DATA.filter(r=>r.serial===serial && r.meter>0).sort((a,b)=>rowDT(b)-rowDT(a));
+  return rows.length ? rows[0].meter : 0;
+}
+function lastReset(serial){ const a = METER_RESETS[serial]; return a && a.length ? a[a.length-1] : null; }
+function editResetBase(serial, date){
+  const rs = (METER_RESETS[serial]||[]).find(x=>x.date===date); if(!rs) return;
+  const v = prompt('리셋 직전 누적 가동시간(H)을 넣으세요.\n자동 추정값: '+rs.auto.toLocaleString()+'H  (마지막 정상 기록 '+rs.lastDate+' '+rs.lastH.toLocaleString()+'H + 경과시간 × 하루 '+rs.rate.toFixed(1)+'H)\n비우면 자동 추정값을 씁니다.', rs.manual||rs.auto);
+  if(v===null) return;
+  try{
+    if(String(v).trim()==='') localStorage.removeItem('comp_reset_'+serial+'_'+date);
+    else { const n=parseFloat(v); if(!(n>0)){ alert('숫자를 넣어주세요'); return; } localStorage.setItem('comp_reset_'+serial+'_'+date, n); }
+  }catch(e){}
+  applyMeterResets(COMP_DATA);
+  renderCompressor();
+  if(curComp) selectComp(curComp, true);
+}
+
 function getLatestHours(serial) {
-  const rows = COMP_DATA.filter(r=>r.serial===serial).sort((a,b)=>b.date.localeCompare(a.date));
+  const rows = COMP_DATA.filter(r=>r.serial===serial && r.hours>0).sort((a,b)=>rowDT(b)-rowDT(a));
   return rows.length ? rows[0].hours : 0;
 }
 
@@ -1405,7 +1469,8 @@ function renderCompCards() {
         ${statusBadge}
       </div>
       <div class="dc-model">${comp.model} | ${comp.power}</div>
-      <div style="margin:8px 0 4px;font-size:20px;font-weight:700;color:#111827;">${hours.toLocaleString()}<span style="font-size:11px;font-weight:400;color:#6b7280;"> H</span></div>
+      <div style="margin:8px 0 4px;font-size:20px;font-weight:700;color:#111827;">${hours.toLocaleString()}<span style="font-size:11px;font-weight:400;color:#6b7280;"> H</span>
+        ${lastReset(comp.serial)?`<span class="meter-tag" title="${lastReset(comp.serial).date} 미터 리셋 · 기존 누적값 기준으로 계속 계산">미터 ${getLatestMeter(comp.serial).toLocaleString()}H · ${lastReset(comp.serial).date.slice(5)} 리셋</span>`:''}</div>
       <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
         <span style="background:#e6eaf0;color:#374151;padding:2px 8px;border-radius:10px;font-size:11px;">💨 ${lastPress!==null?lastPress.toFixed(1):'-'} MPa</span>
         <span style="background:${tSt?tSt.bg:'#e6eaf0'};color:${tSt?tSt.color:'#9ca3af'};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">🌡 ${lastTemp!==null?lastTemp.toFixed(0):'-'} ℃</span>
@@ -1430,6 +1495,16 @@ function selectComp(serial, noScroll) {
 
   document.getElementById('compDetailTitle').textContent = comp.name + ' — ' + comp.model;
   document.getElementById('compDetailSub').textContent = comp.serial + ' | ' + comp.plant + (comp.fac!=='-'?' · FAC-'+comp.fac:'') + ' | ' + comp.power + ' | 설치: ' + comp.install;
+  const rsBox = document.getElementById('compResetBox');
+  const rsList = METER_RESETS[serial] || [];
+  rsBox.style.display = rsList.length ? 'block' : 'none';
+  rsBox.innerHTML = rsList.map(rs=>`<div class="reset-box">
+      <span>🔄 <b>가동시간 미터 리셋</b> ${rs.date}${rs.time?' '+normTime(rs.time):''} / รีเซ็ตมิเตอร์</span>
+      <span>마지막 정상 기록: <b>${rs.lastDate} ${rs.lastH.toLocaleString()}H</b></span>
+      <span>리셋 직전 누적: <b>${rs.base.toLocaleString()}H</b> ${rs.manual?'(직접 입력)':'(자동 추정 · 하루 '+rs.rate.toFixed(1)+'H)'}</span>
+      <span>현재: 누적 <b>${getLatestHours(serial).toLocaleString()}H</b> = ${rs.base.toLocaleString()} + 미터 <b>${getLatestMeter(serial).toLocaleString()}H</b></span>
+      <button class="mini-btn" onclick="editResetBase('${serial}','${rs.date}')">✎ 보정값 수정</button>
+    </div>`).join('');
 
   // 부품 카드 (클릭 → 교체 이력 창)
   document.getElementById('compPartCards').innerHTML = PARTS_CYCLE.map(part=>{
@@ -1466,7 +1541,7 @@ function selectComp(serial, noScroll) {
         <div class="tl-date">${r.date}${r.checkTime?' ('+r.checkTime+')':''}</div>
         <div class="tl-content${hasReplace?' repeat-fail':''}">
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-            ${r.hours?'<span style="background:#dbeafe;color:#1d4ed8;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">'+r.hours.toLocaleString()+'H</span>':''}
+            ${r.hours?'<span style="background:#dbeafe;color:#1d4ed8;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">'+r.hours.toLocaleString()+'H</span>'+(r.meter!==r.hours?'<span class="meter-tag" style="margin-left:0;">미터 '+r.meter.toLocaleString()+'H</span>':''):''}
             ${r.pressure?'<span style="background:#e6eaf0;color:#374151;padding:1px 7px;border-radius:10px;font-size:11px;">'+r.pressure+' MPa</span>':''}
             ${r.tempVal!==null?(()=>{const t=tempStatus(r.tempVal);return '<span style="background:'+t.bg+';color:'+t.color+';padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;">🌡 '+r.tempVal+' ℃</span>';})():''}
             ${r.oilLevel?'<span style="background:#e6eaf0;color:#374151;padding:1px 7px;border-radius:10px;font-size:11px;">오일/น้ำมัน: '+r.oilLevel+'</span>':''}
@@ -1585,7 +1660,7 @@ function renderCompHistory() {
   tbody.innerHTML = rows.map(r=>`<tr>
     <td style="white-space:nowrap;font-weight:600;">${r.date}</td>
     <td style="font-size:11px;"><strong style="color:#111827;">${comp(r.serial)?.name||r.serial}</strong><br><span style="color:#9ca3af;">${r.serial}</span></td>
-    <td style="font-weight:700;color:#1d4ed8;text-align:center;">${r.hours.toLocaleString()}H</td>
+    <td style="font-weight:700;color:#1d4ed8;text-align:center;">${r.hours.toLocaleString()}H${r.meter!==r.hours?'<br><span class="meter-tag" style="margin:0;">미터 '+r.meter.toLocaleString()+'H</span>':''}</td>
     <td style="text-align:center;">${r.pressure||'-'}</td>
     <td style="text-align:center;">${r.tempVal!==null?'<span style="color:'+tempStatus(r.tempVal).color+';font-weight:600;">'+r.tempVal+'</span>':'-'}</td>
     <td style="text-align:center;">${r.oilLevel||'-'}</td>
