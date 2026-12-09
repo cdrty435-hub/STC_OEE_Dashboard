@@ -324,7 +324,7 @@
     <span class="seg" id="wLang"><button data-l="ko">🇰🇷 한국어</button><button data-l="th">🇹🇭 ไทย</button><button data-l="en">🇬🇧 EN</button></span><select id="wInd"><option value="">🇮🇳 인도 언어</option></select></div>
   <div id="wNow"><div id="wNowMeta" class="muted"></div><div id="wNowTx"></div></div>
   <div id="wList"></div>
-  <div id="wTalk"><input id="wWho" placeholder="이름 · ชื่อ" maxlength="20"><button id="wMic">🎤 누르고 말하기<br><small>กดค้างไว้แล้วพูด</small></button><div id="wMicMsg"></div></div>
+  <div id="wTalk"><input id="wWho" placeholder="이름 · ชื่อ" maxlength="20"><button id="wMic">🎤 눌러서 말하기</button><div id="wMicMsg"></div></div>
 </div>
 <div id="bigBar"><button id="fsMinus">A−</button><button id="fsPlus">A＋</button><button id="fsFull">⛶ 전체 화면</button><button id="bigExit">✕ 나가기</button></div>
 <div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
@@ -1214,20 +1214,21 @@ function startWatch() {
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   // 🎤 참석자도 자기 휴대폰으로 말하기: 누르고 있는 동안 녹음 → 떼면 받아쓰기·번역 → 회의 화면과 모든 자막에 올라감
   $('wWho').value = ls('watchWho') || ''; $('wWho').onchange = () => ls('watchWho', $('wWho').value.trim());
-  let MR = null, chunks = [], stream = null, t0 = 0;
+  // 짧게 누르기 = 켜기/끄기 (다시 누르면 보냄) · 길게 누르기 = 누르는 동안만 녹음 (떼면 보냄)
+  let MR = null, chunks = [], stream = null, t0 = 0, down = 0, latched = false, skipUp = false;
   const msg = t => { $('wMicMsg').textContent = t; };
-  const start = async e => {
-    e.preventDefault(); if (MR) return;
-    if (!ST || !ST.live) { msg('회의가 진행 중일 때만 말할 수 있습니다 · พูดได้เฉพาะระหว่างประชุม'); return; }
+  const label = () => { $('wMic').innerHTML = MR ? (latched ? '■ 다시 누르면 보내기<br><small>กดอีกครั้งเพื่อส่ง</small>' : '🔴 말씀하세요 · 떼면 보냄<br><small>ปล่อยนิ้วเพื่อส่ง</small>') : '🎤 눌러서 말하기<br><small>แตะเพื่อพูด · กดค้างก็ได้</small>'; };
+  const startRec = async () => {
+    if (!ST || !ST.live) { msg('회의가 진행 중일 때만 말할 수 있습니다 · พูดได้เฉพาะระหว่างประชุม'); return false; }
     try { stream = stream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (er) { msg('마이크 권한을 허용해 주세요 · กรุณาอนุญาตไมโครโฟน'); return; }
+    catch (er) { msg('마이크 권한을 허용해 주세요 · กรุณาอนุญาตไมโครโฟน'); return false; }
     chunks = []; MR = new MediaRecorder(stream); MR.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); }; MR.onstop = send; MR.start(); t0 = Date.now();
-    $('wMic').classList.add('rec'); msg('🔴 말씀하세요… 손을 떼면 보냅니다 · ปล่อยนิ้วเพื่อส่ง'); MR.tm = setTimeout(stop, 60000);
+    $('wMic').classList.add('rec'); MR.tm = setTimeout(stopRec, 60000); label(); msg('🔴 녹음 중 (최대 60초) · กำลังบันทึก'); return true;
   };
-  const stop = () => { if (!MR || MR.state !== 'recording') return; clearTimeout(MR.tm); MR.stop(); $('wMic').classList.remove('rec'); };
+  const stopRec = () => { if (!MR || MR.state !== 'recording') return; clearTimeout(MR.tm); latched = false; MR.stop(); $('wMic').classList.remove('rec'); };
   const send = async () => {
-    const mr = MR; MR = null;
-    if (Date.now() - t0 < 700) { msg('버튼을 누른 채로 말하세요 · กดค้างไว้ระหว่างพูด'); return; }
+    const mr = MR; MR = null; label();
+    if (Date.now() - t0 < 700) { msg('너무 짧습니다 · สั้นเกินไป'); return; }
     msg('⏳ 번역 중… · กำลังแปล');
     try {
       const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
@@ -1237,8 +1238,22 @@ function startWatch() {
       msg(r.empty ? '말소리를 듣지 못했습니다 · ไม่ได้ยินเสียง' : '✅ 보냈습니다 · ส่งแล้ว');
     } catch (er) { msg('실패: ' + (er.message || er)); }
   };
-  $('wMic').addEventListener('pointerdown', start);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('wMic').addEventListener(ev, stop));
+  $('wMic').addEventListener('pointerdown', async e => {
+    e.preventDefault();
+    if (MR && latched) { skipUp = true; stopRec(); return; }   // 켜 둔 상태에서 다시 누름 → 보내기
+    if (MR) return;
+    down = Date.now(); skipUp = false;
+    await startRec();
+  });
+  const up = () => {
+    if (skipUp) { skipUp = false; return; }
+    if (!MR || latched) return;
+    if (Date.now() - down < 450) { latched = true; label(); msg('🔴 녹음 중 · 다 말하면 버튼을 다시 누르세요 · พูดจบแล้วกดอีกครั้ง'); }   // 짧게 누름 → 켜 둠
+    else stopRec();                                                                                                                      // 길게 누름 → 떼면 보냄
+  };
+  ['pointerup', 'pointercancel'].forEach(ev => $('wMic').addEventListener(ev, up));
+  $('wMic').addEventListener('pointerleave', () => { if (MR && !latched && Date.now() - down >= 450) stopRec(); });
+  label();
   $('wMic').addEventListener('contextmenu', e => e.preventDefault());
 }
 
@@ -1292,6 +1307,10 @@ async function audioPass(audioId) {
   try {
     const r = await api(Object.assign({ action: 'liveMinutes', audioId }, payload()));
     if (S.id !== id) return;
+    if (!r.ok && r.needChunks) {   // 긴 녹음 → 10분씩 나눠서
+      if (DIRTY) { $('minBadge').innerHTML = '<span class="badge">🎧 긴 녹음 — 「↻ 다시 정리」를 누르면 10분씩 나눠 말한 사람을 구분합니다</span>'; return; }
+      $('minBadge').innerHTML = ''; return remake(r.audioId || audioId);
+    }
     if (!r.ok) throw new Error(r.error);
     if (r.lines && r.lines.length) {
       const guests = S.lines.filter(l => l.guest || /^📱/.test(l.who || ''));
@@ -1320,12 +1339,32 @@ function showMinutes() {
   drawAudioLink(); drawMinutes(); drawMinLines();
 }
 function drawAudioLink() { const a = $('audioLink'); a.classList.toggle('hidden', !S.audioUrl); if (S.audioUrl) a.href = S.audioUrl; }
-async function remake(audioId, quick) {
+// 긴 녹음 (약 25분 이상): 10분 구간씩 나눠 받아쓰기 → 그 대화로 회의록
+async function chunkPass(audioId, parts) {
+  const guests = S.lines.filter(l => l.guest || /^📱/.test(l.who || ''));
+  const sec = t => { const p = String(t || '').split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : (p[0] || 0) * 60 + (p[1] || 0); };
+  let all = [], speakers = [];
+  for (let p = 0; p < parts; p++) {
+    let r = null;
+    for (let k = 0; k < 3 && !(r && r.ok); k++) {
+      $('minBody').innerHTML = '<div class="muted">' + (RMODE === 'sum' ? '📝 요약만 · ' : '🎧 ') + '녹음이 길어서 10분씩 나눠 듣는 중… <b>' + (p + 1) + ' / ' + parts + '</b> 구간 (구간당 1~3분)' + (k ? ' · 다시 시도 ' + k : '') +
+        '<div class="bar" style="margin-top:8px"><i style="width:' + Math.round(p / parts * 100) + '%"></i></div></div>';
+      try { r = await api({ action: 'liveTranscribe', id: S.id, audioId, part: p, speakers, mode: RMODE === 'sum' ? 'sum' : 'full' }); } catch (e) { r = { ok: false, error: e.message || String(e) }; }
+    }
+    if (!r.ok) throw new Error((p + 1) + '번째 구간 실패: ' + r.error);
+    all = all.concat(r.lines || []); speakers = [...new Set(all.map(l => l.who).filter(Boolean))];
+    S.lines = all.map(l => ({ l, s: sec(l.t) })).concat(guests.map(g => ({ l: Object.assign({}, g, { t: fmtT(g.rel || 0) }), s: g.rel || 0 }))).sort((a, b) => a.s - b.s).map(x => x.l);
+    S.lastSaved = -1; drawMinLines(); try { await saveLines(true); } catch (e) {}
+    if (r.done) break;
+  }
+}
+async function remake(audioId, quick, keepFrames) {
   $('minBody').innerHTML = '<div class="muted">🤖 ' + (quick ? '대화 ' + S.lines.length + '줄로 회의록 정리 중… (10~20초)' : (audioId || S.audioUrl ? (S.frames && S.frames.length ? '녹음과 발표 자료 ' + S.frames.length + '장을 보고 회의록 정리 중… (1~4분)' : '녹음을 듣고 말한 사람을 나눠서 회의록 정리 중… (30초~3분)') : '대화 ' + S.lines.length + '줄로 회의록 정리 중…')) + '</div>';
   try {
-    const r = await api(Object.assign({ action: 'liveMinutes', audioId: audioId || '', quick: !!quick, frames: quick ? [] : (S.frames || []) }, payload()));
+    const r = await api(Object.assign({ action: 'liveMinutes', audioId: audioId || '', quick: !!quick, sumOnly: RMODE === 'sum', frames: quick && !keepFrames ? [] : (S.frames || []) }, payload()));
+    if (!r.ok && r.needChunks) { await chunkPass(r.audioId || audioId || '', r.parts || 1); return remake(null, true, true); }
     if (!r.ok) throw new Error(r.error);
-    MIN = r.minutes;
+    MIN = r.minutes; if (keepFrames) MIN.fromAudio = true;
     if (r.lines && r.lines.length) { S.lines = r.lines; S.lastSaved = S.lines.length; }
     drawMinutes(); drawMinLines();
     if (MIN.audioErr) note2('녹음으로 정리하지 못해 실시간 기록으로 정리했습니다: ' + MIN.audioErr);
@@ -1378,7 +1417,19 @@ $('minBody').addEventListener('change', e => { if (e.target.tagName === 'SELECT'
 $('minBody').addEventListener('click', e => { const b = e.target.closest('.delrow'); if (!b) return; MIN.items.splice(+b.closest('tr').dataset.i, 1); DIRTY = true; drawMinutes(); });
 $('btnAddRow').onclick = () => { if (!MIN) MIN = { items: [] }; MIN.items.push({ topic: '', dc: '', status: '진행·대기' }); drawMinutes(); };
 $('minLang').onclick = e => { const b = e.target.closest('button'); if (!b) return; MLANG = b.dataset.l; $('minLang').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawMinutes(); };
-$('btnRemake').onclick = () => remake();
+// 다시 정리: 전체 대화록 / 요약만 (비용 절약) 고르기
+let RMODE = 'full';
+$('btnRemake').onclick = e => {
+  e.stopPropagation();
+  let m = $('remakeMenu');
+  if (!m) { m = document.createElement('div'); m.id = 'remakeMenu'; document.body.appendChild(m); }
+  const r = $('btnRemake').getBoundingClientRect();
+  m.style.cssText = 'position:fixed;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.15);padding:8px;width:300px;top:' + (r.bottom + 6) + 'px;left:' + Math.max(8, Math.min(window.innerWidth - 310, r.right - 300)) + 'px';
+  m.innerHTML = '<button data-m="full" style="display:block;width:100%;text-align:left;padding:10px;margin-bottom:6px"><b>🎧 전체 대화록 + 회의록</b><br><span class="muted">말한 사람별 한 줄씩 받아쓰기·번역 · 기록이 중요한 회의</span></button>' +
+    '<button data-m="sum" style="display:block;width:100%;text-align:left;padding:10px"><b>📝 요약만 회의록</b> <span style="color:#15803d;font-weight:700">💰 절약</span><br><span class="muted">구간별 요점만 정리 · 일상 회의</span></button>';
+  m.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; RMODE = b.dataset.m; m.remove(); remake(); };
+  setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+};
 $('btnPrint').onclick = () => window.print();
 $('btnHome').onclick = () => loadHome();
 $('minTitle').addEventListener('click', async e => {
