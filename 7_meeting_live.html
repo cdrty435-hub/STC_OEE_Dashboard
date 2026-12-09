@@ -134,7 +134,7 @@
   .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:8px; } .bar i { display:block; height:100%; background:var(--ko); width:0; transition:width .2s; }
   @media print {
     .meta-f input { border:none; padding:0; }
-    header.top, #vHome, #vLive, .row-btn, #btnRemake, #btnAddRow, #btnPrint, #audioLink, #btnDelMtg, .delrow, #minLang, #modal { display:none !important; }
+    header.top, #vHome, #vLive, .row-btn, #btnRemake, #btnAddRow, #btnPrint, #btnPpt, #audioLink, #btnDelMtg, .delrow, #minLang, #modal { display:none !important; }
     body { background:#fff; } .card { border:0; padding:0; } .wrap { max-width:none; padding:0; }
     table.mt select { border:0; appearance:none; -webkit-appearance:none; } .ln { break-inside:avoid; }
   }
@@ -297,6 +297,7 @@
       <span class="sp" style="flex:1"></span>
       <a id="audioLink" class="muted hidden" target="_blank">🎧 녹음 듣기</a>
       <button id="btnPrint">🖨 인쇄 · PDF</button>
+      <button id="btnPpt" title="회의록을 PowerPoint(PPT)로 만듭니다 — 표지·요약·주제·조치 사항">📊 PPT</button>
       <button id="btnRemake">↻ 다시 정리</button>
       <button id="btnAddRow">＋ 줄 추가</button>
     </div>
@@ -1431,6 +1432,18 @@ $('btnRemake').onclick = e => {
   setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
 };
 $('btnPrint').onclick = () => window.print();
+$('btnPpt').onclick = async () => {
+  if (!MIN) { note2('먼저 회의록을 정리해 주세요'); return; }
+  const b = $('btnPpt'), old = b.textContent; b.disabled = true; b.textContent = '📊 PPT 만드는 중… (20~40초)';
+  try {
+    const r = await api({ action: 'liveSlides', id: S.id, date: S.date, start: S.start || '', end: S.end || '', minutes: MIN, lang: MLANG === 'th' ? 'th' : 'ko' });
+    if (!r.ok) throw new Error(r.error);
+    $('minMsg').classList.remove('err');
+    $('minMsg').innerHTML = '✅ PPT를 만들었습니다 <span class="docl"><a target="_blank" href="' + esc(r.pptx) + '">⬇ PowerPoint 내려받기</a><a target="_blank" href="' + esc(r.url) + '">📊 구글 슬라이드로 열기</a></span>' +
+      ' <span class="muted">(' + (MLANG === 'th' ? 'ภาษาไทย' : '한국어') + ' · 위쪽 언어 버튼으로 바꿔서 다시 만들 수 있음)</span>';
+  } catch (e) { note2('PPT 만들기 실패: ' + (e.message || e)); }
+  b.disabled = false; b.textContent = old;
+};
 $('btnHome').onclick = () => loadHome();
 $('minTitle').addEventListener('click', async e => {
   const b = e.target.closest('#btnDelMtg'); if (!b) return;
