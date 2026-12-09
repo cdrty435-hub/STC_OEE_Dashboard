@@ -1439,7 +1439,9 @@ $('btnPpt').onclick = async () => {
   try {
     const r = await api({ action: 'liveSlides', id: S.id, date: S.date, start: S.start || '', end: S.end || '', minutes: MIN, lang: MLANG === 'th' ? 'th' : 'ko' });
     if (!r.ok) throw new Error(r.error);
-    $('minBadge').insertAdjacentHTML('beforeend', ' <span class="docl"><a target="_blank" href="' + esc(r.pptx) + '">⬇ PPT</a></span>');
+    const old2 = $('pptLinks'); if (old2) old2.remove();
+    $('minBadge').insertAdjacentHTML('beforeend', ' <span class="docl" id="pptLinks" style="outline:2px solid #22c55e;border-radius:8px;padding:1px"><a target="_blank" href="' + esc(r.url) + '">📊 PPT 열기</a><a target="_blank" href="' + esc(r.pptx) + '">⬇ PPT 내려받기</a></span>');
+    alert('✅ PPT를 만들었습니다.\n\n위쪽 초록 테두리의\n · 「📊 PPT 열기」 = 구글 슬라이드로 보기·수정\n · 「⬇ PPT 내려받기」 = PowerPoint 파일(.pptx) 다운로드\n\n드라이브 「회의록」 폴더에도 저장되어 있습니다.');
     $('minMsg').classList.remove('err');
     $('minMsg').innerHTML = '✅ PPT를 만들었습니다 <span class="docl"><a target="_blank" href="' + esc(r.pptx) + '">⬇ PowerPoint 내려받기</a><a target="_blank" href="' + esc(r.url) + '">📊 구글 슬라이드로 열기</a></span>' +
       ' <span class="muted">(' + (MLANG === 'th' ? 'ภาษาไทย' : '한국어') + ' · 위쪽 언어 버튼으로 바꿔서 다시 만들 수 있음)</span>';
