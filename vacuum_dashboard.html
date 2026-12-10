@@ -328,6 +328,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     <button data-v="input">✍ 오늘 측정 입력</button>
     <button data-v="hist">🔧 수리·상태 이력</button>
     <button data-v="kpi">🎯 KPI</button>
+    <button data-v="units">🗂 설비 관리</button>
     <button data-v="calc">📐 환산·판정 기준</button>
   </nav>
   <div class="foot"><span id="syncTxt">데이터: 불러오는 중…</span><br><button id="btnSet">⚙ 설정 (시트 연결)</button> · <button id="btnReload">↻ 새로고침</button></div>
@@ -369,7 +370,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   <div class="pad" style="padding-top:14px">
     <div class="note warn">
       <strong>VC6 호스 교체 효과 확인 (2026-09).</strong>
-      탱크 701.1 → 719.5 mmHg, 배관 손실 41.1 → 23.3 mmHg로 개선되어 금형측이 133 → 85 mbar, 등급 <b>하 → 중</b>이 되었습니다.
+      탱크 701.1 → 719.5 mmHg, 배관 손실 41.1 → 23.3 mmHg로 개선되어 금형측이 133 → 85 mbar로 개선되었습니다.
       기공을 결정하는 것은 아래쪽(흡입) 값입니다.
     </div>
     <div class="note">
@@ -387,7 +388,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <!-- ============ 트렌드 ============ -->
 <section class="view" id="v-trend">
 <div class="block">
-  <h2>진공도 트렌드 <small>절대압(mbar) — 아래로 갈수록 좋음 · 점선 = 등급 경계 50 / 100 / 200</small></h2>
+  <h2>진공도 트렌드 <small>절대압(mbar) — 아래로 갈수록 좋음 · 점선 = 등급 경계 (판정 기준 메뉴에서 선택)</small></h2>
   <div class="pad" style="padding-bottom:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <select id="trUnit" class="btn"></select>
     <select id="trPt" class="btn"><option value="main">판정 지점 (흡입·게이지)</option><option value="all">모든 지점 (탱크 포함)</option></select>
@@ -426,7 +427,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       <label>날짜<input type="date" id="hDate"></label>
       <label>설비<select id="hNo"></select></label>
       <label>구분<select id="hKind"><option>오버홀</option><option>수리완료</option><option>부품교체</option><option>고장</option><option>점검</option><option>이설</option><option>상태 변경</option></select></label>
-      <label>변경 후 상태<select id="hSt"><option value="">(변경 없음)</option><option>가동</option><option>수리대기</option><option>미가동</option><option>폐기</option></select></label>
+      <label>변경 후 상태<select id="hSt"><option value="">(변경 없음)</option><option>가동</option><option>수리대기</option><option>미가동</option><option>예비</option><option>폐기</option></select></label>
       <label>설치호기<input id="hDc" placeholder="예: DC21 (바뀔 때만)"></label>
       <label>비용 (THB)<input type="number" id="hCost"></label>
       <label>작성자<input id="hWho"></label>
@@ -447,7 +448,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <div class="block">
   <h2>진공설비 KPI <select id="kMonth" class="btn" style="margin-left:auto"></select></h2>
   <dl class="kpis" id="kpis"></dl>
-  <div class="pad" style="padding-top:0"><div class="note">기준 · 판정 지점(흡입·게이지) 절대압으로 계산 · 필요 대수 <b id="kNeedT">5</b>대 · 목표값은 ⚙ 설정에서 바꿀 수 있습니다.</div></div>
+  <div class="pad" style="padding-top:0"><div class="note">기준 · 판정 지점(흡입·게이지) 값으로 계산 · 등급은 📐 판정 기준에서 고른 기준(사내/업계) 적용 · 필요 대수 <b id="kNeedT">5</b>대 · 목표값은 ⚙ 설정에서 바꿀 수 있습니다.</div></div>
 </div>
 <div class="block">
   <h2>월별 추이 <small>최근 6개월</small></h2>
@@ -456,6 +457,30 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <div class="block">
   <h2>설비별 월평균 절대압 <small>mbar · 선택한 달</small></h2>
   <div class="scroll"><table class="std" id="kUnit"></table></div>
+</div>
+</section>
+
+<!-- ============ 설비 관리 ============ -->
+<section class="view" id="v-units">
+<div class="block">
+  <h2>전체 진공설비 <small>행을 누르면 아래에서 수정 · 폐기 설비 포함</small></h2>
+  <div class="scroll"><table class="std" id="unitTbl"><thead><tr><th>설비</th><th>제작사</th><th>설치호기</th><th>상태</th><th>측정지점</th><th>단위</th><th class="n">최근 절대압</th><th>등급</th><th>최근 측정</th><th>최근 이력</th><th>비고</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div class="block">
+  <h2 id="uFormT">설비 추가</h2>
+  <div class="pad">
+    <div class="frm">
+      <label>설비 번호<input id="uNo" placeholder="예: VC7"></label>
+      <label>제작사<input id="uMk" list="mkList" placeholder="TMS / 대기(DK) / Becker…"><datalist id="mkList"><option>TMS</option><option>대기(DK)</option><option>Becker</option></datalist></label>
+      <label>설치호기<select id="uDc"></select></label>
+      <label>상태<select id="uSt"><option>가동</option><option>수리대기</option><option>미가동</option><option>예비</option><option>폐기</option></select></label>
+      <label>측정지점 (쉼표로 구분)<input id="uPts" value="게이지" placeholder="게이지 / 탱크압력,흡입(금형측)"></label>
+      <label>표시 단위<select id="uU"><option>kPaG</option><option>mmHg</option><option>mbar</option></select></label>
+    </div>
+    <label style="display:block;margin-top:12px;font-size:.78rem;color:var(--ink-2)">비고<input id="uRem" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:4px"></label>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn pri" id="btnUnit">💾 저장</button><button class="btn" id="btnUnitNew">＋ 새 설비</button><span id="uMsg" class="sync"></span></div>
+    <div class="note" style="margin-top:14px">상태나 설치호기를 바꾸면 수리·상태 이력에 자동으로 기록됩니다. 진공유닛을 다른 다이캐스팅 호기로 옮길 때도 여기서 바꾸면 됩니다.</div>
+  </div>
 </div>
 </section>
 
@@ -544,34 +569,13 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <div class="two">
 
   <div class="block">
-    <h2>절대압 판정 기준 <small>현업 통용 등급</small></h2>
+    <h2>판정 기준 <select id="stdSel" class="btn" style="margin-left:auto"><option value="plant">사내 기준 (−90 상 / −80 중)</option><option value="abs">업계 절대압 기준 (50/100/200 mbar)</option></select></h2>
     <div class="scroll">
       <table>
         <thead><tr>
           <th>등급</th><th class="n">절대압 mbar</th><th class="n">mmHg</th><th class="n">kPaG</th><th>적용</th>
         </tr></thead>
-        <tbody>
-          <tr>
-            <td><span class="tag t-sang">상</span></td>
-            <td class="n">50 이하</td><td class="n">723 ↑</td><td class="n">−96.3 ↓</td>
-            <td>열처리·용접 부품, 구조 부품</td>
-          </tr>
-          <tr>
-            <td><span class="tag t-jung">중</span></td>
-            <td class="n">50 ~ 100</td><td class="n">685 ~ 723</td><td class="n">−91.3 ~ −96.3</td>
-            <td>일반 진공 다이캐스팅, 기밀 부품</td>
-          </tr>
-          <tr>
-            <td><span class="tag t-ha">하</span></td>
-            <td class="n">100 ~ 200</td><td class="n">610 ~ 685</td><td class="n">−81.3 ~ −91.3</td>
-            <td>외관·비기밀 부품에 한정</td>
-          </tr>
-          <tr>
-            <td><span class="tag t-bad">부적합</span></td>
-            <td class="n">200 초과</td><td class="n">610 ↓</td><td class="n">−81.3 ↑</td>
-            <td>진공 효과 기대 어려움</td>
-          </tr>
-        </tbody>
+        <tbody id="stdTbl"></tbody>
       </table>
     </div>
     <div class="pad" style="padding-top:14px">
@@ -679,7 +683,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
      rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'}
   ];
 
-  const GRADES = [
+  let GRADES = [
     {max:50,   mark:'상', tag:'t-sang', color:'var(--g-sang)', title:'상 — 고진공',
      desc:'열처리·용접·구조 부품까지 대응 가능한 수준'},
     {max:100,  mark:'중', tag:'t-jung', color:'var(--g-jung)', title:'중 — 표준 진공',
@@ -692,6 +696,27 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
   const atmEl = $('atm');
   const atm = () => Math.max(800, Math.min(1100, +atmEl.value || 1013));
+
+  /* ---- 판정 기준: 사내(kPaG −90/−80/−70) 또는 업계 절대압(50/100/200 mbar) ---- */
+  let STD = 'plant'; try{ STD = localStorage.getItem('vacStd') || 'plant'; }catch(e){}
+  const STD_DESC = {
+    plant:[['상 — 양호','−90 kPaG 이상. 현 설비로 정상 관리 수준','구조·기밀 부품'],['중 — 보통','−80 ~ −90 kPaG. 일반 생산 가능','일반 부품'],['하 — 점검','−70 ~ −80 kPaG. 누설·펌프 점검 대상','외관·비기밀 부품 한정'],['부적합 — 즉시 조치','−70 kPaG 미만. 진공 효과 미달','오버홀·수리']],
+    abs:[['상 — 고진공','열처리·용접·구조 부품까지 대응 가능한 수준','열처리·용접 부품, 구조 부품'],['중 — 표준 진공','일반 진공 다이캐스팅 요구 성능을 만족','일반 진공 다이캐스팅, 기밀 부품'],['하 — 저진공','외관·비기밀 부품에 한정. 점검 대상','외관·비기밀 부품에 한정'],['부적합 — 진공 효과 미달','진공을 걸어도 공기가 대부분 남습니다. 즉시 조치','즉시 조치']]
+  };
+  function applyStd(){
+    const A = atm(), lim = STD==='plant' ? [A-900, A-800, A-700] : [50,100,200];
+    GRADES.forEach((g,i)=>{ g.max = i<3 ? lim[i] : 1e9; g.title = STD_DESC[STD][i][0]; g.desc = STD_DESC[STD][i][1]; });
+    const tb = document.getElementById('stdTbl'); if(!tb) return;
+    const row = (i,lo,hi) => { const m=x=>((A-x)/MMHG_TO_MBAR).toFixed(0), k=x=>(-(A-x)/10).toFixed(1), g=GRADES[i];
+      const mb = lo===null ? '≤ '+hi.toFixed(0) : hi===null ? '> '+lo.toFixed(0) : lo.toFixed(0)+' ~ '+hi.toFixed(0);
+      const mm = lo===null ? '≥ '+m(hi) : hi===null ? '< '+m(lo) : m(hi)+' ~ '+m(lo);
+      const kp = lo===null ? '≤ '+k(hi) : hi===null ? '> '+k(lo) : k(lo)+' ~ '+k(hi);
+      return '<tr><td><span class="tag '+g.tag+'">'+g.mark+'</span></td><td class="n">'+mb+'</td><td class="n">'+mm+'</td><td class="n">'+kp+'</td><td>'+STD_DESC[STD][i][2]+'</td></tr>'; };
+    tb.innerHTML = row(0,null,lim[0]) + row(1,lim[0],lim[1]) + row(2,lim[1],lim[2]) + row(3,lim[2],null);
+    const sel = document.getElementById('stdSel'); if(sel) sel.value = STD;
+  }
+  applyStd();
+  window.VAC_STD = () => STD;
 
   function toAbs(v, unit){
     const A = atm();
@@ -780,8 +805,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const A = atm();
     const pts  = EQ.filter(e => e.v !== null && e.no !== '참고' &&
                            (e.pt.indexOf('흡입') >= 0 || e.pt === '게이지'));
-    const bad  = pts.filter(e => toAbs(e.v,e.u) > 200).length;
-    const good = pts.filter(e => toAbs(e.v,e.u) <= 100).length;
+    const bad  = pts.filter(e => toAbs(e.v,e.u) > GRADES[2].max).length;
+    const good = pts.filter(e => toAbs(e.v,e.u) <= GRADES[1].max).length;
     const tms  = EQ.filter(e => e.mk === 'TMS' && e.v !== null).map(e => toAbs(e.v,e.u));
     const dk   = EQ.filter(e => e.mk.indexOf('대기') === 0 && e.pt.indexOf('흡입') >= 0)
                    .map(e => toAbs(e.v,e.u));
@@ -799,9 +824,9 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   /* ---- reference table (inside calculator) ---- */
   const REF = [
     [759.6,'펌프 규격'],[754.8,'VC5 탱크'],[750,''],[740,''],[730,'HMI HIGH'],
-    [723.2,'VC5 흡입'],[719.5,'VC6 탱크'],[710,''],[696.2,'VC6 흡입'],[685,'중 하한'],
+    [723.2,'VC5 흡입'],[719.5,'VC6 탱크'],[710,''],[696.2,'VC6 흡입'],[685,''],
     [670,''],[650,''],[632.3,'VC1'],[620,''],
-    [610,'하 하한'],[590,''],[570,''],[544.5,'VC4'],[520,''],[500,'']
+    [610,''],[590,''],[570,''],[544.5,'VC4'],[520,''],[500,'']
   ];
 
   function buildTable(){
@@ -901,12 +926,13 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   }));
 
   ['val','unit','cav'].forEach(id => $(id).addEventListener('input', render));
-  atmEl.addEventListener('input', () => { buildScale(); buildEq(); buildStrip(); buildTable(); render(); });
+  atmEl.addEventListener('input', () => { applyStd(); buildScale(); buildEq(); buildStrip(); buildTable(); render(); });
   ['lk1','lk2','lkT'].forEach(id => $(id).addEventListener('input', leak));
 
   buildScale(); buildEq(); buildStrip(); buildTable(); render(); leak();
   // 시트 데이터로 현황표 갱신
-  window.VAC = { toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
+  document.getElementById('stdSel').addEventListener('change', e => { STD = e.target.value; try{ localStorage.setItem('vacStd', STD); }catch(_){} location.reload(); });
+  window.VAC = { VAC_STD: () => STD, G: () => GRADES, toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
 })();
 </script>
 <script>
@@ -949,7 +975,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const tag = a => { const g=V.grade(a); return '<span class="tag '+g.tag+'">'+g.mark+'</span>'; };
 
   /* ---- 메뉴 ---- */
-  const TITLES = {status:'진공설비 진공도 현황',trend:'진공도 트렌드',input:'오늘 측정 입력',hist:'수리 · 상태 이력',kpi:'진공설비 KPI',calc:'환산 계산기 · 판정 기준'};
+  const TITLES = {units:'진공설비 관리',status:'진공설비 진공도 현황',trend:'진공도 트렌드',input:'오늘 측정 입력',hist:'수리 · 상태 이력',kpi:'진공설비 KPI',calc:'환산 계산기 · 판정 기준'};
   function go(v){
     document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
     document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -978,7 +1004,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const bad = D.meas.concat(D.hist).filter(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.d));
     if(bad.length) $('syncTxt').textContent = '⚠ 날짜 형식 오류 '+bad.length+'건 (예: '+bad[0].d+') — Apps Script 새 버전 배포 필요';
     D.meas = D.meas.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)); D.hist = D.hist.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
-    [fillSelects, drawStatus, drawInput, drawHist, drawKpi].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); $('syncTxt').textContent='⚠ '+fn.name+': '+e.message; } });
+    [fillSelects, drawStatus, drawInput, drawHist, drawKpi, drawUnits].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); $('syncTxt').textContent='⚠ '+fn.name+': '+e.message; } });
     if($('v-trend').classList.contains('on')) drawTrend();
   }
 
@@ -1044,7 +1070,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       borderColor:COLORS[i%COLORS.length], backgroundColor:COLORS[i%COLORS.length], borderWidth:2, pointRadius:4, pointHoverRadius:6, spanGaps:true, tension:.2,
       borderDash: /탱크/.test(k)?[5,4]:[] }));
     const evs = D.hist.filter(h=>h.d>=from&&(sel==='ALL'||h.no===sel)&&h.kind!=='점검');
-    const ymax = Math.max(250, ...ms.map(m=>m.a))*1.1;
+    const ymax = Math.max(V.G()[2].max+50, ...ms.map(m=>m.a))*1.1;
     if(chart) chart.destroy();
     chart = new Chart($('trChart'),{type:'line',data:{labels:dates,datasets:ds},
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
@@ -1052,11 +1078,11 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' mbar ('+V.grade(c.parsed.y).mark+')'}}}},
       plugins:[{id:'bands',beforeDatasetsDraw(c){
         const {ctx,chartArea:a,scales:{y,x}} = c;
-        [[0,50,'rgba(27,111,82,.07)'],[50,100,'rgba(176,125,5,.07)'],[100,200,'rgba(204,95,38,.07)'],[200,1e4,'rgba(183,34,24,.07)']].forEach(([lo,hi,col])=>{
+        (G=>[[0,G[0].max,'rgba(27,111,82,.07)'],[G[0].max,G[1].max,'rgba(176,125,5,.07)'],[G[1].max,G[2].max,'rgba(204,95,38,.07)'],[G[2].max,1e4,'rgba(183,34,24,.07)']])(V.G()).forEach(([lo,hi,col])=>{
           const t=y.getPixelForValue(Math.min(hi,y.max)), b=y.getPixelForValue(lo); if(t>=a.bottom) return;
           ctx.fillStyle=col; ctx.fillRect(a.left,Math.max(a.top,t),a.right-a.left,Math.min(a.bottom,b)-Math.max(a.top,t)); });
         ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#9AA1A8'; ctx.font='11px sans-serif'; ctx.fillStyle='#5A6169';
-        [[50,'상'],[100,'중'],[200,'하']].forEach(([v,l])=>{ const py=y.getPixelForValue(v); if(py<a.top) return; ctx.beginPath(); ctx.moveTo(a.left,py); ctx.lineTo(a.right,py); ctx.stroke(); ctx.fillText(l+' ≤'+v,a.right-40,py-3); });
+        V.G().slice(0,3).map(g=>[g.max,g.mark]).forEach(([v,l])=>{ const py=y.getPixelForValue(v); if(py<a.top) return; ctx.beginPath(); ctx.moveTo(a.left,py); ctx.lineTo(a.right,py); ctx.stroke(); ctx.fillText(l+' '+(V.VAC_STD()==='plant'?(-(V.atm()-v)/10).toFixed(0)+' kPaG':'≤'+v.toFixed(0)),a.right-62,py-3); });
         ctx.strokeStyle='#1F4E5F'; ctx.setLineDash([2,3]);
         evs.forEach(h=>{ let i=dates.indexOf(h.d); if(i<0){ i=dates.findIndex(d=>d>h.d); if(i<0) return; }
           const px=x.getPixelForValue(i); ctx.beginPath(); ctx.moveTo(px,a.top); ctx.lineTo(px,a.bottom); ctx.stroke(); ctx.fillText('🔧'+h.no+' '+h.kind,px+3,a.top+12); });
@@ -1135,8 +1161,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const ms = D.meas.filter(m=>m.d.slice(0,7)===ym && isMain(m.pt));
     const days = [...new Set(ms.map(m=>m.d))];
     const avg = ms.length ? ms.reduce((x,m)=>x+m.a,0)/ms.length : null;
-    const ok = ms.length ? ms.filter(m=>m.a<=100).length/ms.length*100 : null;
-    const bad = ms.filter(m=>m.a>200).length;
+    const ok = ms.length ? ms.filter(m=>m.a<=V.G()[1].max).length/ms.length*100 : null;
+    const bad = ms.filter(m=>m.a>V.G()[2].max).length;
     const runPerDay = days.length ? days.reduce((x,d)=>x+new Set(ms.filter(m=>m.d===d).map(m=>m.no)).size,0)/days.length : null;
     const td = today(), wd = workDays(ym, ym===td.slice(0,7)?td:ym+'-31');
     const hs = D.hist.filter(h=>h.d.slice(0,7)===ym);
@@ -1154,9 +1180,9 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const waits = own.filter(u=>u.st!=='가동').map(u=>{ const h=D.hist.filter(x=>x.no===u.no&&x.st===u.st).slice(-1)[0]; return {no:u.no,days:h?Math.round((new Date(today())-new Date(h.d))/864e5):null}; });
     const k = (t,v,unit,goal,good,extra) => '<div class="kpi"><dt>'+t+'</dt><dd'+(good===null?'':' class="'+(good?'ok':'ng')+'"')+'>'+v+'<em>'+unit+'</em></dd><div class="tg">'+(goal||'')+(extra?' · '+extra:'')+'</div></div>';
     $('kpis').innerHTML =
-      k('판정 적합률 (≤100 mbar)', s.ok===null?'—':f(s.ok,0), '%', '목표 ≥ '+TGT.ok+'%', s.ok===null?null:s.ok>=TGT.ok, s.ms.length+'회 측정')+
-      k('평균 절대압 (판정 지점)', s.avg===null?'—':f(s.avg,0), 'mbar', '목표 ≤ '+TGT.avg, s.avg===null?null:s.avg<=TGT.avg, s.avg===null?'':V.grade(s.avg).mark+' 등급')+
-      k('부적합 (>200 mbar)', s.bad, '회', '목표 0회', s.bad===0)+
+      k('판정 적합률 (상·중)', s.ok===null?'—':f(s.ok,0), '%', '목표 ≥ '+TGT.ok+'%', s.ok===null?null:s.ok>=TGT.ok, s.ms.length+'회 측정')+
+      k('평균 절대압 (판정 지점)', s.avg===null?'—':f(s.avg,0), 'mbar', '목표 ≤ '+TGT.avg+' mbar', s.avg===null?null:s.avg<=TGT.avg, s.avg===null?'':'≈ '+f(-(V.atm()-s.avg)/10,1)+' kPaG · '+V.grade(s.avg).mark+' 등급')+
+      k('부적합 판정', s.bad, '회', '목표 0회', s.bad===0)+
       k('가동 대수 (현재)', run.length, '/ '+own.length+'기', '필요 '+TGT.need+'대', run.length>=TGT.need)+
       k('측정 이행률', s.cover===null?'—':f(Math.min(100,s.cover),0), '%', '일요일 제외 매일 측정', s.cover===null?null:s.cover>=90, s.days+' / '+s.wd+'일')+
       k('수리·오버홀 · 고장', s.rep+' / '+s.fails, '건', ym+' 등록', null, s.cost?'비용 '+f(s.cost,0)+' THB':'')+
@@ -1175,6 +1201,37 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         const av=a.reduce((x,y)=>x+y,0)/a.length; return '<tr><td><b>'+u.no+'</b></td><td>'+esc(u.dc||u.st)+'</td><td class="n">'+a.length+'</td><td class="n">'+f(av,0)+'</td><td class="n">'+f(Math.max(...a),0)+'</td><td class="n">'+f(Math.min(...a),0)+'</td><td>'+tag(av)+'</td></tr>'; }).join('')+'</tbody>';
   }
   $('kMonth').addEventListener('change',drawKpi);
+
+  /* ---- 설비 관리 ---- */
+  const DCLIST = ['']; for(let i=1;i<=23;i++) if(i!==14) DCLIST.push('DC'+String(i).padStart(2,'0'));
+  $('uDc').innerHTML = DCLIST.map(d=>'<option value="'+d+'">'+(d||'(미설치)')+'</option>').join('');
+  const normDc = x => { const m=String(x||'').match(/(\d+)/); return m?'DC'+m[1].padStart(2,'0'):''; };
+  function drawUnits(){
+    $('unitTbl').querySelector('tbody').innerHTML = D.units.map(u=>{
+      const ms = D.meas.filter(m=>m.no===u.no&&isMain(m.pt)), m = ms[ms.length-1], h = D.hist.filter(x=>x.no===u.no).slice(-1)[0];
+      const stc = u.st==='가동'?'t-sang':u.st==='폐기'?'t-bad':'t-off';
+      return '<tr data-no="'+esc(u.no)+'" style="cursor:pointer"><td><b>'+esc(u.no)+'</b></td><td>'+esc(u.mk)+'</td><td>'+esc(u.dc||'—')+'</td><td><span class="tag '+stc+'">'+esc(u.st)+'</span></td><td>'+esc(u.pts.join(', '))+'</td><td>'+esc(u.u)+'</td>'+
+        '<td class="n">'+(m?f(m.a,0):'—')+'</td><td>'+(m?tag(m.a):'')+'</td><td class="mono">'+(m?m.d:'—')+'</td><td>'+(h?'<span class="mono">'+h.d+'</span> '+esc(h.kind):'')+'</td><td style="font-size:.8rem;color:var(--ink-2)">'+esc(u.rem)+'</td></tr>';
+    }).join('');
+    $('unitTbl').querySelectorAll('tbody tr').forEach(tr=>tr.addEventListener('click',()=>editUnit(tr.dataset.no)));
+  }
+  function editUnit(no){
+    const u = D.units.find(x=>x.no===no);
+    $('uFormT').textContent = u ? no+' 수정' : '설비 추가';
+    $('uNo').value = u?u.no:''; $('uNo').readOnly = !!u;
+    $('uMk').value = u?u.mk:''; $('uDc').value = u?normDc(u.dc):''; $('uSt').value = u?u.st:'가동';
+    $('uPts').value = u?u.pts.join(','):'게이지'; $('uU').value = u?(/mmhg/i.test(u.u)?'mmHg':/mbar/i.test(u.u)?'mbar':'kPaG'):'kPaG'; $('uRem').value = u?u.rem:'';
+    $('uMsg').textContent=''; $('uFormT').scrollIntoView({behavior:'smooth'});
+  }
+  $('btnUnitNew').addEventListener('click',()=>{ editUnit(null); const n=D.units.map(u=>+(u.no.match(/\d+/)||[0])[0]); $('uNo').value='VC'+(Math.max(0,...n)+1); $('uNo').focus(); });
+  $('btnUnit').addEventListener('click', async ()=>{
+    const unit = {no:$('uNo').value.trim().toUpperCase(),mk:$('uMk').value.trim(),dc:$('uDc').value,st:$('uSt').value,pts:$('uPts').value.split(',').map(x=>x.trim()).filter(Boolean).join(','),u:$('uU').value,rem:$('uRem').value.trim(),who:LS.get('vacWho','')};
+    if(!unit.no){ $('uMsg').textContent='설비 번호를 입력하세요.'; return; }
+    if(!unit.pts){ unit.pts='게이지'; }
+    $('uMsg').textContent='저장 중…';
+    try{ const j = await post({action:'saveUnit',unit}); $('uMsg').textContent='✅ '+(j.added?'추가됨':'수정됨'); await load(); editUnit(unit.no); }
+    catch(e){ $('uMsg').textContent='⚠ '+e.message; }
+  });
 
   /* ---- 설정 ---- */
   $('btnSet').addEventListener('click',()=>{
