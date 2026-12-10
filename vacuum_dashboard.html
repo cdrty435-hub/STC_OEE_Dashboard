@@ -373,7 +373,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       <thead><tr>
         <th>No.</th><th>Maker</th><th>설비</th><th>측정지점</th>
         <th class="n">표시값</th><th class="n">mmHg</th><th class="n">kPaG</th>
-        <th class="n">절대압 mbar</th><th class="n">잔류공기</th><th>등급</th><th class="rem">비고</th>
+        <th class="n">절대압 mbar</th><th class="n">잔류공기</th><th>등급</th><th class="rem">판정 · 조치</th>
       </tr></thead><tbody></tbody>
     </table>
   </div>
@@ -620,7 +620,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <div class="two">
 
   <div class="block">
-    <h2>판정 기준 <select id="stdSel" class="btn" style="margin-left:auto"><option value="plant">사내 기준 (−90 상 / −80 중)</option><option value="abs">업계 절대압 기준 (50/100/200 mbar)</option></select></h2>
+    <h2>진공도 판정 기준 <small>사내 기준 · 게이지압 kPaG 기준 (−90 상 / −80 중 / −70 하) · 금형측(흡입) 값과 TMS 게이지에 적용</small></h2>
     <div class="scroll">
       <table>
         <thead><tr>
@@ -749,7 +749,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const atm = () => Math.max(800, Math.min(1100, +atmEl.value || 1013));
 
   /* ---- 판정 기준: 사내(kPaG −90/−80/−70) 또는 업계 절대압(50/100/200 mbar) ---- */
-  let STD = 'plant'; try{ STD = localStorage.getItem('vacStd') || 'plant'; }catch(e){}
+  let STD = 'plant';   // 사내 기준 고정 (−90 상 / −80 중 / −70 하)
   const STD_DESC = {
     plant:[['상 — 양호','−90 kPaG 이상. 현 설비로 정상 관리 수준','구조·기밀 부품'],['중 — 보통','−80 ~ −90 kPaG. 일반 생산 가능','일반 부품'],['하 — 점검','−70 ~ −80 kPaG. 누설·펌프 점검 대상','외관·비기밀 부품 한정'],['부적합 — 즉시 조치','−70 kPaG 미만. 진공 효과 미달','오버홀·수리']],
     abs:[['상 — 고진공','열처리·용접·구조 부품까지 대응 가능한 수준','열처리·용접 부품, 구조 부품'],['중 — 표준 진공','일반 진공 다이캐스팅 요구 성능을 만족','일반 진공 다이캐스팅, 기밀 부품'],['하 — 저진공','외관·비기밀 부품에 한정. 점검 대상','외관·비기밀 부품에 한정'],['부적합 — 진공 효과 미달','진공을 걸어도 공기가 대부분 남습니다. 즉시 조치','즉시 조치']]
@@ -826,7 +826,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         return '<tr class="sub"><td>↳</td><td></td><td></td><td><b>'+e.pt+'</b></td>'+
           '<td class="n" style="font-family:\'IBM Plex Mono\',monospace;font-weight:600">'+(e.v===null?'<span style="color:var(--ink-3)">입력 전</span>':f(e.v,1)+' <span class="unitlbl">mmHg</span>')+'</td>'+
           '<td class="n" colspan="4" style="color:var(--ink-2);font-size:.8rem">배관 손실 (탱크 → 금형) · 정상 ≤ '+Math.round(e.lim*0.6)+' · 점검 > '+e.lim+'</td>'+
-          '<td class="n"></td><td>'+(st===null?'':'<span class="tag '+st[0]+'">'+st[1]+'</span>')+'</td><td class="rem">'+e.rem+'</td></tr>';
+          '<td>'+(st===null?'':'<span class="tag '+st[0]+'">'+st[1]+'</span>')+'</td><td class="rem">'+(e.jf ? e.jf(e.v) : e.rem)+'</td></tr>';
       }
       if(e.v === null && e.nodata){
         return '<tr class="'+(e.sub?'sub':'')+'"><td>'+(e.sub?'↳':'<strong>'+e.no+'</strong>')+'</td><td>'+(e.sub?'':'<span class="mk '+mkCls+'">'+e.mk+'</span>')+'</td><td>'+(e.sub?'':e.dc)+'</td><td>'+e.pt+'</td>'+
@@ -853,7 +853,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         '<td class="n" style="font-weight:600;color:'+g.color+'">'+f(abs, abs<10?1:0)+'</td>'+
         '<td class="n">'+f(pct)+' %<span class="minibar"><i style="width:'+Math.min(100,pct).toFixed(1)+'%;background:'+g.color+'"></i></span></td>'+
         '<td><span class="tag '+g.tag+'">'+g.mark+'</span></td>'+
-        '<td class="rem">'+e.rem+'</td></tr>';
+        '<td class="rem">'+(e.jf ? e.jf(e.v, abs, g) : e.rem)+'</td></tr>';
     }).join('');
 
     tb.querySelectorAll('.eqin').forEach(inp => inp.addEventListener('input', ev => {
@@ -993,7 +993,6 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
   buildScale(); buildEq(); buildStrip(); buildTable(); render(); leak();
   // 시트 데이터로 현황표 갱신
-  document.getElementById('stdSel').addEventListener('change', e => { STD = e.target.value; try{ localStorage.setItem('vacStd', STD); }catch(_){} location.reload(); });
   window.VAC = { VAC_STD: () => STD, G: () => GRADES, toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
 })();
 </script>
@@ -1111,16 +1110,33 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
       const pen = ' <button class="remEd" data-no="'+esc(u.no)+'" title="비고 수정">✏️</button>';
       if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:(u.rem?'<b>'+esc(u.rem)+'</b>':esc(hl?hl.d+' '+hl.txt:''))+pen}); return; }
-      const dif = '';
+      const lastD = D.meas.length ? D.meas[D.meas.length-1].d : '';
+      const old = m => m && m.d < lastD ? ' <span class="sync">('+m.d.slice(5)+' 측정)</span>' : '';
+      const memo = (u.rem?' <span class="sync">· 메모: '+esc(u.rem)+'</span>':'')+pen;
+      const S = u.set||{}, lim = has(S,'dw')?S.dw:50;
+      const ACT = {'상':'양호 — 현 상태 유지','중':'보통 — 일반 생산 가능','하':'점검 — 누설·펌프 점검, 외관 부품 한정','부적합':'즉시 조치 — 오버홀·수리'};
+      const gTxt = g => '<b style="color:'+g.color+'">'+ACT[g.mark]+'</b>';
+      const tankM = latest(u.no,TANK), diffM = latest(u.no,DIFF);
+      const tankSt = v => { if(v===null||v===undefined) return null; if(v>=758) return 'sensor'; if(has(S,'tl')&&v<S.tl) return 'bad'; if(has(S,'pl')&&v<S.pl) return 'low'; return 'ok'; };
+      const diffSt = v => v===null||v===undefined ? null : v<=lim*0.6 ? 'ok' : v<=lim ? 'warn' : 'bad';
       stPts(u).filter(pt=>!isDiff(pt)).forEach((pt,k)=>{
-        const m = latest(u.no,pt), sp = spec(u,pt);
-        eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,nodata:!m,u:unitKey(m?m.u:u.u),sub:k>0,
-          rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+
-            (sp?' · <span class="sync">'+esc(sp.txt)+'</span>'+specChk(sp,m?m.v:null):'')+(k===0?dif+(u.rem?' · <b>'+esc(u.rem)+'</b>':'')+pen:'')});
+        const m = latest(u.no,pt), sp = spec(u,pt), tail = old(m)+(k===0?memo:'');
+        let jf;
+        if(pt===TANK) jf = v => { const t=tankSt(v);
+            return (t==='sensor'?'<b style="color:var(--g-ha)">⚠ 센서 확인 — 대기압 수준 값 (실제 불가)</b>':t==='bad'?'<b style="color:var(--g-bad)">펌프 점검 — 탱크저압 이하</b>':t==='low'?'<b style="color:var(--g-ha)">주의 — PUMP 하한 미달</b>':'<b style="color:var(--g-sang)">펌프 정상</b>')+
+              (sp?' <span class="sync">('+esc(sp.txt)+')</span>':'')+tail; };
+        else if(pt===MOLD) jf = (v,abs,g) => { let cause='';
+            if(g.mark!=='상'){ const ds=diffSt(diffM?diffM.v:null), ts=tankSt(tankM?tankM.v:null);
+              cause = ds==='bad' ? ' · 원인: <b>배관 손실 큼</b> → 필터·호스·진공밸브 점검' : (ts==='low'||ts==='bad') ? ' · 원인: <b>펌프 능력 저하</b> → 펌프 점검' : ds==='warn' ? ' · 배관 손실 주의 → 필터 청소 예정' : ''; }
+            return gTxt(g)+cause+specChk(sp,v)+tail; };
+        else jf = (v,abs,g) => gTxt(g)+tail;
+        eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,nodata:!m,u:unitKey(m?m.u:u.u),sub:k>0,jf,
+          rem:'<span class="sync">측정값 없음</span>'+(k===0?memo:'')});
       });
-      stPts(u).filter(isDiff).forEach(pt=>{ const m=latest(u.no,pt), S=u.set||{};
-        eq.push({diff:true,mk:u.mk,dc:'',u:'mmhg',no:u.no,pt:'흡입압력 차이값',v:m?m.v:null,lim:has(S,'dw')?S.dw:50,
-          rem:'<span class="sync">'+(m?'측정 '+m.d:'측정값 없음')+(has(S,'dl')||has(S,'dh')?' · HMI 설정 '+(S.dl??'-')+'~'+(S.dh??'-'):'')+'</span>'}); });
+      stPts(u).filter(isDiff).forEach(pt=>{ const m=latest(u.no,pt);
+        eq.push({diff:true,mk:u.mk,dc:'',u:'mmhg',no:u.no,pt:'흡입압력 차이값',v:m?m.v:null,lim,
+          jf: v => { const d=diffSt(v); return (d==='ok'?'<b style="color:var(--g-sang)">배관 손실 작음 — 정상</b>':d==='warn'?'<b style="color:var(--g-jung)">주의 — 필터 청소 예정, 추이 관찰</b>':d==='bad'?'<b style="color:var(--g-bad)">점검 — 필터·호스·진공밸브·누설 점검</b>':'<span class="sync">측정값 없음</span>')+old(m); },
+          rem:''}); });
     });
     eq.push({no:'참고',mk:'Becker',dc:'U 4.70 F/K',pt:'카탈로그 도달압력',v:759.62,u:'mmhg',rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'});
     V.setEQ(eq);
