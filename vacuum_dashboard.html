@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>진공도 판정 대시보드 — 다이캐스팅 진공설비</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --panel:#E4E6E1;
+  --paper:#F6F7F4;
+  --card:#FFFFFF;
+  --ink:#21262B;
+  --ink-2:#5A6169;
+  --ink-3:#8A9198;
+  --rule:#C6CAC3;
+  --rule-2:#DDE0DA;
+  --led:#D8231B;
+  --vac:#1F4E5F;
+  --g-sang:#1B6F52;
+  --g-jung:#B07D05;
+  --g-ha:#CC5F26;
+  --g-bad:#B72218;
+  --shadow:0 1px 0 rgba(33,38,43,.06), 0 2px 10px rgba(33,38,43,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--panel);
+  color:var(--ink);
+  font-family:'IBM Plex Sans KR',system-ui,sans-serif;
+  font-weight:400;
+  line-height:1.65;
+  padding:20px 16px 64px;
+}
+.wrap{max-width:1340px;margin:0 auto}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- masthead ---------- */
+.masthead{
+  border-top:3px solid var(--ink);
+  padding-top:14px;
+  margin-bottom:26px;
+  display:flex;flex-wrap:wrap;gap:16px;
+  align-items:flex-end;justify-content:space-between;
+}
+.masthead h1{
+  font-size:clamp(1.5rem,3.4vw,2.1rem);
+  font-weight:600;letter-spacing:-.02em;line-height:1.2;
+}
+.masthead p{color:var(--ink-2);font-size:.9rem;margin-top:4px;max-width:60ch}
+.stamp{
+  font-size:.76rem;color:var(--ink-2);text-align:right;line-height:1.5;
+  border-left:2px solid var(--rule);padding-left:12px;
+}
+
+/* ---------- generic block ---------- */
+.block{
+  background:var(--card);
+  border:1px solid var(--rule-2);
+  border-radius:3px;
+  box-shadow:var(--shadow);
+  margin-bottom:20px;
+}
+.block > h2{
+  font-size:1.02rem;font-weight:600;letter-spacing:-.01em;
+  padding:14px 20px;border-bottom:1px solid var(--rule-2);
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+}
+.block > h2 small{font-weight:400;font-size:.8rem;color:var(--ink-3);letter-spacing:0}
+.pad{padding:20px}
+
+/* ---------- hero: column + readout ---------- */
+.hero{display:grid;grid-template-columns:minmax(330px,400px) minmax(190px,230px) 1fr;gap:0}
+@media(max-width:1150px){.hero{grid-template-columns:minmax(300px,380px) 1fr}}
+@media(max-width:880px){.hero{grid-template-columns:1fr}}
+.col-side{border-right:1px solid var(--rule-2);padding:22px 20px}
+@media(max-width:880px){.col-side{border-right:0;border-bottom:1px solid var(--rule-2)}}
+/* reference table inside the calculator */
+.ref-side{border-right:1px solid var(--rule-2);padding:18px 0 18px 18px;min-width:0}
+@media(max-width:1150px){.ref-side{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--rule-2);padding-right:18px}}
+@media(max-width:880px){.ref-side{padding:18px}}
+.ref-cap{font-size:.79rem;color:var(--ink-3);margin-bottom:8px;padding-right:18px}
+.ref-wrap{padding-right:14px;border-top:1px solid var(--rule-2)}
+#refTbl{font-size:.75rem}
+#refTbl th{padding:4px 5px;font-size:.65rem;background:var(--paper)}
+#refTbl td{padding:2.5px 5px;white-space:nowrap;cursor:pointer;line-height:1.3}
+#refTbl tbody tr:hover td{background:#EEF3F1}
+#refTbl tr.eq td{background:#FBF7F5;font-weight:500}
+#refTbl tr.eq:hover td{background:#F4EDEA}
+#refTbl tr.cur td{background:var(--vac)!important;color:#fff}
+#refTbl tr.cur .tag{box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+#refTbl .tag{font-size:.66rem;padding:0 6px}
+#refTbl td.eqn{font-size:.68rem;color:var(--ink-3)}
+#refTbl tr.cur td.eqn{color:#D7E1E4}
+.ref-hint{font-size:.72rem;color:var(--ink-3);margin-top:8px;padding-right:18px}
+.read-side{padding:22px 20px}
+
+/* the vacuum column */
+.gauge{display:grid;grid-template-columns:44px 1fr 52px;gap:6px;height:452px;margin-top:6px}
+.tickcol{position:relative;font-size:.68rem;color:var(--ink-3)}
+.tickcol span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+.tickcol.right span{right:auto;left:0}
+.tube{
+  position:relative;border:1px solid var(--rule);border-radius:2px;
+  background:linear-gradient(#F2F3F0,#FBFCFA);overflow:hidden;
+}
+.band{position:absolute;left:0;right:0}
+.band i{
+  position:absolute;left:6px;bottom:3px;font-style:normal;
+  font-size:.66rem;letter-spacing:.02em;opacity:.9;
+}
+.fill{
+  position:absolute;left:0;right:0;bottom:0;
+  background:repeating-linear-gradient(-45deg,rgba(31,78,95,.20) 0 5px,rgba(31,78,95,.10) 5px 10px);
+  border-top:2px solid var(--vac);
+  transition:height .35s cubic-bezier(.4,0,.2,1);
+}
+.needle{
+  position:absolute;left:-4px;right:-4px;height:0;
+  border-top:2px dashed var(--led);
+  transition:bottom .35s cubic-bezier(.4,0,.2,1);
+  z-index:3;
+}
+.needle b{
+  position:absolute;right:2px;top:-19px;
+  background:var(--led);color:#fff;font-weight:500;
+  font-size:.68rem;padding:1px 6px;border-radius:2px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.gl{display:flex;justify-content:space-between;font-size:.7rem;color:var(--ink-3);margin-top:8px}
+
+/* LED readout */
+.led-box{
+  background:#241F1F;border-radius:4px;padding:14px 18px;
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  border:1px solid #100D0D;
+}
+.led-box .v{
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+  font-size:clamp(2rem,6vw,2.9rem);color:var(--led);
+  letter-spacing:.02em;line-height:1;
+  text-shadow:0 0 14px rgba(216,35,27,.45);
+}
+.led-box .u{color:#C4A5A3;font-size:.85rem;font-weight:500}
+
+/* input row */
+.inrow{display:flex;gap:8px;margin:16px 0 6px}
+.inrow input{
+  flex:1;min-width:0;
+  font-family:'IBM Plex Mono',monospace;font-size:1.35rem;font-weight:500;
+  padding:9px 12px;border:1px solid var(--rule);border-radius:3px;
+  background:var(--paper);color:var(--ink);
+}
+.inrow select{
+  font-family:'IBM Plex Sans KR',sans-serif;font-size:.9rem;
+  padding:9px 10px;border:1px solid var(--rule);border-radius:3px;
+  background:var(--paper);color:var(--ink);
+}
+.inrow input:focus,.inrow select:focus,button:focus-visible{
+  outline:2px solid var(--vac);outline-offset:1px;
+}
+.hint{font-size:.76rem;color:var(--ink-3);margin-bottom:14px}
+
+/* preset chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{
+  font-family:inherit;font-size:.78rem;
+  padding:5px 11px;border:1px solid var(--rule);border-radius:20px;
+  background:var(--paper);color:var(--ink-2);cursor:pointer;
+}
+.chip:hover{border-color:var(--vac);color:var(--vac)}
+.chip.on{background:var(--vac);border-color:var(--vac);color:#fff}
+
+/* verdict */
+.verdict{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 16px;border-radius:3px;margin:16px 0;
+  border-left:5px solid var(--g-jung);background:var(--paper);
+}
+.verdict .mark{
+  font-size:1.7rem;font-weight:700;line-height:1;min-width:1.6em;text-align:center;
+}
+.verdict .txt strong{display:block;font-size:.95rem;font-weight:600}
+.verdict .txt span{font-size:.8rem;color:var(--ink-2)}
+
+/* derived grid */
+.derv{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--rule-2);border:1px solid var(--rule-2);border-radius:3px}
+.derv div{background:var(--card);padding:11px 14px}
+.derv dt{font-size:.74rem;color:var(--ink-3);margin-bottom:2px}
+.derv dd{font-family:'IBM Plex Mono',monospace;font-size:1.18rem;font-weight:500}
+.derv dd em{font-style:normal;font-size:.78rem;color:var(--ink-3);font-family:'IBM Plex Sans KR',sans-serif;margin-left:3px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--rule-2)}
+th{font-weight:600;font-size:.76rem;color:var(--ink-2);background:var(--paper);white-space:nowrap}
+td.n,th.n{text-align:right;font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+tr.hi td{background:#FFF6F5}
+.tag{
+  display:inline-block;font-size:.72rem;font-weight:600;
+  padding:1px 8px;border-radius:2px;color:#fff;white-space:nowrap;
+}
+.t-sang{background:var(--g-sang)}.t-jung{background:var(--g-jung)}
+.t-ha{background:var(--g-ha)}.t-bad{background:var(--g-bad)}
+
+/* summary strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;background:var(--rule-2)}
+.strip div{background:var(--card);padding:14px 16px}
+.strip dt{font-size:.73rem;color:var(--ink-3);margin-bottom:3px}
+.strip dd{font-family:'IBM Plex Mono',monospace;font-size:1.55rem;font-weight:600;line-height:1.1}
+.strip dd em{font-style:normal;font-size:.74rem;color:var(--ink-3);font-family:'IBM Plex Sans KR',sans-serif;margin-left:4px;font-weight:400}
+
+/* equipment list table */
+#eqTbl th{position:sticky;top:0;z-index:2}
+#eqTbl td{white-space:nowrap}
+tr.sub td{background:#FCFDFB;color:var(--ink-2)}
+tr.sub td:first-child{padding-left:20px;color:var(--ink-3)}
+tr.off td{color:var(--ink-3)}
+#eqTbl td.rem,td.rem,th.rem{white-space:normal;min-width:200px;font-size:.78rem;color:var(--ink-2);line-height:1.45}
+tbody tr:hover td{background:#FAFBF9}
+.eqin{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:500;width:84px;
+  padding:4px 7px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);
+  color:var(--ink);text-align:right}
+.eqin:focus{outline:2px solid var(--vac);outline-offset:1px}
+.unitlbl{font-size:.7rem;color:var(--ink-3);margin-left:4px}
+.mk{display:inline-block;font-size:.71rem;font-weight:500;padding:1px 7px;border-radius:2px;
+  border:1px solid var(--rule);color:var(--ink-2)}
+.mk.tms{border-color:#B72218;color:#B72218}
+.mk.dk{border-color:#1B6F52;color:#1B6F52}
+.t-off{background:#8A9198}
+.minibar{display:inline-block;width:52px;height:6px;background:var(--rule-2);border-radius:3px;
+  overflow:hidden;vertical-align:middle;margin-left:6px}
+.minibar i{display:block;height:100%}
+.note.warn{border-left-color:var(--g-bad)}
+.inline-in{width:74px;font-family:'IBM Plex Mono',monospace;padding:3px 6px;
+  border:1px solid var(--rule);border-radius:3px;background:#fff;color:var(--ink)}
+
+/* two-col */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:880px){.two{grid-template-columns:1fr}}
+
+/* note / explainer */
+.note{background:var(--paper);border-left:3px solid var(--vac);padding:12px 16px;font-size:.85rem;border-radius:0 3px 3px 0}
+.note + .note{margin-top:10px}
+.defs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.defs section{border-top:2px solid var(--ink);padding-top:10px}
+.defs h4{font-size:.9rem;font-weight:600;margin-bottom:5px}
+.defs p{font-size:.83rem;color:var(--ink-2)}
+.defs .f{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--vac);margin-top:8px;display:block;word-break:break-all}
+
+/* leak calc */
+.leak-in{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.leak-in label{font-size:.78rem;color:var(--ink-2);display:block;margin-bottom:3px}
+.leak-in input{
+  font-family:'IBM Plex Mono',monospace;font-size:1.05rem;width:110px;
+  padding:7px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);color:var(--ink);
+}
+.res{padding:11px 14px;border-radius:3px;background:var(--paper);border-left:4px solid var(--rule);font-size:.86rem}
+.res b{display:block;font-size:.95rem;margin-bottom:2px}
+
+footer{font-size:.76rem;color:var(--ink-3);text-align:center;margin-top:28px;line-height:1.7}
+
+@media print{
+  body{background:#fff;padding:0}
+  .block{break-inside:avoid;box-shadow:none}
+  .chips,.needle b{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- 왼쪽 메뉴 레이아웃 ---------- */
+body{padding:0}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,#1F2A30 230px,transparent 230px)}
+.side{background:#1F2A30;color:#E5EAEC;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px}
+.side .logo{font-weight:700;font-size:1.02rem;padding:4px 10px 14px;border-bottom:1px solid #34444C;margin-bottom:10px;line-height:1.35}
+.side .logo small{display:block;font-weight:400;font-size:.74rem;color:#9FB0B7}
+.side nav button{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:6px;cursor:pointer;font-size:.93rem;color:#D6DEE1}
+.side nav button:hover{background:#2B3A41}
+.side nav button.on{background:#1F4E5F;color:#fff;font-weight:600}
+.side nav button .c{margin-left:auto;font-size:.72rem;background:#B72218;color:#fff;border-radius:9px;padding:0 7px}
+.side .foot{margin-top:auto;font-size:.75rem;color:#9FB0B7;padding:8px 10px;line-height:1.5}
+.side .foot button{all:unset;cursor:pointer;color:#CFE3EA;text-decoration:underline}
+.main{padding:20px 24px 64px;min-width:0}
+.view{display:none}.view.on{display:block}
+@media(max-width:880px){.app{grid-template-columns:minmax(0,1fr)}.side{min-width:0}.side{position:sticky;height:auto;z-index:20;padding:8px}.side .logo,.side .foot{display:none}
+  .side nav{display:flex;overflow-x:auto;gap:4px}.side nav button{width:auto;white-space:nowrap;padding:8px 10px;font-size:.85rem}.main{padding:14px 10px 60px}}
+.sync{font-size:.78rem;color:var(--ink-3)}
+.btn{font:inherit;font-size:.86rem;padding:7px 14px;border-radius:4px;border:1px solid var(--rule);background:#fff;cursor:pointer}
+.btn.pri{background:var(--vac);color:#fff;border-color:var(--vac);font-weight:600}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.frm label{font-size:.78rem;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.frm input,.frm select,.frm textarea{font:inherit;font-size:.92rem;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;background:#fff}
+.mrow{display:grid;grid-template-columns:60px 170px 150px 50px 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule-2)}
+.mrow input{font-family:'IBM Plex Mono',monospace;font-size:1.2rem;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;width:100%;text-align:right}
+@media(max-width:700px){.mrow{grid-template-columns:52px minmax(0,1fr) 46px;row-gap:6px}.mrow .pt{grid-column:2/-1}.mrow input{grid-column:1/3}.mrow .res-g{grid-column:1/-1}
+  .app{background:none}.frm{grid-template-columns:1fr 1fr}.frm label{min-width:0}.frm input,.frm select{width:100%;min-width:0}.masthead .stamp{display:none}.block>h2 small{display:none}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:16px}
+.kpi{border:1px solid var(--rule-2);border-radius:6px;padding:14px 16px;background:var(--card)}
+.kpi dt{font-size:.8rem;color:var(--ink-2);font-weight:600}
+.kpi dd{font-family:'IBM Plex Mono',monospace;font-size:1.8rem;font-weight:600;line-height:1.2;margin-top:4px}
+.kpi dd em{font-style:normal;font-size:.8rem;color:var(--ink-3);margin-left:4px;font-family:'IBM Plex Sans KR',sans-serif}
+.kpi .tg{font-size:.75rem;color:var(--ink-3)} .kpi .ok{color:var(--g-sang)} .kpi .ng{color:var(--g-bad)}
+table.std{width:100%;border-collapse:collapse;font-size:.86rem}
+table.std th{background:var(--paper);text-align:left;padding:8px 10px;font-size:.78rem;color:var(--ink-2);border-bottom:1px solid var(--rule)}
+table.std th.n{text-align:right}
+table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+.kd{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:10px;background:#EEF3F1;color:var(--vac);white-space:nowrap}
+.kd.k-오버홀,.kd.k-수리완료,.kd.k-부품교체{background:#E3F2EA;color:var(--g-sang)} .kd.k-고장{background:#FBE9E7;color:var(--g-bad)}
+.eff{font-family:'IBM Plex Mono',monospace;font-size:.8rem;white-space:nowrap}
+.chartbox{position:relative;height:380px;padding:10px 16px 16px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="logo">진공설비 관리<small>VC1~VC6 · 진공도 판정 · 이력 · KPI</small></div>
+  <nav id="nav">
+    <button data-v="status" class="on">📋 현황</button>
+    <button data-v="trend">📈 트렌드</button>
+    <button data-v="input">✍ 오늘 측정 입력</button>
+    <button data-v="hist">🔧 수리·상태 이력</button>
+    <button data-v="kpi">🎯 KPI</button>
+    <button data-v="calc">📐 환산·판정 기준</button>
+  </nav>
+  <div class="foot"><span id="syncTxt">데이터: 불러오는 중…</span><br><button id="btnSet">⚙ 설정 (시트 연결)</button> · <button id="btnReload">↻ 새로고침</button></div>
+</aside>
+<main class="main">
+<div class="wrap">
+
+<header class="masthead">
+  <div>
+    <h1 id="pgTitle">진공설비 진공도 판정 대시보드</h1>
+    <p>VC1~VC6 진공유닛의 표시값을 절대압(잔류압)으로 환산해 등급을 판정합니다. 매일 측정값은 구글시트에 쌓여 트렌드·KPI로 관리됩니다.</p>
+  </div>
+  <div class="stamp">
+    진공유닛 <span id="stUnits">6기 · TMS 4 / 대기(DK) 2</span><br>
+    기준 대기압 <span class="mono" id="stampAtm">1013</span> mbar<br>
+    최근 측정 <span class="mono" id="stLast">—</span>
+  </div>
+</header>
+
+<section class="view on" id="v-status">
+<!-- ============ 요약 ============ -->
+<div class="block">
+  <h2>한눈에 보기</h2>
+  <dl class="strip" id="strip"></dl>
+</div>
+
+<!-- ============ 설비 리스트 ============ -->
+<div class="block">
+  <h2>설비별 진공도 현황 <small>왼쪽 표시값 → 환산 → 오른쪽 판정 순으로 읽으세요</small></h2>
+  <div class="scroll">
+    <table id="eqTbl">
+      <thead><tr>
+        <th>No.</th><th>Maker</th><th>설비</th><th>측정지점</th>
+        <th class="n">표시값</th><th class="n">mmHg</th><th class="n">kPaG</th>
+        <th class="n">절대압 mbar</th><th class="n">잔류공기</th><th>등급</th><th class="rem">비고</th>
+      </tr></thead><tbody></tbody>
+    </table>
+  </div>
+  <div class="pad" style="padding-top:14px">
+    <div class="note warn">
+      <strong>VC6 호스 교체 효과 확인 (2026-09).</strong>
+      탱크 701.1 → 719.5 mmHg, 배관 손실 41.1 → 23.3 mmHg로 개선되어 금형측이 133 → 85 mbar, 등급 <b>하 → 중</b>이 되었습니다.
+      기공을 결정하는 것은 아래쪽(흡입) 값입니다.
+    </div>
+    <div class="note">
+      TMS 설비(VC1·VC4) 게이지가 탱크 쪽에 있다면 금형 실제값은 표보다 더 낮습니다. 게이지 설치 위치 확인이 필요합니다.
+    </div>
+  </div>
+</div>
+
+<div class="block">
+  <h2>최근 수리 · 상태 변경 <small>🔧 수리·상태 이력에서 전체 보기</small></h2>
+  <div class="scroll"><table class="std" id="recentHist"><tbody></tbody></table></div>
+</div>
+</section>
+
+<!-- ============ 트렌드 ============ -->
+<section class="view" id="v-trend">
+<div class="block">
+  <h2>진공도 트렌드 <small>절대압(mbar) — 아래로 갈수록 좋음 · 점선 = 등급 경계 50 / 100 / 200</small></h2>
+  <div class="pad" style="padding-bottom:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <select id="trUnit" class="btn"></select>
+    <select id="trPt" class="btn"><option value="main">판정 지점 (흡입·게이지)</option><option value="all">모든 지점 (탱크 포함)</option></select>
+    <select id="trDays" class="btn"><option value="30">최근 30일</option><option value="90" selected>최근 90일</option><option value="365">최근 1년</option><option value="9999">전체</option></select>
+    <span class="sync">🔧 표시 = 수리·오버홀·교체 등 이력 날짜</span>
+  </div>
+  <div class="chartbox"><canvas id="trChart"></canvas></div>
+</div>
+<div class="block">
+  <h2>수리·오버홀 효과 <small>이력 전후 14일 평균 절대압 비교 (판정 지점 기준)</small></h2>
+  <div class="scroll"><table class="std" id="effTbl"><thead><tr><th>날짜</th><th>설비</th><th>구분</th><th>내용</th><th>전 → 후 (mbar)</th><th>효과</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<!-- ============ 입력 ============ -->
+<section class="view" id="v-input">
+<div class="block">
+  <h2>오늘 측정 입력 <small>가동 중인 설비만 표시 · 같은 날 다시 입력하면 새 값으로 바뀜</small></h2>
+  <div class="pad">
+    <div class="frm" style="margin-bottom:10px">
+      <label>측정일<input type="date" id="inDate"></label>
+      <label>측정자<input id="inWho" placeholder="이름"></label>
+    </div>
+    <div id="inRows"></div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center"><button class="btn pri" id="btnSave">💾 저장</button><span id="inMsg" class="sync"></span></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 이력 ============ -->
+<section class="view" id="v-hist">
+<div class="block">
+  <h2>수리 · 상태 등록 <small>오버홀·부품 교체·이설·고장 등 — 상태와 설치호기는 설비 정보에도 반영</small></h2>
+  <div class="pad">
+    <div class="frm">
+      <label>날짜<input type="date" id="hDate"></label>
+      <label>설비<select id="hNo"></select></label>
+      <label>구분<select id="hKind"><option>오버홀</option><option>수리완료</option><option>부품교체</option><option>고장</option><option>점검</option><option>이설</option><option>상태 변경</option></select></label>
+      <label>변경 후 상태<select id="hSt"><option value="">(변경 없음)</option><option>가동</option><option>수리대기</option><option>미가동</option><option>폐기</option></select></label>
+      <label>설치호기<input id="hDc" placeholder="예: DC21 (바뀔 때만)"></label>
+      <label>비용 (THB)<input type="number" id="hCost"></label>
+      <label>작성자<input id="hWho"></label>
+    </div>
+    <label style="display:block;margin-top:12px;font-size:.78rem;color:var(--ink-2)">내용<textarea id="hTxt" rows="2" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:4px" placeholder="예: 진공펌프 내부 오버홀 — 베인·씰 교체"></textarea></label>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn pri" id="btnHist">💾 등록</button><span id="hMsg" class="sync"></span></div>
+  </div>
+</div>
+<div class="block">
+  <h2>이력 <small>최신순 · 효과 = 전후 14일 평균 절대압</small>
+    <select id="hFilter" class="btn" style="margin-left:auto"></select></h2>
+  <div class="scroll"><table class="std" id="histTbl"><thead><tr><th>날짜</th><th>설비</th><th>구분</th><th>상태</th><th>설치호기</th><th>내용</th><th class="n">비용</th><th>효과</th><th>작성자</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<!-- ============ KPI ============ -->
+<section class="view" id="v-kpi">
+<div class="block">
+  <h2>진공설비 KPI <select id="kMonth" class="btn" style="margin-left:auto"></select></h2>
+  <dl class="kpis" id="kpis"></dl>
+  <div class="pad" style="padding-top:0"><div class="note">기준 · 판정 지점(흡입·게이지) 절대압으로 계산 · 필요 대수 <b id="kNeedT">5</b>대 · 목표값은 ⚙ 설정에서 바꿀 수 있습니다.</div></div>
+</div>
+<div class="block">
+  <h2>월별 추이 <small>최근 6개월</small></h2>
+  <div class="scroll"><table class="std" id="kTbl"></table></div>
+</div>
+<div class="block">
+  <h2>설비별 월평균 절대압 <small>mbar · 선택한 달</small></h2>
+  <div class="scroll"><table class="std" id="kUnit"></table></div>
+</div>
+</section>
+
+<!-- ============ 환산·기준 ============ -->
+<section class="view" id="v-calc">
+<!-- ============ HERO ============ -->
+<div class="block">
+  <h2>환산 계산기 <small>왼쪽 기준표에서 찾거나, 오른쪽에 표시값을 직접 넣으세요</small></h2>
+  <div class="hero">
+
+    <!-- reference table -->
+    <div class="ref-side">
+      <div class="ref-cap">기준표 759.6 → 500 mmHg — 행을 누르면 그 값으로 계산됩니다</div>
+      <div class="ref-wrap">
+        <table id="refTbl">
+          <thead><tr>
+            <th class="n">mmHg</th><th class="n">kPaG</th><th class="n">mbar</th>
+            <th class="n">잔류</th><th>등급</th><th>설비</th>
+          </tr></thead><tbody></tbody>
+        </table>
+      </div>
+      <div class="ref-hint">절대압 mbar = (1013 − mmHg × 1.333) · 1 kPa = 7.5 mmHg</div>
+    </div>
+
+    <!-- column -->
+    <div class="col-side">
+      <div class="gauge">
+        <div class="tickcol" id="tickL"></div>
+        <div class="tube" id="tube">
+          <div class="fill" id="fill"></div>
+          <div class="needle" id="needle"><b id="needleLbl">—</b></div>
+        </div>
+        <div class="tickcol right" id="tickR"></div>
+      </div>
+      <div class="gl">
+        <span>mbar</span>
+        <span>mmHg</span>
+      </div>
+      <div class="note" style="margin-top:14px">
+        기둥 높이 = <strong>남은 공기</strong><br>위 = 대기압 100%<br>아래 = 완전진공 0%
+      </div>
+    </div>
+
+    <!-- readout -->
+    <div class="read-side">
+      <div class="chips" id="chips"></div>
+
+      <div class="inrow">
+        <input type="number" id="val" step="0.1" value="-72.6" aria-label="게이지 표시값">
+        <select id="unit" aria-label="단위">
+          <option value="kpag">kPaG (게이지압)</option>
+          <option value="mmhg">mmHg (진공도)</option>
+          <option value="mbar">mbar (절대압)</option>
+          <option value="pct">% (잔류공기)</option>
+        </select>
+      </div>
+      <p class="hint">kPaG는 음수로, mmHg 진공도는 양수로 입력하세요. 대기압은 아래 기준표에서 바꿀 수 있습니다.</p>
+
+      <div class="led-box">
+        <span class="v" id="ledVal">287</span>
+        <span class="u">mbar<br>절대압(잔류압)</span>
+      </div>
+
+      <div class="verdict" id="verdict">
+        <span class="mark" id="vMark">하</span>
+        <span class="txt"><strong id="vTitle">—</strong><span id="vDesc">—</span></span>
+      </div>
+
+      <dl class="derv">
+        <div><dt>진공도 (mmHg)</dt><dd><span id="oMmhg">—</span></dd></div>
+        <div><dt>게이지압 (kPaG)</dt><dd><span id="oKpag">—</span></dd></div>
+        <div><dt>캐비티 잔류공기</dt><dd><span id="oPct">—</span><em>%</em></dd></div>
+        <div><dt>펌프 규격 대비 손실</dt><dd><span id="oRatio">—</span><em>배</em></dd></div>
+      </dl>
+
+      <div class="note" style="margin-top:16px">
+        <strong>캐비티 잔류 공기량</strong> —
+        캐비티 용적 <input type="number" id="cav" value="100" step="10" style="width:78px;font-family:'IBM Plex Mono',monospace;padding:3px 6px;border:1px solid var(--rule);border-radius:3px;background:#fff"> cc 기준,
+        용탕이 들어오기 직전 <strong class="mono" id="cavRes">28.3</strong> cc의 공기가 금형 안에 남아 있습니다.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 판정 기준 + 개념 ============ -->
+<div class="two">
+
+  <div class="block">
+    <h2>절대압 판정 기준 <small>현업 통용 등급</small></h2>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>등급</th><th class="n">절대압 mbar</th><th class="n">mmHg</th><th class="n">kPaG</th><th>적용</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="tag t-sang">상</span></td>
+            <td class="n">50 이하</td><td class="n">723 ↑</td><td class="n">−96.3 ↓</td>
+            <td>열처리·용접 부품, 구조 부품</td>
+          </tr>
+          <tr>
+            <td><span class="tag t-jung">중</span></td>
+            <td class="n">50 ~ 100</td><td class="n">685 ~ 723</td><td class="n">−91.3 ~ −96.3</td>
+            <td>일반 진공 다이캐스팅, 기밀 부품</td>
+          </tr>
+          <tr>
+            <td><span class="tag t-ha">하</span></td>
+            <td class="n">100 ~ 200</td><td class="n">610 ~ 685</td><td class="n">−81.3 ~ −91.3</td>
+            <td>외관·비기밀 부품에 한정</td>
+          </tr>
+          <tr>
+            <td><span class="tag t-bad">부적합</span></td>
+            <td class="n">200 초과</td><td class="n">610 ↓</td><td class="n">−81.3 ↑</td>
+            <td>진공 효과 기대 어려움</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pad" style="padding-top:14px">
+      <div class="note">
+        기준 대기압
+        <input type="number" id="atm" value="1013" step="1" style="width:78px;font-family:'IBM Plex Mono',monospace;padding:3px 6px;border:1px solid var(--rule);border-radius:3px;background:#fff"> mbar —
+        날씨에 따라 990~1025 사이에서 변합니다. 40~50 mbar대를 관리할 때는 당일 기압을 넣으세요.
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>세 가지 값의 차이</h2>
+    <div class="pad">
+      <div class="defs">
+        <section>
+          <h4>mmHg — 얼마나 뽑았나</h4>
+          <p>대기압을 0으로 놓고 뽑아낸 양을 셉니다. 클수록 좋습니다.</p>
+          <span class="f">(760 − 표시값) × 1.333 = 절대압 mbar</span>
+        </section>
+        <section>
+          <h4>kPaG — 얼마나 내렸나</h4>
+          <p>대기압을 0으로 놓고 낮아진 정도를 셉니다. 마이너스가 클수록 좋습니다.</p>
+          <span class="f">(101.3 − |표시값|) × 10 = 절대압 mbar</span>
+        </section>
+        <section>
+          <h4>절대압 mbar — 얼마나 남았나</h4>
+          <p>완전진공을 0으로 놓고 남은 공기를 셉니다. 작을수록 좋고, 기공과 직결됩니다.</p>
+          <span class="f">기준점이 고정 → 날씨·설비 달라도 비교 가능</span>
+        </section>
+      </div>
+      <div class="note" style="margin-top:18px">
+        mmHg와 kPaG는 <strong>같은 것을 반대 방향으로 센 값</strong>입니다(1 kPa = 7.5 mmHg). 절대압만 기준점이 다릅니다.
+      </div>
+      <div class="note">
+        게이지압은 끝으로 갈수록 눈금이 무뎌집니다. −85에서 −95로 가는 <strong>10 kPa</strong>가 잔류 공기를 <strong>16%에서 6%로</strong> 떨어뜨립니다. 게이지압 차이만 보면 실제 의미를 놓칩니다.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ 누설률 ============ -->
+<div class="block">
+  <h2>누설률 판정 <small>진공 도달 후 펌프를 세우고 압력이 얼마나 오르는지</small></h2>
+  <div class="pad">
+    <div class="leak-in">
+      <div><label for="lk1">정지 직후 mmHg</label><input type="number" id="lk1" value="634" step="1"></div>
+      <div><label for="lk2">60초 후 mmHg</label><input type="number" id="lk2" value="610" step="1"></div>
+      <div><label for="lkT">경과 시간(초)</label><input type="number" id="lkT" value="60" step="10"></div>
+    </div>
+    <div class="res" id="lkRes"><b>—</b><span>—</span></div>
+    <div class="note" style="margin-top:14px">
+      펌프 단독 도달진공(blank-off)이 <strong>740 mmHg 이상</strong>이면 펌프는 정상입니다. 그때 값이 낮으면 원인은 배관·밸브·금형 실링 누설 쪽입니다.
+    </div>
+  </div>
+</div>
+
+</section>
+
+<footer>
+  환산 기준 1 atm = 760 mmHg = 1013.25 mbar = 101.325 kPa · 1 kPa = 7.5 mmHg<br>
+  표시값은 게이지 설치 지점의 압력이며, 금형 캐비티 실제 잔류압은 이보다 얕을 수 있습니다.
+</footer>
+
+</div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  const MMHG_TO_MBAR = 1.33322;
+  const $ = id => document.getElementById(id);
+
+  const PRESETS = [
+    {k:'VC1 (TMS)', u:'kpag', v:-84.3},
+    {k:'VC4 (TMS)', u:'kpag', v:-72.6},
+    {k:'VC5 탱크',  u:'mmhg', v:754.8},
+    {k:'VC5 흡입',  u:'mmhg', v:723.2},
+    {k:'VC6 탱크',  u:'mmhg', v:719.5},
+    {k:'VC6 흡입',  u:'mmhg', v:696.2},
+    {k:'펌프 규격', u:'mmhg', v:759.62}
+  ];
+
+  /* 설비 데이터 — 표시값은 화면에서 수정 가능 */
+  let EQ = [
+    {no:'VC1', mk:'TMS', dc:'DC 23', pt:'게이지', v:-84.3, u:'kpag',
+     rem:'게이지 표시값 재확인 완료 (2026-03)'},
+    {no:'VC2', mk:'TMS', dc:'수리대기 (E동)', pt:'—', v:null, u:'kpag',
+     rem:'펌프 과열 · 모터 연기 발생. 점검 완료'},
+    {no:'VC3', mk:'TMS', dc:'수리대기 (A동)', pt:'—', v:null, u:'kpag',
+     rem:'점검 완료 · 전체 시스템 문제'},
+    {no:'VC4', mk:'TMS', dc:'DC 10', pt:'게이지', v:-72.6, u:'kpag',
+     rem:'펌프 교체 결정 · 6기 중 진공도 가장 낮음'},
+    {no:'VC5', mk:'대기(DK)', dc:'DC 22', pt:'탱크압력', v:754.8, u:'mmhg',
+     rem:'HMI 설정 · 진공 HIGH 730 / LOW 650'},
+    {no:'VC5', mk:'대기(DK)', dc:'DC 22', pt:'흡입(금형측)', v:723.2, u:'mmhg', sub:true,
+     rem:'탱크 대비 31.6 mmHg 손실'},
+    {no:'VC6', mk:'대기(DK)', dc:'DC 21', pt:'탱크압력', v:719.5, u:'mmhg',
+     rem:'호스 교체 후 701.1 → 719.5 개선 (2026-09) · HIGH 730 / LOW 600'},
+    {no:'VC6', mk:'대기(DK)', dc:'DC 21', pt:'흡입(금형측)', v:696.2, u:'mmhg', sub:true,
+     rem:'탱크 대비 23.3 mmHg 손실 (교체 전 41.1) · 배관 손실 절반으로 감소'},
+    {no:'참고', mk:'Becker', dc:'U 4.70 F/K', pt:'카탈로그 도달압력', v:759.62, u:'mmhg',
+     rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'}
+  ];
+
+  const GRADES = [
+    {max:50,   mark:'상', tag:'t-sang', color:'var(--g-sang)', title:'상 — 고진공',
+     desc:'열처리·용접·구조 부품까지 대응 가능한 수준'},
+    {max:100,  mark:'중', tag:'t-jung', color:'var(--g-jung)', title:'중 — 표준 진공',
+     desc:'일반 진공 다이캐스팅 요구 성능을 만족'},
+    {max:200,  mark:'하', tag:'t-ha',   color:'var(--g-ha)',   title:'하 — 저진공',
+     desc:'외관·비기밀 부품에 한정. 점검 대상'},
+    {max:1e9,  mark:'부적합', sym:'✕', tag:'t-bad', color:'var(--g-bad)', title:'부적합 — 진공 효과 미달',
+     desc:'진공을 걸어도 공기가 대부분 남습니다. 즉시 조치'}
+  ];
+
+  const atmEl = $('atm');
+  const atm = () => Math.max(800, Math.min(1100, +atmEl.value || 1013));
+
+  function toAbs(v, unit){
+    const A = atm();
+    if(unit === 'mbar') return v;
+    if(unit === 'pct')  return A * v / 100;
+    if(unit === 'mmhg') return A - v * MMHG_TO_MBAR;
+    return A - Math.abs(v) * 10;              // kpag
+  }
+  function grade(abs){ return GRADES.find(g => abs <= g.max); }
+  const f = (n,d=1) => n.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+  /* ---- column scale ---- */
+  function buildScale(){
+    const A = atm();
+    const L = $('tickL'), R = $('tickR'), tube = $('tube');
+    L.innerHTML = ''; R.innerHTML = '';
+    tube.querySelectorAll('.band').forEach(b => b.remove());
+
+    [0,100,200,400,600,800,1000].filter(v => v <= A).forEach(v => {
+      const s = document.createElement('span');
+      s.textContent = v; s.style.bottom = (v / A * 100) + '%';
+      L.appendChild(s);
+    });
+    [0,200,400,600,700,760].forEach(v => {
+      const abs = A - v * MMHG_TO_MBAR; if(abs < 0) return;
+      const s = document.createElement('span');
+      s.textContent = v; s.style.bottom = (abs / A * 100) + '%';
+      R.appendChild(s);
+    });
+
+    const bands = [[0,50,'var(--g-sang)','상'],[50,100,'var(--g-jung)','중'],
+                   [100,200,'var(--g-ha)','하'],[200,A,'var(--g-bad)','부적합']];
+    bands.forEach(([lo,hi,c,lbl]) => {
+      const d = document.createElement('div');
+      d.className = 'band';
+      d.style.bottom = (lo / A * 100) + '%';
+      d.style.height = ((hi - lo) / A * 100) + '%';
+      d.style.background = c;
+      d.style.opacity = (lo>=200 ? '.08' : '.15');
+      d.style.borderTop = '1px solid ' + c;
+      const i = document.createElement('i');
+      i.textContent = lbl; i.style.color = c; i.style.opacity = '.85';
+      d.appendChild(i);
+      $('tube').insertBefore(d, $('fill'));
+    });
+  }
+
+  /* ---- equipment list table ---- */
+  function buildEq(){
+    const A = atm();
+    const tb = document.querySelector('#eqTbl tbody');
+    tb.innerHTML = EQ.map((e,i) => {
+      const mkCls = e.mk === 'TMS' ? 'tms' : e.mk.indexOf('대기') === 0 ? 'dk' : '';
+      if(e.v === null){
+        return '<tr class="off"><td><strong>'+e.no+'</strong></td>'+
+          '<td><span class="mk '+mkCls+'">'+e.mk+'</span></td><td>'+e.dc+'</td><td>'+e.pt+'</td>'+
+          '<td class="n">N/A</td><td class="n">—</td><td class="n">—</td><td class="n">—</td>'+
+          '<td class="n">—</td><td><span class="tag t-off">미가동</span></td>'+
+          '<td class="rem">'+e.rem+'</td></tr>';
+      }
+      const abs  = Math.max(0, Math.min(A, toAbs(e.v, e.u)));
+      const g    = grade(abs);
+      const pct  = abs / A * 100;
+      const unit = e.u === 'kpag' ? 'kPaG' : 'mmHg';
+      return '<tr class="'+(e.sub?'sub':'')+'">'+
+        '<td>'+(e.sub ? '↳' : '<strong>'+e.no+'</strong>')+'</td>'+
+        '<td>'+(e.sub ? '' : '<span class="mk '+mkCls+'">'+e.mk+'</span>')+'</td>'+
+        '<td>'+(e.sub ? '' : e.dc)+'</td><td>'+e.pt+'</td>'+
+        '<td class="n"><input class="eqin" type="number" step="0.1" data-i="'+i+'" value="'+e.v+'"><span class="unitlbl">'+unit+'</span></td>'+
+        '<td class="n">'+f((A-abs)/MMHG_TO_MBAR)+'</td>'+
+        '<td class="n">'+f(-(A-abs)/10)+'</td>'+
+        '<td class="n" style="font-weight:600;color:'+g.color+'">'+f(abs, abs<10?1:0)+'</td>'+
+        '<td class="n">'+f(pct)+' %<span class="minibar"><i style="width:'+Math.min(100,pct).toFixed(1)+'%;background:'+g.color+'"></i></span></td>'+
+        '<td><span class="tag '+g.tag+'">'+g.mark+'</span></td>'+
+        '<td class="rem">'+e.rem+'</td></tr>';
+    }).join('');
+
+    tb.querySelectorAll('.eqin').forEach(inp => inp.addEventListener('input', ev => {
+      EQ[+ev.target.dataset.i].v = +ev.target.value;
+      buildEq(); buildStrip();
+    }));
+  }
+
+  /* ---- summary strip ---- */
+  function buildStrip(){
+    const A = atm();
+    const pts  = EQ.filter(e => e.v !== null && e.no !== '참고' &&
+                           (e.pt.indexOf('흡입') >= 0 || e.pt === '게이지'));
+    const bad  = pts.filter(e => toAbs(e.v,e.u) > 200).length;
+    const good = pts.filter(e => toAbs(e.v,e.u) <= 100).length;
+    const tms  = EQ.filter(e => e.mk === 'TMS' && e.v !== null).map(e => toAbs(e.v,e.u));
+    const dk   = EQ.filter(e => e.mk.indexOf('대기') === 0 && e.pt.indexOf('흡입') >= 0)
+                   .map(e => toAbs(e.v,e.u));
+    const avg  = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : 0;
+    const U = window.VAC_UNITS || [], run = U.filter(x => x.st === '가동'), wait = U.filter(x => x.st !== '가동' && x.st !== '폐기');
+    document.getElementById('strip').innerHTML =
+      '<div><dt>가동 중 진공유닛</dt><dd>'+(U.length ? run.length : 4)+'<em>/ '+(U.length ? U.filter(x=>x.st!=='폐기').length : 6)+'기</em></dd></div>'+
+      '<div><dt>수리 대기 · 미가동</dt><dd style="color:#8A9198">'+(U.length ? wait.length : 2)+'<em>기'+(U.length ? (wait.length ? ' · '+wait.map(x=>x.no).join('·') : '') : ' · VC2·VC3')+'</em></dd></div>'+
+      '<div><dt>판정 부적합</dt><dd style="color:var(--g-bad)">'+bad+'<em>지점</em></dd></div>'+
+      '<div><dt>상·중 등급</dt><dd style="color:var(--g-sang)">'+good+'<em>지점</em></dd></div>'+
+      '<div><dt>TMS 평균 절대압</dt><dd style="color:var(--g-bad)">'+f(avg(tms),0)+'<em>mbar</em></dd></div>'+
+      '<div><dt>대기(DK) 금형측 평균</dt><dd style="color:var(--g-jung)">'+f(avg(dk),0)+'<em>mbar</em></dd></div>';
+  }
+
+  /* ---- reference table (inside calculator) ---- */
+  const REF = [
+    [759.6,'펌프 규격'],[754.8,'VC5 탱크'],[750,''],[740,''],[730,'HMI HIGH'],
+    [723.2,'VC5 흡입'],[719.5,'VC6 탱크'],[710,''],[696.2,'VC6 흡입'],[685,'중 하한'],
+    [670,''],[650,''],[632.3,'VC1'],[620,''],
+    [610,'하 하한'],[590,''],[570,''],[544.5,'VC4'],[520,''],[500,'']
+  ];
+
+  function buildTable(){
+    const A = atm();
+    document.querySelector('#refTbl tbody').innerHTML = REF.map(([mm,note],k) => {
+      const abs = A - mm*MMHG_TO_MBAR, g = grade(abs);
+      const isEq = /VC\d|규격/.test(note);
+      return '<tr data-k="'+k+'" class="'+(isEq?'eq':'')+'">'+
+        '<td class="n">'+f(mm)+'</td>'+
+        '<td class="n">'+f(-mm*MMHG_TO_MBAR/10)+'</td>'+
+        '<td class="n">'+f(abs, abs<10?1:0)+'</td>'+
+        '<td class="n">'+f(abs/A*100)+'%</td>'+
+        '<td><span class="tag '+g.tag+'">'+g.mark+'</span></td>'+
+        '<td class="eqn">'+note+'</td></tr>';
+    }).join('');
+
+    document.querySelectorAll('#refTbl tbody tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        $('val').value = REF[+tr.dataset.k][0];
+        $('unit').value = 'mmhg';
+        render();
+      });
+    });
+    markRef();
+  }
+
+  /* highlight the reference row closest to the current value */
+  function markRef(){
+    const A = atm(), v = +$('val').value || 0, u = $('unit').value;
+    const abs = Math.max(0, Math.min(A, toAbs(v,u)));
+    const mm = (A-abs)/MMHG_TO_MBAR;
+    let best = -1, gap = 1e9;
+    REF.forEach(([m],k) => { const d = Math.abs(m-mm); if(d < gap){ gap = d; best = k; } });
+    document.querySelectorAll('#refTbl tbody tr').forEach(tr => {
+      tr.classList.toggle('cur', gap <= 8 && +tr.dataset.k === best);
+    });
+  }
+
+  /* ---- main render ---- */
+  function render(){
+    const A = atm();
+    const v = +$('val').value || 0, u = $('unit').value;
+    let abs = toAbs(v, u);
+    abs = Math.max(0, Math.min(A, abs));
+
+    const g    = grade(abs);
+    const pct  = abs / A * 100;
+    const mmhg = (A - abs) / MMHG_TO_MBAR;
+    const kpag = -(A - abs) / 10;
+
+    $('ledVal').textContent = f(abs, abs < 10 ? 2 : 0);
+    $('oMmhg').textContent  = f(mmhg);
+    $('oKpag').textContent  = f(kpag);
+    $('oPct').textContent   = f(pct);
+    $('oRatio').textContent = abs / 0.5 < 2 ? '—' : f(abs / 0.5, 0);
+
+    const vd = $('verdict');
+    vd.style.borderLeftColor = g.color;
+    $('vMark').textContent = g.sym || g.mark;
+    $('vMark').style.color = g.color;
+    $('vTitle').textContent = g.title;
+    $('vDesc').textContent  = g.desc;
+
+    const h = pct;
+    $('fill').style.height   = h + '%';
+    $('needle').style.bottom = h + '%';
+    $('needleLbl').textContent = f(abs,0) + ' mbar';
+
+    $('cavRes').textContent = f((+$('cav').value || 0) * pct / 100);
+    $('stampAtm').textContent = A;
+
+    document.querySelectorAll('.chip').forEach((c,i) => {
+      const p = PRESETS[i];
+      c.classList.toggle('on', p && p.u === u && Math.abs(p.v - v) < 0.05);
+    });
+    markRef();
+  }
+
+  function leak(){
+    const a = +$('lk1').value, b = +$('lk2').value, t = Math.max(1, +$('lkT').value);
+    const rate = (a - b) / (t / 60);
+    const box = $('lkRes');
+    let title, desc, color;
+    if(isNaN(rate)){ title='값을 입력하세요'; desc='정지 직후와 60초 후 표시값이 필요합니다.'; color='var(--rule)'; }
+    else if(rate < 0){ title='압력이 오히려 내려갔습니다'; desc='측정 순서나 밸브 차단 상태를 확인하세요.'; color='var(--g-jung)'; }
+    else if(rate <= 5){ title=f(rate)+' mmHg/min — 양호'; desc='누설이 관리 범위 안입니다. 도달진공이 낮다면 펌프나 필터를 보세요.'; color='var(--g-sang)'; }
+    else if(rate <= 20){ title=f(rate)+' mmHg/min — 관리 필요'; desc='경미한 누설이 있습니다. 피팅·호스·체크밸브를 점검하세요.'; color='var(--g-jung)'; }
+    else { title=f(rate)+' mmHg/min — 누설 확정'; desc='도달진공 부족의 주원인이 누설입니다. 펌프 교체로는 해결되지 않습니다.'; color='var(--g-bad)'; }
+    box.style.borderLeftColor = color;
+    box.innerHTML = '<b style="color:'+color+'">'+title+'</b><span>'+desc+'</span>';
+  }
+
+  /* ---- init ---- */
+  $('chips').innerHTML = PRESETS.map(p => `<button class="chip">${p.k}</button>`).join('');
+  document.querySelectorAll('.chip').forEach((c,i) => c.addEventListener('click', () => {
+    $('val').value = PRESETS[i].v; $('unit').value = PRESETS[i].u; render();
+  }));
+
+  ['val','unit','cav'].forEach(id => $(id).addEventListener('input', render));
+  atmEl.addEventListener('input', () => { buildScale(); buildEq(); buildStrip(); buildTable(); render(); });
+  ['lk1','lk2','lkT'].forEach(id => $(id).addEventListener('input', leak));
+
+  buildScale(); buildEq(); buildStrip(); buildTable(); render(); leak();
+  // 시트 데이터로 현황표 갱신
+  window.VAC = { toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
+})();
+</script>
+<script>
+/* ================= 시트 연동 · 메뉴 · 트렌드 · 이력 · KPI ================= */
+(function(){
+  const $ = id => document.getElementById(id);
+  const V = window.VAC, f = V.f;
+  const LS = { get:(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}} };
+  let API = LS.get('vacApi',''), PIN = LS.get('vacPin','');
+  let TGT = JSON.parse(LS.get('vacTgt','{"avg":100,"ok":80,"need":5}'));
+  const EFF_KINDS = ['오버홀','수리완료','부품교체'];
+  let D = null, chart = null;
+
+  /* 시트가 없을 때 보여줄 기본 데이터 (현재 화면 값) */
+  const SAMPLE = {
+    units:[{no:'VC1',mk:'TMS',dc:'DC23',st:'가동',pts:['게이지'],u:'kPaG',rem:''},
+           {no:'VC2',mk:'TMS',dc:'',st:'수리대기',pts:['게이지'],u:'kPaG',rem:'펌프 과열 · 모터 연기 발생'},
+           {no:'VC3',mk:'TMS',dc:'',st:'폐기',pts:['게이지'],u:'kPaG',rem:'전체 시스템 문제로 수리 불가'},
+           {no:'VC4',mk:'TMS',dc:'DC10',st:'가동',pts:['게이지'],u:'kPaG',rem:'펌프 교체 결정'},
+           {no:'VC5',mk:'대기(DK)',dc:'DC22',st:'가동',pts:['탱크압력','흡입(금형측)'],u:'mmHg',rem:'HMI 진공 HIGH 730 / LOW 650'},
+           {no:'VC6',mk:'대기(DK)',dc:'DC21',st:'가동',pts:['탱크압력','흡입(금형측)'],u:'mmHg',rem:'HMI HIGH 730 / LOW 600'}],
+    meas:[['2026-09-01','VC6','탱크압력',701.1,'mmHg'],['2026-09-01','VC6','흡입(금형측)',660.0,'mmHg'],
+          ['2026-09-09','VC1','게이지',-84.3,'kPaG'],['2026-09-09','VC4','게이지',-72.6,'kPaG'],
+          ['2026-09-09','VC5','탱크압력',754.8,'mmHg'],['2026-09-09','VC5','흡입(금형측)',723.2,'mmHg'],
+          ['2026-09-09','VC6','탱크압력',719.5,'mmHg'],['2026-09-09','VC6','흡입(금형측)',696.2,'mmHg']]
+          .map(r=>({d:r[0],no:r[1],dc:'',pt:r[2],v:r[3],u:r[4],who:'',rem:''})),
+    hist:[{d:'2026-03-01',no:'VC1',kind:'점검',st:'가동',dc:'DC23',txt:'게이지 표시값 재확인 완료',cost:0,who:'공무팀'},
+          {d:'2026-09-01',no:'VC2',kind:'고장',st:'수리대기',dc:'',txt:'진공펌프 내부 과열로 모터 정지·연기 발생',cost:0,who:'공무팀'},
+          {d:'2026-09-01',no:'VC3',kind:'상태 변경',st:'폐기',dc:'',txt:'전체 시스템 문제로 수리 불가',cost:0,who:'공무팀'},
+          {d:'2026-09-05',no:'VC4',kind:'점검',st:'가동',dc:'DC10',txt:'펌프 문제 → 펌프 교체 결정',cost:0,who:'공무팀'},
+          {d:'2026-09-09',no:'VC6',kind:'부품교체',st:'가동',dc:'DC21',txt:'호스 교체 — 배관 손실 41.1 → 23.3 mmHg',cost:0,who:'공무팀'}]
+  };
+
+  const unitKey = u => { u=String(u).toLowerCase().replace(/\s/g,''); return u.indexOf('kpa')===0?'kpag':u.indexOf('mmhg')===0?'mmhg':u==='mbar'?'mbar':u==='%'?'pct':u; };
+  const absOf = m => Math.max(0, Math.min(V.atm(), V.toAbs(m.v, unitKey(m.u))));
+  const isMain = pt => /흡입|게이지/.test(pt);
+  const today = () => { const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10); };
+  const addDays = (d,n) => new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+  const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const tag = a => { const g=V.grade(a); return '<span class="tag '+g.tag+'">'+g.mark+'</span>'; };
+
+  /* ---- 메뉴 ---- */
+  const TITLES = {status:'진공설비 진공도 현황',trend:'진공도 트렌드',input:'오늘 측정 입력',hist:'수리 · 상태 이력',kpi:'진공설비 KPI',calc:'환산 계산기 · 판정 기준'};
+  function go(v){
+    document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+    document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+    $('pgTitle').textContent = TITLES[v]||''; LS.set('vacView',v);
+    if(v==='trend') drawTrend();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+
+  /* ---- 데이터 ---- */
+  async function load(){
+    $('syncTxt').textContent = '데이터: 불러오는 중…';
+    if(!API){ D = JSON.parse(JSON.stringify(SAMPLE)); $('syncTxt').innerHTML='⚠ 시트 미연결 — 예시 데이터'; return all(); }
+    try{
+      const r = await fetch(API+(API.indexOf('?')<0?'?':'&')+'t='+Date.now());
+      const j = await r.json(); if(!j.ok) throw new Error(j.error||'오류');
+      D = j; $('syncTxt').textContent = '구글시트 연결 · '+j.at.slice(5);
+    }catch(e){ D = D || JSON.parse(JSON.stringify(SAMPLE)); $('syncTxt').textContent='⚠ 불러오기 실패: '+e.message; }
+    all();
+  }
+  function all(){
+    D.meas.forEach(m=>{ m.a = absOf(m); });
+    D.meas.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+    D.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+    window.VAC_UNITS = D.units;
+    drawStatus(); drawInput(); drawHist(); drawKpi(); fillSelects();
+    if($('v-trend').classList.contains('on')) drawTrend();
+  }
+
+  /* ---- 현황 (기존 표를 최신값으로) ---- */
+  function latest(no, pt){ for(let i=D.meas.length-1;i>=0;i--){ const m=D.meas[i]; if(m.no===no&&m.pt===pt) return m; } return null; }
+  function drawStatus(){
+    const eq = [];
+    D.units.filter(u=>u.st!=='폐기').forEach(u=>{
+      const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
+      if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:esc(hl?hl.d+' '+hl.txt:u.rem)}); return; }
+      u.pts.forEach((pt,k)=>{
+        const m = latest(u.no,pt);
+        eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,u:unitKey(m?m.u:u.u),sub:k>0,
+          rem:esc((m?'측정 '+m.d+(m.rem?' · '+m.rem:''):'측정값 없음')+(k===0&&u.rem?' · '+u.rem:''))});
+      });
+    });
+    eq.push({no:'참고',mk:'Becker',dc:'U 4.70 F/K',pt:'카탈로그 도달압력',v:759.62,u:'mmhg',rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'});
+    V.setEQ(eq);
+    const lastD = D.meas.length ? D.meas[D.meas.length-1].d : '—';
+    $('stLast').textContent = lastD;
+    const own = D.units.filter(u=>u.st!=='폐기'), tms=own.filter(u=>u.mk==='TMS').length;
+    $('stUnits').textContent = own.length+'기 · TMS '+tms+' / 대기(DK) '+(own.length-tms);
+    $('recentHist').querySelector('tbody').innerHTML = D.hist.slice(-5).reverse().map(h=>
+      '<tr><td class="mono">'+h.d+'</td><td><b>'+esc(h.no)+'</b></td><td><span class="kd k-'+esc(h.kind.replace(/\s/g,''))+'">'+esc(h.kind)+'</span></td><td>'+esc(h.txt)+'</td><td>'+effCell(h)+'</td></tr>').join('') || '<tr><td>이력 없음</td></tr>';
+  }
+
+  /* ---- 수리 효과: 전후 14일 판정지점 평균 ---- */
+  function avgMain(no, d1, d2){
+    const a = D.meas.filter(m=>m.no===no&&isMain(m.pt)&&m.d>=d1&&m.d<=d2).map(m=>m.a);
+    return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+  }
+  function eff(h){
+    if(EFF_KINDS.indexOf(h.kind.replace(/\s/g,''))<0) return null;
+    const b = avgMain(h.no, addDays(h.d,-14), addDays(h.d,-1)), a = avgMain(h.no, h.d, addDays(h.d,14));
+    return {b,a};
+  }
+  function effCell(h){
+    const e = eff(h); if(!e) return '';
+    if(e.b===null||e.a===null) return '<span class="sync">'+(e.a===null?'수리 후 측정 대기':'수리 전 값 없음')+'</span>';
+    const dlt = e.a-e.b, good = dlt<0;
+    return '<span class="eff">'+f(e.b,0)+' → '+f(e.a,0)+' <b style="color:'+(good?'var(--g-sang)':'var(--g-bad)')+'">'+(good?'▼':'▲')+f(Math.abs(dlt),0)+'</b></span> '+tag(e.b)+'→'+tag(e.a);
+  }
+
+  /* ---- 트렌드 ---- */
+  function fillSelects(){
+    const opts = D.units.filter(u=>u.st!=='폐기').map(u=>'<option value="'+u.no+'">'+u.no+' · '+(u.dc||u.st)+'</option>').join('');
+    const keep = $('trUnit').value;
+    $('trUnit').innerHTML = '<option value="ALL">전체 설비 (판정 지점)</option>'+opts; if(keep) $('trUnit').value = keep;
+    $('hNo').innerHTML = D.units.map(u=>'<option>'+u.no+'</option>').join('');
+    const kf = $('hFilter').value;
+    $('hFilter').innerHTML = '<option value="">전체 설비</option>'+D.units.map(u=>'<option>'+u.no+'</option>').join(''); $('hFilter').value = kf||'';
+  }
+  const COLORS = ['#2E6FB7','#C2410C','#0F766E','#7C3AED','#B45309','#BE185D','#475569'];
+  function drawTrend(){
+    if(!D || typeof Chart==='undefined') return;
+    const sel = $('trUnit').value||'ALL', allPt = $('trPt').value==='all', days = +$('trDays').value;
+    const last = D.meas.length ? D.meas[D.meas.length-1].d : today();
+    const from = addDays(last, -days);
+    const ms = D.meas.filter(m=>m.d>=from && (sel==='ALL'||m.no===sel) && (allPt||isMain(m.pt)));
+    const dates = [...new Set(ms.map(m=>m.d))].sort();
+    const keys = [...new Set(ms.map(m=>m.no+(allPt||sel!=='ALL'?' '+m.pt:'')))].sort();
+    const ds = keys.map((k,i)=>({label:k, data:dates.map(d=>{ const m=ms.find(x=>x.d===d && (x.no+(allPt||sel!=='ALL'?' '+x.pt:''))===k); return m?+m.a.toFixed(1):null; }),
+      borderColor:COLORS[i%COLORS.length], backgroundColor:COLORS[i%COLORS.length], borderWidth:2, pointRadius:4, pointHoverRadius:6, spanGaps:true, tension:.2,
+      borderDash: /탱크/.test(k)?[5,4]:[] }));
+    const evs = D.hist.filter(h=>h.d>=from&&(sel==='ALL'||h.no===sel)&&h.kind!=='점검');
+    const ymax = Math.max(250, ...ms.map(m=>m.a))*1.1;
+    if(chart) chart.destroy();
+    chart = new Chart($('trChart'),{type:'line',data:{labels:dates,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        scales:{y:{min:0,max:Math.ceil(ymax/50)*50,title:{display:true,text:'절대압 mbar (낮을수록 좋음)'},grid:{color:'#EEF0EC'}},x:{grid:{display:false}}},
+        plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y+' mbar ('+V.grade(c.parsed.y).mark+')'}}}},
+      plugins:[{id:'bands',beforeDatasetsDraw(c){
+        const {ctx,chartArea:a,scales:{y,x}} = c;
+        [[0,50,'rgba(27,111,82,.07)'],[50,100,'rgba(176,125,5,.07)'],[100,200,'rgba(204,95,38,.07)'],[200,1e4,'rgba(183,34,24,.07)']].forEach(([lo,hi,col])=>{
+          const t=y.getPixelForValue(Math.min(hi,y.max)), b=y.getPixelForValue(lo); if(t>=a.bottom) return;
+          ctx.fillStyle=col; ctx.fillRect(a.left,Math.max(a.top,t),a.right-a.left,Math.min(a.bottom,b)-Math.max(a.top,t)); });
+        ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#9AA1A8'; ctx.font='11px sans-serif'; ctx.fillStyle='#5A6169';
+        [[50,'상'],[100,'중'],[200,'하']].forEach(([v,l])=>{ const py=y.getPixelForValue(v); if(py<a.top) return; ctx.beginPath(); ctx.moveTo(a.left,py); ctx.lineTo(a.right,py); ctx.stroke(); ctx.fillText(l+' ≤'+v,a.right-40,py-3); });
+        ctx.strokeStyle='#1F4E5F'; ctx.setLineDash([2,3]);
+        evs.forEach(h=>{ let i=dates.indexOf(h.d); if(i<0){ i=dates.findIndex(d=>d>h.d); if(i<0) return; }
+          const px=x.getPixelForValue(i); ctx.beginPath(); ctx.moveTo(px,a.top); ctx.lineTo(px,a.bottom); ctx.stroke(); ctx.fillText('🔧'+h.no+' '+h.kind,px+3,a.top+12); });
+        ctx.restore(); }}]});
+    $('effTbl').querySelector('tbody').innerHTML = D.hist.filter(h=>eff(h)&&(sel==='ALL'||h.no===sel)).reverse().map(h=>
+      '<tr><td class="mono">'+h.d+'</td><td><b>'+h.no+'</b></td><td><span class="kd k-'+h.kind.replace(/\s/g,'')+'">'+esc(h.kind)+'</span></td><td>'+esc(h.txt)+'</td><td colspan="2">'+effCell(h)+'</td></tr>').join('')
+      || '<tr><td colspan="6" class="sync">오버홀·수리완료·부품교체 이력이 등록되면 전후 효과가 여기에 나옵니다.</td></tr>';
+  }
+  ['trUnit','trPt','trDays'].forEach(id=>$(id).addEventListener('change',drawTrend));
+
+  /* ---- 입력 ---- */
+  function drawInput(){
+    $('inDate').value = $('inDate').value || today();
+    $('inWho').value = $('inWho').value || LS.get('vacWho','');
+    const rows = [];
+    D.units.filter(u=>u.st==='가동').forEach(u=>u.pts.forEach(pt=>{
+      const m = latest(u.no,pt);
+      rows.push('<div class="mrow" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-dc="'+esc(u.dc)+'" data-u="'+esc(u.u)+'"><b>'+u.no+'</b><span class="pt">'+esc(pt)+' <small class="sync">'+esc(u.dc)+'</small></span>'+
+        '<input type="number" step="0.1" inputmode="decimal" placeholder="'+(m?m.v:'')+'"><span class="sync">'+esc(u.u)+'</span><span class="res-g sync">'+(m?'지난 '+m.v:'')+'</span></div>');
+    }));
+    $('inRows').innerHTML = rows.join('') || '<div class="sync">가동 중인 설비가 없습니다.</div>';
+    $('inRows').querySelectorAll('.mrow input').forEach(inp=>inp.addEventListener('input',()=>{
+      const r=inp.closest('.mrow'), o=r.querySelector('.res-g');
+      if(inp.value===''){ o.textContent=''; return; }
+      const a = absOf({v:+inp.value,u:r.dataset.u}); o.innerHTML = f(a,0)+' mbar '+tag(a);
+    }));
+  }
+  async function post(body){
+    if(!API) throw new Error('⚙ 설정에서 시트 웹앱 주소를 먼저 넣어주세요');
+    if(!PIN){ PIN = prompt('PIN 번호')||''; LS.set('vacPin',PIN); }
+    const r = await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:PIN},body))});
+    const j = await r.json(); if(!j.ok){ if(/PIN/.test(j.error)){ PIN=''; LS.set('vacPin',''); } throw new Error(j.error); } return j;
+  }
+  $('btnSave').addEventListener('click', async ()=>{
+    const rows = [...$('inRows').querySelectorAll('.mrow')].filter(r=>r.querySelector('input').value!=='')
+      .map(r=>({no:r.dataset.no,pt:r.dataset.pt,dc:r.dataset.dc,u:r.dataset.u,v:+r.querySelector('input').value}));
+    if(!rows.length){ $('inMsg').textContent='입력한 값이 없습니다.'; return; }
+    LS.set('vacWho',$('inWho').value);
+    $('inMsg').textContent='저장 중…';
+    try{ const j = await post({action:'addMeas',date:$('inDate').value,who:$('inWho').value,rows}); $('inMsg').textContent='✅ '+j.n+'개 저장'; await load(); }
+    catch(e){ $('inMsg').textContent='⚠ '+e.message; }
+  });
+
+  /* ---- 이력 ---- */
+  function drawHist(){
+    $('hDate').value = $('hDate').value || today();
+    $('hWho').value = $('hWho').value || LS.get('vacWho','');
+    const fl = $('hFilter').value;
+    $('histTbl').querySelector('tbody').innerHTML = D.hist.filter(h=>!fl||h.no===fl).slice().reverse().map(h=>
+      '<tr><td class="mono">'+h.d+'</td><td><b>'+esc(h.no)+'</b></td><td><span class="kd k-'+esc(h.kind.replace(/\s/g,''))+'">'+esc(h.kind)+'</span></td><td>'+esc(h.st)+'</td><td>'+esc(h.dc)+'</td><td style="min-width:240px">'+esc(h.txt)+'</td><td class="n">'+(h.cost?f(h.cost,0):'')+'</td><td>'+effCell(h)+'</td><td>'+esc(h.who)+'</td></tr>').join('')
+      || '<tr><td colspan="9" class="sync">이력 없음</td></tr>';
+  }
+  $('hFilter').addEventListener('change',drawHist);
+  $('btnHist').addEventListener('click', async ()=>{
+    const item = {date:$('hDate').value,no:$('hNo').value,kind:$('hKind').value,st:$('hSt').value,dc:$('hDc').value.trim(),cost:$('hCost').value,txt:$('hTxt').value.trim(),who:$('hWho').value};
+    if(!item.txt){ $('hMsg').textContent='내용을 입력하세요.'; return; }
+    $('hMsg').textContent='등록 중…';
+    try{ await post({action:'addHist',item}); $('hMsg').textContent='✅ 등록됨'; $('hTxt').value=''; $('hCost').value=''; $('hDc').value=''; await load(); }
+    catch(e){ $('hMsg').textContent='⚠ '+e.message; }
+  });
+
+  /* ---- KPI ---- */
+  function workDays(ym, upto){ let n=0; for(let d=1; d<=31; d++){ const s=ym+'-'+String(d).padStart(2,'0'); const dt=new Date(s+'T00:00:00Z'); if(dt.getUTCMonth()+1!==+ym.slice(5)||s>upto) break; if(dt.getUTCDay()!==0) n++; } return n; }
+  function monthStats(ym){
+    const ms = D.meas.filter(m=>m.d.slice(0,7)===ym && isMain(m.pt));
+    const days = [...new Set(ms.map(m=>m.d))];
+    const avg = ms.length ? ms.reduce((x,m)=>x+m.a,0)/ms.length : null;
+    const ok = ms.length ? ms.filter(m=>m.a<=100).length/ms.length*100 : null;
+    const bad = ms.filter(m=>m.a>200).length;
+    const runPerDay = days.length ? days.reduce((x,d)=>x+new Set(ms.filter(m=>m.d===d).map(m=>m.no)).size,0)/days.length : null;
+    const td = today(), wd = workDays(ym, ym===td.slice(0,7)?td:ym+'-31');
+    const hs = D.hist.filter(h=>h.d.slice(0,7)===ym);
+    const rep = hs.filter(h=>EFF_KINDS.indexOf(h.kind.replace(/\s/g,''))>=0);
+    const fails = hs.filter(h=>h.kind==='고장').length;
+    return {ms,days:days.length,avg,ok,bad,runPerDay,wd,cover:wd?days.length/wd*100:null,rep:rep.length,cost:hs.reduce((x,h)=>x+(h.cost||0),0),fails};
+  }
+  function drawKpi(){
+    const months = [...new Set(D.meas.map(m=>m.d.slice(0,7)).concat(D.hist.map(h=>h.d.slice(0,7))).concat([today().slice(0,7)]))].sort().reverse();
+    const keep = $('kMonth').value;
+    $('kMonth').innerHTML = months.map(m=>'<option>'+m+'</option>').join(''); $('kMonth').value = keep && months.indexOf(keep)>=0 ? keep : months[0];
+    const ym = $('kMonth').value, s = monthStats(ym);
+    $('kNeedT').textContent = TGT.need;
+    const own = D.units.filter(u=>u.st!=='폐기'), run = own.filter(u=>u.st==='가동');
+    const waits = own.filter(u=>u.st!=='가동').map(u=>{ const h=D.hist.filter(x=>x.no===u.no&&x.st===u.st).slice(-1)[0]; return {no:u.no,days:h?Math.round((new Date(today())-new Date(h.d))/864e5):null}; });
+    const k = (t,v,unit,goal,good,extra) => '<div class="kpi"><dt>'+t+'</dt><dd'+(good===null?'':' class="'+(good?'ok':'ng')+'"')+'>'+v+'<em>'+unit+'</em></dd><div class="tg">'+(goal||'')+(extra?' · '+extra:'')+'</div></div>';
+    $('kpis').innerHTML =
+      k('판정 적합률 (≤100 mbar)', s.ok===null?'—':f(s.ok,0), '%', '목표 ≥ '+TGT.ok+'%', s.ok===null?null:s.ok>=TGT.ok, s.ms.length+'회 측정')+
+      k('평균 절대압 (판정 지점)', s.avg===null?'—':f(s.avg,0), 'mbar', '목표 ≤ '+TGT.avg, s.avg===null?null:s.avg<=TGT.avg, s.avg===null?'':V.grade(s.avg).mark+' 등급')+
+      k('부적합 (>200 mbar)', s.bad, '회', '목표 0회', s.bad===0)+
+      k('가동 대수 (현재)', run.length, '/ '+own.length+'기', '필요 '+TGT.need+'대', run.length>=TGT.need)+
+      k('측정 이행률', s.cover===null?'—':f(Math.min(100,s.cover),0), '%', '일요일 제외 매일 측정', s.cover===null?null:s.cover>=90, s.days+' / '+s.wd+'일')+
+      k('수리·오버홀 · 고장', s.rep+' / '+s.fails, '건', ym+' 등록', null, s.cost?'비용 '+f(s.cost,0)+' THB':'')+
+      k('수리 대기 기간', waits.length?waits.map(w=>w.no+' '+(w.days===null?'?':w.days+'일')).join(' · '):'없음', '', '수리대기·미가동 설비', waits.length===0);
+    const last6 = months.slice(0,6).reverse();
+    const st = last6.map(monthStats);
+    const cell = (v,d,u) => v===null?'—':f(v,d)+(u||'');
+    $('kTbl').innerHTML = '<thead><tr><th>항목</th>'+last6.map(m=>'<th class="n">'+m+'</th>').join('')+'</tr></thead><tbody>'+
+      '<tr><td>판정 적합률</td>'+st.map(x=>'<td class="n">'+cell(x.ok,0,'%')+'</td>').join('')+'</tr>'+
+      '<tr><td>평균 절대압 mbar</td>'+st.map(x=>'<td class="n">'+cell(x.avg,0)+'</td>').join('')+'</tr>'+
+      '<tr><td>부적합 횟수</td>'+st.map(x=>'<td class="n">'+x.bad+'</td>').join('')+'</tr>'+
+      '<tr><td>측정일수</td>'+st.map(x=>'<td class="n">'+x.days+'</td>').join('')+'</tr>'+
+      '<tr><td>수리·오버홀 / 고장</td>'+st.map(x=>'<td class="n">'+x.rep+' / '+x.fails+'</td>').join('')+'</tr></tbody>';
+    $('kUnit').innerHTML = '<thead><tr><th>설비</th><th>설치</th><th class="n">측정</th><th class="n">평균</th><th class="n">최고(나쁨)</th><th class="n">최저(좋음)</th><th>등급</th></tr></thead><tbody>'+
+      own.map(u=>{ const a=s.ms.filter(m=>m.no===u.no).map(m=>m.a); if(!a.length) return '<tr><td><b>'+u.no+'</b></td><td>'+esc(u.dc||u.st)+'</td><td class="n">0</td><td class="n" colspan="3">—</td><td>'+(u.st!=='가동'?'<span class="tag t-off">'+esc(u.st)+'</span>':'')+'</td></tr>';
+        const av=a.reduce((x,y)=>x+y,0)/a.length; return '<tr><td><b>'+u.no+'</b></td><td>'+esc(u.dc||u.st)+'</td><td class="n">'+a.length+'</td><td class="n">'+f(av,0)+'</td><td class="n">'+f(Math.max(...a),0)+'</td><td class="n">'+f(Math.min(...a),0)+'</td><td>'+tag(av)+'</td></tr>'; }).join('')+'</tbody>';
+  }
+  $('kMonth').addEventListener('change',drawKpi);
+
+  /* ---- 설정 ---- */
+  $('btnSet').addEventListener('click',()=>{
+    const u = prompt('구글시트 웹앱 주소 (…/exec)', API); if(u===null) return;
+    API = u.trim(); LS.set('vacApi',API);
+    const t = prompt('KPI 목표: 평균 절대압 ≤ , 적합률 ≥ %, 필요 대수  (예: 100,80,5)', TGT.avg+','+TGT.ok+','+TGT.need);
+    if(t){ const p=t.split(',').map(Number); if(p.length===3&&p.every(x=>!isNaN(x))){ TGT={avg:p[0],ok:p[1],need:p[2]}; LS.set('vacTgt',JSON.stringify(TGT)); } }
+    load();
+  });
+  $('btnReload').addEventListener('click',load);
+
+  go(LS.get('vacView','status'));
+  load();
+})();
+</script>
+</body>
+</html>
