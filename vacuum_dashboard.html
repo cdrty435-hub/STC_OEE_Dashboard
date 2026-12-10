@@ -970,7 +970,10 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     D.meas.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     D.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     window.VAC_UNITS = D.units;
-    drawStatus(); drawInput(); drawHist(); drawKpi(); fillSelects();
+    const bad = D.meas.concat(D.hist).filter(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.d));
+    if(bad.length) $('syncTxt').textContent = '⚠ 날짜 형식 오류 '+bad.length+'건 (예: '+bad[0].d+') — Apps Script 새 버전 배포 필요';
+    D.meas = D.meas.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)); D.hist = D.hist.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
+    [fillSelects, drawStatus, drawInput, drawHist, drawKpi].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); $('syncTxt').textContent='⚠ '+fn.name+': '+e.message; } });
     if($('v-trend').classList.contains('on')) drawTrend();
   }
 
