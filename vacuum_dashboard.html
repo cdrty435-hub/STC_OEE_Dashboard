@@ -317,6 +317,9 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 .ugrp .mrow:last-child{border-bottom:0}
 .remEd{border:0;background:none;cursor:pointer;font-size:.85rem;padding:0 2px;opacity:.55}.remEd:hover{opacity:1}
 #eqTbl td.rem b{font-weight:500;color:var(--ink)}
+.hrsrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:0 0 10px;font-size:.82rem}.hrsrow input{width:90px;font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;text-align:right}
+.pcell{cursor:pointer;min-width:170px}.pcell:hover{background:#F4F7F8}.pbar{height:6px;background:#E5E8E3;border-radius:3px;overflow:hidden;margin:4px 0}.pbar i{display:block;height:100%}
+.pst{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:10px}.p-ok{background:#E3F2EA;color:#1B6F52}.p-warn{background:#FEF3C7;color:#B45309}.p-bad{background:#FEE2E2;color:#B91C1C}.p-none{background:#F1F4F8;color:#8A9198}
 .hmi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;gap:10px;padding:12px 0 8px}
 .hcell{border-radius:6px;padding:10px 12px;border:1px solid var(--rule-2)}
 .hcell .ht{font-size:.82rem;font-weight:600;margin-bottom:6px}.hcell .ht small{font-weight:400;color:var(--ink-3)}
@@ -337,6 +340,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     <button data-v="trend">📈 트렌드</button>
     <button data-v="input">✍ 오늘 측정 입력</button>
     <button data-v="hist">🔧 수리·상태 이력</button>
+    <button data-v="parts">🛢 소모품 교체</button>
     <button data-v="kpi">🎯 KPI</button>
     <button data-v="units">🗂 설비 관리</button>
     <button data-v="calc">📐 환산·판정 기준</button>
@@ -389,6 +393,10 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   </div>
 </div>
 
+<div class="block" id="partAlertBox" style="display:none">
+  <h2>소모품 교체 알림 <small>🛢 소모품 교체에서 기록 · 교체</small></h2>
+  <div class="pad" id="partAlert" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+</div>
 <div class="block">
   <h2>최근 수리 · 상태 변경 <small>🔧 수리·상태 이력에서 전체 보기</small></h2>
   <div class="scroll"><table class="std" id="recentHist"><tbody></tbody></table></div>
@@ -467,6 +475,38 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <div class="block">
   <h2>설비별 월평균 절대압 <small>mbar · 선택한 달</small></h2>
   <div class="scroll"><table class="std" id="kUnit"></table></div>
+</div>
+</section>
+
+<!-- ============ 소모품 ============ -->
+<section class="view" id="v-parts">
+<div class="block">
+  <h2>소모품 교체 현황 <small>칸을 누르면 아래에서 사용시간 기록 · 교체 등록 · 주기 변경</small></h2>
+  <div class="scroll"><table class="std" id="partTbl"></table></div>
+  <div class="pad" style="padding-top:6px"><div class="note">사용시간은 HMI 「오일교환」·「필터교환」 화면의 <b>시간 사용중</b> 값을 그대로 적습니다. 교체한 뒤에는 HMI에서 <b>YES를 1초 이상</b> 눌러 시간을 0으로 리셋하고, 여기서 「교체 완료」를 등록하세요. 교체는 수리·상태 이력에도 「부품교체」로 남아 진공도 전후 효과가 계산됩니다.</div></div>
+</div>
+<div class="block" id="partDetail" style="display:none">
+  <h2 id="pdTitle"></h2>
+  <div class="pad">
+    <div id="pdSum" style="margin-bottom:12px"></div>
+    <div class="frm">
+      <label>날짜<input type="date" id="pdDate"></label>
+      <label id="pdHL">HMI 사용시간 (h)<input type="number" step="0.1" id="pdH" placeholder="예: 604.8"></label>
+      <label>작업자<input id="pdWho"></label>
+      <label>메모<input id="pdMemo" placeholder="예: MR200 3L, 2차 필터 에어 청소"></label>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="pdRec">⏱ 사용시간 기록</button>
+      <button class="btn pri" id="pdChg">✅ 교체 완료 등록</button>
+      <span style="flex:1"></span>
+      <label style="font-size:.8rem;color:var(--ink-2)">교체주기 <input type="number" id="pdCy" style="width:90px;font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:4px"> <span id="pdCyU"></span></label>
+      <button class="btn" id="pdCySave">주기 저장</button>
+      <span id="pdMsg" class="sync"></span>
+    </div>
+    <div class="note" id="pdNote" style="margin-top:12px"></div>
+    <h3 style="font-size:.9rem;margin:16px 0 6px">기록</h3>
+    <div class="scroll"><table class="std" id="pdHist"><thead><tr><th>날짜</th><th>구분</th><th class="n">사용시간</th><th>작업자</th><th>메모</th></tr></thead><tbody></tbody></table></div>
+  </div>
 </div>
 </section>
 
@@ -1060,7 +1100,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const tag = a => { const g=V.grade(a); return '<span class="tag '+g.tag+'">'+g.mark+'</span>'; };
 
   /* ---- 메뉴 ---- */
-  const TITLES = {units:'진공설비 관리',status:'진공설비 진공도 현황',trend:'진공도 트렌드',input:'오늘 측정 입력',hist:'수리 · 상태 이력',kpi:'진공설비 KPI',calc:'환산 계산기 · 판정 기준'};
+  const TITLES = {parts:'소모품 교체주기 (오일·필터)',units:'진공설비 관리',status:'진공설비 진공도 현황',trend:'진공도 트렌드',input:'오늘 측정 입력',hist:'수리 · 상태 이력',kpi:'진공설비 KPI',calc:'환산 계산기 · 판정 기준'};
   function go(v){
     document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
     document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
@@ -1084,13 +1124,14 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   function all(){
     D.meas.forEach(m=>{ m.a = isDiff(m.pt) ? null : absOf(m); });
     D.units.forEach(u=>{ u.set = u.set || {}; });
+    D.parts = (D.parts||[]).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     D.meas.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     D.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     window.VAC_UNITS = D.units;
     const bad = D.meas.concat(D.hist).filter(x=>!/^\d{4}-\d{2}-\d{2}$/.test(x.d));
     if(bad.length) $('syncTxt').textContent = '⚠ 날짜 형식 오류 '+bad.length+'건 (예: '+bad[0].d+') — Apps Script 새 버전 배포 필요';
     D.meas = D.meas.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)); D.hist = D.hist.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d));
-    [fillSelects, drawStatus, drawInput, drawHist, drawKpi, drawUnits].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); $('syncTxt').textContent='⚠ '+fn.name+': '+e.message; } });
+    [fillSelects, drawStatus, drawInput, drawHist, drawKpi, drawUnits, drawParts].forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); $('syncTxt').textContent='⚠ '+fn.name+': '+e.message; } });
     if($('v-trend').classList.contains('on')) drawTrend();
   }
 
@@ -1239,7 +1280,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         rows.push('<div class="hmi">'+
           cell(TANK,'c-pu','진공펌프 · 탱크압력 <small>mmHg</small>','PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+' · 저압 '+(S.tl??'-'))+
           cell(DIFF,'c-df','흡입압력 차이값 <small>(탱크압−흡입압)</small>','설정 '+(S.dl??'-')+'~'+(S.dh??'-'))+
-          '</div><div class="moldres" data-no="'+u.no+'"></div>');
+          '</div><div class="moldres" data-no="'+u.no+'"></div>'+
+          '<div class="hrsrow" data-no="'+u.no+'"><span class="sync">HMI 사용시간 (선택, h)</span>'+PITEMS.filter(p=>p.u==='h').map(p=>'<label>'+p.short+' <input type="number" step="0.1" data-it="'+p.id+'" placeholder="'+(pLast(u.no,p.id)??'')+'"></label>').join('')+'</div>');
         rows.push('</div>'); return;
       }
       u.pts.forEach(pt=>{
@@ -1291,10 +1333,14 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     $('inRows').querySelectorAll('.ugrp').forEach(g=>{ const v = window.__moldCalc(g); if(v===null) return;
       const old = latest0(g.dataset.no, MOLD); if(old && old.d===$('inDate').value && old.v===v && !rows.some(r=>r.no===g.dataset.no)) return;
       rows.push({no:g.dataset.no,pt:MOLD,dc:g.querySelector('.dcSel').value,u:'mmHg',v,rem:'탱크−압력차 자동'}); });
-    if(!rows.length){ $('inMsg').textContent='입력한 값이 없습니다.'; return; }
+    const hrs = []; $('inRows').querySelectorAll('.hrsrow input').forEach(i=>{ if(i.value!=='') hrs.push({no:i.closest('.hrsrow').dataset.no,it:i.dataset.it,kind:'시간',h:+i.value,date:$('inDate').value}); });
+    if(!rows.length && !hrs.length){ $('inMsg').textContent='입력한 값이 없습니다.'; return; }
+    if(!rows.length){ try{ await post({action:'addParts',who:$('inWho').value,items:hrs}); $('inMsg').textContent='✅ 사용시간 '+hrs.length+'개 저장'; await load(); }catch(e){ $('inMsg').textContent='⚠ '+e.message; } return; }
     LS.set('vacWho',$('inWho').value);
     $('inMsg').textContent='저장 중…';
-    try{ const j = await post({action:'addMeas',date:$('inDate').value,who:$('inWho').value,rows}); $('inMsg').textContent='✅ '+j.n+'개 저장'; await load(); }
+    try{ const j = await post({action:'addMeas',date:$('inDate').value,who:$('inWho').value,rows});
+      if(hrs.length) await post({action:'addParts',who:$('inWho').value,items:hrs});
+      $('inMsg').textContent='✅ '+j.n+'개 저장'+(hrs.length?' · 사용시간 '+hrs.length+'개':''); await load(); }
     catch(e){ $('inMsg').textContent='⚠ '+e.message; }
   });
 
@@ -1363,6 +1409,79 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   }
   $('kMonth').addEventListener('change',drawKpi);
 
+  /* ---- 소모품 교체주기 (컴프레샤 교체주기 방식) ---- */
+  const PITEMS = [
+    {id:'oil', name:'진공펌프 오일', short:'오일', u:'h', cy:1000, note:'보충 금지 — 새 오일로 전량 교환 (약 3L, 유면계 중간~약간 위). 텔라스 T100 / MR200 · 진공펌프용 점도 #100 (겨울 #68). 교환주기: 일반오일 500h, MR200 약 1000h. 굳거나 GEL화되면 즉시 교환. 교환 후 HMI YES 1초 이상 → 시간 리셋.'},
+    {id:'f1',  name:'1차 필터',     short:'1차', u:'일', cy:7,    note:'연속 사용 시 약 1주일마다 교환 권장. HMI 사용시간 없음 → 교환일 기준으로 관리.'},
+    {id:'f2',  name:'2차 필터',     short:'2차', u:'h', cy:2000, note:'진공펌프와 탱크 중간. 오일 교환 시 압축에어로 청소. 탱크 잔압이 있으면 뚜껑이 잘 안 열림. 표준 수명 약 2000h. 교환 후 HMI YES 1초 이상.'},
+    {id:'ex',  name:'배기필터 (OMS)', short:'배기', u:'h', cy:2000, note:'유연 제거 필터 (Oil mist separator). 펌프 측면 부착, 연속 사용 시 약 1년마다 교환. 표준 수명 약 2000h. 교환 후 HMI YES 1초 이상.'}];
+  const pUnits = () => D.units.filter(u=>u.st!=='폐기' && (isDK(u) || D.parts.some(p=>p.no===u.no)));
+  const pCy = (u,p) => has(u.set,'cy_'+p.id) ? +u.set['cy_'+p.id] : p.cy;
+  const pRecs = (no,it) => D.parts.filter(x=>x.no===no && x.it===it);
+  function pLast(no,it){ const r = pRecs(no,it).filter(x=>x.kind==='시간'&&x.h!==null).slice(-1)[0]; return r ? r.h : null; }
+  const dDiff = (a,b) => Math.round((new Date(b)-new Date(a))/864e5);
+  function pState(u,p){
+    const R = pRecs(u.no,p.id), cy = pCy(u,p), chg = R.filter(x=>x.kind==='교체').slice(-1)[0], td = today();
+    if(p.u==='일'){
+      if(!chg) return {cls:'p-none',lbl:'기록 없음',used:null,cy,txt:'교체일 기록 없음'};
+      const used = dDiff(chg.d, td), pct = used/cy*100;
+      return {cls:pct>=100?'p-bad':pct>=80?'p-warn':'p-ok',lbl:pct>=100?'교체 필요':pct>=80?'임박':'정상',used,cy,pct,txt:used+' / '+cy+'일 · 교체 '+chg.d.slice(5)+(pct>=100?' · '+(used-cy)+'일 초과':' · '+(cy-used)+'일 남음')};
+    }
+    const hr = R.filter(x=>x.kind==='시간'&&x.h!==null);
+    const lastH = hr.slice(-1)[0];
+    if(chg && (!lastH || lastH.d < chg.d || (lastH.d===chg.d && R.indexOf(lastH) < R.indexOf(chg))))
+      return {cls:'p-ok',lbl:'교체 후',used:0,cy,pct:0,txt:'교체 '+chg.d.slice(5)+' ('+dDiff(chg.d,td)+'일 전) · HMI 시간 기록 필요'};
+    if(!lastH) return {cls:'p-none',lbl:'기록 없음',used:null,cy,txt:'HMI 사용시간을 기록하세요'};
+    // 하루 사용시간 추정: 마지막 교체 이후 두 기록의 기울기
+    const since = hr.filter(x=>!chg || x.d>=chg.d), a = since[0];
+    const rate = a && a!==lastH && a.d!==lastH.d ? (lastH.h-a.h)/dDiff(a.d,lastH.d) : null;
+    const pct = lastH.h/cy*100, left = cy-lastH.h;
+    const eta = rate && rate>0 && left>0 ? ' · 약 '+Math.round(left/rate)+'일 후' : '';
+    return {cls:pct>=100?'p-bad':pct>=90?'p-warn':'p-ok',lbl:pct>=100?'교체 필요':pct>=90?'임박':'정상',used:lastH.h,cy,pct,
+      txt:f(lastH.h,1)+' / '+cy+' h ('+f(pct,0)+'%)'+(left>=0?' · 남은 '+f(left,0)+'h'+eta:' · '+f(-left,0)+'h 초과')+' <span class="sync">('+lastH.d.slice(5)+' 기록)</span>'};
+  }
+  let PSEL = null;
+  function drawParts(){
+    const us = pUnits();
+    $('partTbl').innerHTML = '<thead><tr><th>설비</th>'+PITEMS.map(p=>'<th>'+p.name+'<br><small class="sync">기본 '+p.cy+(p.u==='h'?'h':'일')+'</small></th>').join('')+'</tr></thead><tbody>'+
+      us.map(u=>'<tr><td><b>'+u.no+'</b><br><small class="sync">'+esc(u.mk)+' · '+esc(u.dc||u.st)+'</small></td>'+PITEMS.map(p=>{ const s=pState(u,p);
+        return '<td class="pcell" data-no="'+u.no+'" data-it="'+p.id+'"><span class="pst '+s.cls+'">'+s.lbl+'</span><div class="pbar"><i style="width:'+Math.min(100,s.pct||0)+'%;background:'+(s.cls==='p-bad'?'#B91C1C':s.cls==='p-warn'?'#D97706':'#1B6F52')+'"></i></div><div style="font-size:.78rem">'+s.txt+'</div></td>'; }).join('')+'</tr>').join('')+'</tbody>';
+    $('partTbl').querySelectorAll('.pcell').forEach(c=>c.addEventListener('click',()=>{ PSEL={no:c.dataset.no,it:c.dataset.it}; drawPartDetail(); $('partDetail').scrollIntoView({behavior:'smooth'}); }));
+    // 현황 알림
+    const al = []; us.forEach(u=>PITEMS.forEach(p=>{ const s=pState(u,p); if(s.cls==='p-bad'||s.cls==='p-warn') al.push('<span class="pst '+s.cls+'" style="font-size:.82rem;padding:4px 10px">'+u.no+' '+p.name+' · '+s.lbl+'</span>'); }));
+    $('partAlertBox').style.display = al.length ? '' : 'none'; $('partAlert').innerHTML = al.join('');
+    if(PSEL) drawPartDetail();
+  }
+  function drawPartDetail(){
+    const u = D.units.find(x=>x.no===PSEL.no), p = PITEMS.find(x=>x.id===PSEL.it); if(!u||!p) return;
+    const s = pState(u,p);
+    $('partDetail').style.display=''; $('pdTitle').innerHTML = u.no+' · '+p.name+' <span class="pst '+s.cls+'" style="margin-left:8px">'+s.lbl+'</span>';
+    $('pdSum').innerHTML = '<div style="font-size:1.05rem">'+s.txt+'</div>';
+    $('pdNote').textContent = p.note;
+    $('pdDate').value = $('pdDate').value || today(); $('pdWho').value = $('pdWho').value || LS.get('vacWho','');
+    $('pdHL').style.display = p.u==='h' ? '' : 'none'; $('pdRec').style.display = p.u==='h' ? '' : 'none';
+    $('pdCy').value = pCy(u,p); $('pdCyU').textContent = p.u==='h'?'h':'일'; $('pdMsg').textContent='';
+    $('pdHist').querySelector('tbody').innerHTML = pRecs(u.no,p.id).slice().reverse().map(r=>'<tr><td class="mono">'+r.d+'</td><td>'+(r.kind==='교체'?'<span class="kd k-부품교체">교체</span>':'시간 기록')+'</td><td class="n">'+(r.h===null?'':f(r.h,1))+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.memo)+'</td></tr>').join('') || '<tr><td colspan="5" class="sync">기록 없음</td></tr>';
+  }
+  async function partPost(kind){
+    const h = $('pdH').value;
+    if(kind==='시간' && h===''){ $('pdMsg').textContent='HMI 사용시간을 넣으세요.'; return; }
+    if(kind==='교체' && !confirm(PSEL.no+' '+PITEMS.find(x=>x.id===PSEL.it).name+' 교체 완료로 등록할까요?\n(HMI에서 YES로 시간 리셋도 해 주세요)')) return;
+    LS.set('vacWho',$('pdWho').value); $('pdMsg').textContent='저장 중…';
+    try{ await post({action:'addParts',items:[{no:PSEL.no,it:PSEL.it,kind,h:h===''?null:+h,date:$('pdDate').value,who:$('pdWho').value,memo:$('pdMemo').value.trim()}]});
+      $('pdH').value=''; $('pdMemo').value=''; await load(); $('pdMsg').textContent='✅ 저장됨'; }
+    catch(e){ $('pdMsg').textContent='⚠ '+e.message; }
+  }
+  $('pdRec').addEventListener('click',()=>partPost('시간'));
+  $('pdChg').addEventListener('click',()=>partPost('교체'));
+  $('pdCySave').addEventListener('click', async ()=>{
+    const u = D.units.find(x=>x.no===PSEL.no), v = +$('pdCy').value; if(!u||!v) return;
+    const set = Object.assign({}, u.set, {['cy_'+PSEL.it]: v});
+    $('pdMsg').textContent='저장 중…';
+    try{ await post({action:'saveUnit',unit:{no:u.no,mk:u.mk,dc:u.dc,st:u.st,pts:u.pts.join(','),u:u.u,rem:u.rem,set,who:LS.get('vacWho','')}}); await load(); $('pdMsg').textContent='✅ 주기 저장'; }
+    catch(e){ $('pdMsg').textContent='⚠ '+e.message; }
+  });
+
   /* ---- 설비 관리 ---- */
   const DCLIST = ['']; for(let i=1;i<=23;i++) if(i!==14) DCLIST.push('DC'+String(i).padStart(2,'0'));
   $('uDc').innerHTML = DCLIST.map(d=>'<option value="'+d+'">'+(d||'(미설치)')+'</option>').join('');
@@ -1395,7 +1514,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   }
   $('btnUnitNew').addEventListener('click',()=>{ editUnit(null); const n=D.units.map(u=>+(u.no.match(/\d+/)||[0])[0]); $('uNo').value='VC'+(Math.max(0,...n)+1); $('uNo').focus(); });
   $('btnUnit').addEventListener('click', async ()=>{
-    const unit = {no:$('uNo').value.trim().toUpperCase(),mk:$('uMk').value.trim(),dc:$('uDc').value,st:$('uSt').value,pts:$('uPts').value.split(',').map(x=>x.trim()).filter(Boolean).join(','),u:$('uU').value,rem:$('uRem').value.trim(),who:LS.get('vacWho',''),set:Object.fromEntries([...$('uSet').querySelectorAll('input')].filter(i=>i.value!=='').map(i=>[i.dataset.k,+i.value]))};
+    const unit = {no:$('uNo').value.trim().toUpperCase(),mk:$('uMk').value.trim(),dc:$('uDc').value,st:$('uSt').value,pts:$('uPts').value.split(',').map(x=>x.trim()).filter(Boolean).join(','),u:$('uU').value,rem:$('uRem').value.trim(),who:LS.get('vacWho',''),set:Object.assign(Object.fromEntries(Object.entries((D.units.find(x=>x.no===$('uNo').value.trim().toUpperCase())||{}).set||{}).filter(([k])=>/^cy_/.test(k))), Object.fromEntries([...$('uSet').querySelectorAll('input')].filter(i=>i.value!=='').map(i=>[i.dataset.k,+i.value])))};
     if(!unit.no){ $('uMsg').textContent='설비 번호를 입력하세요.'; return; }
     if(!unit.pts){ unit.pts='게이지'; }
     $('uMsg').textContent='저장 중…';
