@@ -315,6 +315,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 .uhead b{font-size:1.1rem}.uhead label{font-size:.85rem;color:var(--ink-2);margin-left:auto}
 .uhead select{font:inherit;font-size:1rem;font-weight:600;padding:6px 10px;border:1px solid var(--vac);border-radius:4px;margin-left:6px}
 .ugrp .mrow:last-child{border-bottom:0}
+.remEd{border:0;background:none;cursor:pointer;font-size:.85rem;padding:0 2px;opacity:.55}.remEd:hover{opacity:1}
+#eqTbl td.rem b{font-weight:500;color:var(--ink)}
 .chartbox{position:relative;height:380px;padding:10px 16px 16px}
 </style>
 </head>
@@ -1014,11 +1016,12 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const eq = [];
     D.units.filter(u=>u.st!=='폐기').forEach(u=>{
       const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
-      if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:esc(hl?hl.d+' '+hl.txt:u.rem)}); return; }
+      const pen = ' <button class="remEd" data-no="'+esc(u.no)+'" title="비고 수정">✏️</button>';
+      if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:(u.rem?'<b>'+esc(u.rem)+'</b>':esc(hl?hl.d+' '+hl.txt:''))+pen}); return; }
       u.pts.forEach((pt,k)=>{
         const m = latest(u.no,pt);
         eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,u:unitKey(m?m.u:u.u),sub:k>0,
-          rem:esc((m?'측정 '+m.d+(m.rem?' · '+m.rem:''):'측정값 없음')+(k===0&&u.rem?' · '+u.rem:''))});
+          rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+(k===0?(u.rem?' · <b>'+esc(u.rem)+'</b>':'')+pen:'')});
       });
     });
     eq.push({no:'참고',mk:'Becker',dc:'U 4.70 F/K',pt:'카탈로그 도달압력',v:759.62,u:'mmhg',rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'});
@@ -1030,6 +1033,16 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     $('recentHist').querySelector('tbody').innerHTML = D.hist.slice(-5).reverse().map(h=>
       '<tr><td class="mono">'+h.d+'</td><td><b>'+esc(h.no)+'</b></td><td><span class="kd k-'+esc(h.kind.replace(/\s/g,''))+'">'+esc(h.kind)+'</span></td><td>'+esc(h.txt)+'</td><td>'+effCell(h)+'</td></tr>').join('') || '<tr><td>이력 없음</td></tr>';
   }
+
+  /* ---- 현황표 비고 수정 ---- */
+  document.getElementById('eqTbl').addEventListener('click', async ev => {
+    const b = ev.target.closest('.remEd'); if(!b) return;
+    const u = D.units.find(x=>x.no===b.dataset.no); if(!u) return;
+    const t = prompt(u.no+' 비고 (비우면 삭제)', u.rem||''); if(t===null) return;
+    const old = u.rem; u.rem = t.trim(); drawStatus();
+    try{ await post({action:'saveUnit',unit:{no:u.no,mk:u.mk,dc:u.dc,st:u.st,pts:u.pts.join(','),u:u.u,rem:u.rem,who:LS.get('vacWho','')}}); $('syncTxt').textContent='✅ '+u.no+' 비고 저장'; }
+    catch(e){ u.rem = old; drawStatus(); alert('저장 실패: '+e.message); }
+  });
 
   /* ---- 수리 효과: 전후 14일 판정지점 평균 ---- */
   function avgMain(no, d1, d2){
