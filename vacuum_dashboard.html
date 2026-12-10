@@ -99,7 +99,8 @@ body{
 .read-side{padding:22px 20px}
 
 /* the vacuum column */
-.gauge{display:grid;grid-template-columns:44px 1fr 52px;gap:6px;height:452px;margin-top:6px}
+.gauge{display:grid;grid-template-columns:44px 1fr 52px;gap:6px;flex:1;min-height:452px;margin-top:6px}
+.col-side{display:flex;flex-direction:column;position:relative}
 .tickcol{position:relative;font-size:.68rem;color:var(--ink-3)}
 .tickcol span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
 .tickcol.right span{right:auto;left:0}
@@ -614,9 +615,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         <span>mbar</span>
         <span>mmHg</span>
       </div>
-      <div class="note" style="margin-top:14px">
-        기둥 높이 = <strong>남은 공기</strong><br>위 = 대기압 100%<br>아래 = 완전진공 0%
-      </div>
+
     </div>
 
     <!-- readout -->
@@ -824,39 +823,50 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const f = (n,d=1) => n.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
 
   /* ---- column scale ---- */
-  function buildScale(){
-    const A = atm();
-    const L = $('tickL'), R = $('tickR'), tube = $('tube');
-    L.innerHTML = ''; R.innerHTML = '';
-    tube.querySelectorAll('.band').forEach(b => b.remove());
+  function buildScale(){ if(window.__curAbs!==undefined) drawGauge(window.__curAbs); }
 
-    [0,100,200,400,600,800,1000].filter(v => v <= A).forEach(v => {
-      const s = document.createElement('span');
-      s.textContent = v; s.style.bottom = (v / A * 100) + '%';
-      L.appendChild(s);
-    });
-    [0,200,400,600,700,760].forEach(v => {
-      const abs = A - v * MMHG_TO_MBAR; if(abs < 0) return;
-      const s = document.createElement('span');
-      s.textContent = v; s.style.bottom = (abs / A * 100) + '%';
-      R.appendChild(s);
-    });
-
+  /* 기둥: 기준표 행 높이에 맞춰 그림 (위 = 좋은 진공, 아래 = 나쁨) */
+  function drawGauge(abs){
+    window.__curAbs = abs;
+    const A = atm(), L = $('tickL'), R = $('tickR'), tube = $('tube'), gauge = document.querySelector('.gauge'), side = document.querySelector('.col-side');
+    const rows = [...document.querySelectorAll('#refTbl tbody tr')];
+    const wide = innerWidth > 1150 && rows.length > 1 && side.offsetParent !== null;
+    L.innerHTML = ''; R.innerHTML = ''; tube.querySelectorAll('.band').forEach(b => b.remove());
+    let H, yOf;
+    if(wide){
+      const st = side.getBoundingClientRect(), r0 = rows[0].getBoundingClientRect(), rn = rows[rows.length-1].getBoundingClientRect();
+      H = rn.bottom - r0.top;
+      gauge.style.position = 'absolute'; gauge.style.left = '20px'; gauge.style.right = '20px'; gauge.style.top = (r0.top - st.top) + 'px'; gauge.style.height = H + 'px'; gauge.style.minHeight = '0'; gauge.style.marginTop = '0';
+      const pts = rows.map(r => { const b = r.getBoundingClientRect(); return {y:(b.top+b.bottom)/2 - r0.top, a:A - REF[+r.dataset.k][0]*MMHG_TO_MBAR}; });
+      yOf = a => { if(a <= pts[0].a) return Math.max(0, pts[0].y - (pts[0].a - a)/(pts[1].a-pts[0].a)*(pts[1].y-pts[0].y));
+        for(let k=1;k<pts.length;k++) if(a <= pts[k].a) return pts[k-1].y + (a-pts[k-1].a)/(pts[k].a-pts[k-1].a)*(pts[k].y-pts[k-1].y);
+        return H; };
+      const gl = document.querySelector('.gl'); gl.style.position='absolute'; gl.style.left='20px'; gl.style.right='20px'; gl.style.top = (r0.top - st.top + H + 6)+'px';
+    } else {
+      gauge.style.cssText = ''; document.querySelector('.gl').style.cssText = '';
+      H = gauge.getBoundingClientRect().height || 452; const top = 350;
+      yOf = a => Math.min(H, Math.max(0, a / top * H));
+    }
+    const amin = A - REF[0][0]*MMHG_TO_MBAR, amax = wide ? A - REF[REF.length-1][0]*MMHG_TO_MBAR : 350;
+    const tick = (col, txt, y) => { const s = document.createElement('span'); s.textContent = txt; s.style.top = y+'px'; s.style.bottom='auto'; col.appendChild(s); };
+    [0,50,100,150,200,250,300,350].filter(v => v>=amin-1 && v<=amax+1).forEach(v => tick(L, v, yOf(v)));
+    [750,700,650,600,550,500].forEach(mm => { const a = A - mm*MMHG_TO_MBAR; if(a>=amin-1 && a<=amax+1) tick(R, mm, yOf(a)); });
     const G = GRADES, kp = x => (-(A-x)/10).toFixed(0);
-    const bands = [[0,G[0].max,'var(--g-sang)','상','≤ '+kp(G[0].max)+' kPaG'],[G[0].max,G[1].max,'var(--g-jung)','중',kp(G[1].max)+' ~ '+kp(G[0].max)],
-                   [G[1].max,G[2].max,'var(--g-ha)','하',kp(G[2].max)+' ~ '+kp(G[1].max)],[G[2].max,A,'var(--g-bad)','부적합','> '+kp(G[2].max)]];
+    const bands = [[-1e9,G[0].max,'var(--g-sang)','상','≤ '+kp(G[0].max)+' kPaG'],[G[0].max,G[1].max,'var(--g-jung)','중',kp(G[1].max)+' ~ '+kp(G[0].max)],
+                   [G[1].max,G[2].max,'var(--g-ha)','하',kp(G[2].max)+' ~ '+kp(G[1].max)],[G[2].max,1e9,'var(--g-bad)','부적합','> '+kp(G[2].max)]];
     bands.forEach(([lo,hi,c,lbl,rng]) => {
-      const d = document.createElement('div');
-      d.className = 'band';
-      d.style.bottom = (lo / A * 100) + '%';
-      d.style.height = ((hi - lo) / A * 100) + '%';
-      d.style.borderTop = '2px solid ' + c;
-      const bg = document.createElement('u'); bg.style.background = c; bg.style.opacity = lbl==='부적합' ? '.07' : '.22'; d.appendChild(bg);
-      const i = document.createElement('i');
-      i.innerHTML = '<b>'+lbl+'</b> <small>'+rng+'</small>'; i.style.color = c;
-      d.appendChild(i);
-      $('tube').insertBefore(d, $('fill'));
+      const y1 = lo < -1e8 ? 0 : yOf(lo), y2 = hi > 1e8 ? H : yOf(hi); if(y2 - y1 < 1) return;
+      const d = document.createElement('div'); d.className = 'band';
+      d.style.top = y1+'px'; d.style.height = (y2-y1)+'px'; d.style.bottom='auto';
+      if(y1 > 0) d.style.borderTop = '2px solid ' + c;
+      const bg = document.createElement('u'); bg.style.background = c; bg.style.opacity = '.2'; d.appendChild(bg);
+      const i = document.createElement('i'); i.innerHTML = '<b>'+lbl+'</b> <small>'+rng+'</small>'; i.style.color = c; i.style.top='4px'; i.style.bottom='auto';
+      d.appendChild(i); tube.insertBefore(d, $('fill'));
     });
+    $('fill').style.display = 'none';
+    const ny = Math.min(H, Math.max(0, yOf(abs)));
+    $('needle').style.bottom = 'auto'; $('needle').style.top = ny + 'px';
+    $('needleLbl').style.top = ny < 24 ? '3px' : '-19px';
   }
 
   /* ---- equipment list table ---- */
@@ -996,10 +1006,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     $('vTitle').textContent = g.title;
     $('vDesc').textContent  = g.desc;
 
-    const h = pct;
-    $('fill').style.height   = h + '%';
-    $('needle').style.bottom = h + '%';
     $('needleLbl').textContent = f(abs,0) + ' mbar';
+    drawGauge(abs);
 
     $('cavRes').textContent = f((+$('cav').value || 0) * pct / 100);
     $('stampAtm').textContent = A;
@@ -1037,7 +1045,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
   buildScale(); buildEq(); buildStrip(); buildTable(); render(); leak();
   // 시트 데이터로 현황표 갱신
-  window.VAC = { VAC_STD: () => STD, G: () => GRADES, toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
+  addEventListener('resize', () => buildScale());
+  window.VAC = { layout: () => buildScale(), VAC_STD: () => STD, G: () => GRADES, toAbs, grade, f, atm, setEQ: eq => { EQ = eq; buildEq(); buildStrip(); } };
 })();
 </script>
 <script>
@@ -1110,6 +1119,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
     $('pgTitle').textContent = TITLES[v]||''; LS.set('vacView',v);
     if(v==='trend') drawTrend();
+    if(v==='calc') requestAnimationFrame(()=>V.layout());
     window.scrollTo(0,0);
   }
   document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
@@ -1687,7 +1697,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   new MutationObserver(()=>{ if(LANG!=='th' || busy || queued) return; queued = true; requestAnimationFrame(()=>{ queued = false; run(); }); })
     .observe(document.body, {childList:true, subtree:true, characterData:true});
   function setLang(l){ LANG = l; try{ localStorage.setItem('vacLang', l); }catch(e){} document.documentElement.lang = l==='th'?'th':'ko';
-    document.querySelectorAll('.langBtn').forEach(b=>b.classList.toggle('on', b.dataset.l===l)); run(); }
+    document.querySelectorAll('.langBtn').forEach(b=>b.classList.toggle('on', b.dataset.l===l)); run(); if(window.VAC&&VAC.layout) requestAnimationFrame(()=>VAC.layout()); }
   document.querySelectorAll('.langBtn').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
   setLang(LANG);
 })();
