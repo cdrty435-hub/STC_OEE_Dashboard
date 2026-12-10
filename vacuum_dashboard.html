@@ -317,7 +317,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 .ugrp .mrow:last-child{border-bottom:0}
 .remEd{border:0;background:none;cursor:pointer;font-size:.85rem;padding:0 2px;opacity:.55}.remEd:hover{opacity:1}
 #eqTbl td.rem b{font-weight:500;color:var(--ink)}
-.hmi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 0 8px}
+.hmi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;gap:10px;padding:12px 0 8px}
 .hcell{border-radius:6px;padding:10px 12px;border:1px solid var(--rule-2)}
 .hcell .ht{font-size:.82rem;font-weight:600;margin-bottom:6px}.hcell .ht small{font-weight:400;color:var(--ink-3)}
 .hcell input{width:100%;font-family:'IBM Plex Mono',monospace;font-size:1.3rem;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;text-align:right;background:#fff}
@@ -501,6 +501,42 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
 <!-- ============ 환산·기준 ============ -->
 <section class="view" id="v-calc">
+<div class="block">
+  <h2>대기(DK) 설비 판정 기준 <small>탱크압력 · 흡입압력 차이값 · 흡입(금형측) 세 값을 함께 봅니다</small></h2>
+  <div class="pad">
+    <div class="scroll"><table class="std">
+      <thead><tr><th>값</th><th>의미</th><th>기준</th><th>나빠지면</th></tr></thead>
+      <tbody>
+        <tr><td><b>① 탱크압력</b></td><td>진공펌프가 만든 진공 (펌프 능력)</td><td>PUMP 하한~상한 범위 유지 · 탱크저압 이하 금지</td><td>펌프 오일·베인·씰 → 오버홀</td></tr>
+        <tr><td><b>② 흡입압력 차이값</b><br><small class="sync">= 탱크압 − 흡입압</small></td><td>탱크에서 금형 흡입구까지 가는 동안 잃는 진공 (배관 손실)</td>
+            <td><span class="tag t-sang">정상</span> ≤ 30 mmHg<br><span class="tag t-jung">주의</span> 30 ~ 50<br><span class="tag t-bad">점검</span> &gt; 50</td><td>필터·호스·진공밸브·누설 점검</td></tr>
+        <tr><td><b>③ 흡입(금형측)</b><br><small class="sync">= ① − ②</small></td><td>금형에 실제로 걸린 진공 → <b>품질 판정</b></td><td>위 「판정 기준」 표 (사내: 상 ≥ 675 mmHg)</td><td>①·② 중 원인 쪽을 조치</td></tr>
+      </tbody></table></div>
+
+    <h3 style="font-size:.95rem;margin:18px 0 6px">흡입압력 차이값이 커지는 원인</h3>
+    <div class="scroll"><table class="std">
+      <thead><tr><th>원인</th><th>현상</th><th>조치</th></tr></thead>
+      <tbody>
+        <tr><td>진공 필터 막힘</td><td>이형제·알루미늄 분진·수분이 쌓여 통로가 좁아짐. 서서히 증가</td><td>필터 청소·교체 (주기 관리)</td></tr>
+        <tr><td>호스 노화·꺾임·눌림</td><td>내경이 줄거나 꺾여 흐름 저항 증가. 이설 후 호스가 길어져도 증가</td><td>호스 교체·배선 정리 (VC6 2026-09 교체: 41 → 23)</td></tr>
+        <tr><td>진공밸브·칠벤트 오염</td><td>밸브가 덜 열리거나 칠벤트가 막혀 흡입 저항 증가</td><td>밸브 분해 청소, 칠벤트 청소</td></tr>
+        <tr><td>연결부·금형 누설</td><td>커플러·파팅면·이젝터핀·슬리브로 공기 유입 → 흡입압이 떨어져 차이 증가</td><td>커플러·O링 점검, 금형 실링 확인</td></tr>
+        <tr><td>측정 시점 차이</td><td>샷 중(진공 작동 중)과 정지 중 값이 크게 다름</td><td>항상 같은 시점(샷 중 표시값)에 기록</td></tr>
+      </tbody></table></div>
+
+    <h3 style="font-size:.95rem;margin:18px 0 6px">조합 판정</h3>
+    <div class="scroll"><table class="std">
+      <thead><tr><th>탱크압력</th><th>차이값</th><th>판단</th></tr></thead>
+      <tbody>
+        <tr><td>정상</td><td>정상</td><td>정상 운전</td></tr>
+        <tr><td>정상</td><td><b>큼</b></td><td><b>배관 쪽 문제</b> — 필터·호스·밸브·누설 점검 (펌프 문제 아님)</td></tr>
+        <tr><td><b>낮음</b></td><td>정상</td><td><b>펌프 쪽 문제</b> — 오일·베인 점검, 오버홀 검토</td></tr>
+        <tr><td><b>낮음</b></td><td><b>큼</b></td><td>펌프 + 배관 모두 점검</td></tr>
+      </tbody></table></div>
+    <div class="note" style="margin-top:12px">차이값만 보면 오판할 수 있습니다. 탱크 진공이 함께 떨어지면 차이는 작아 보여도 금형측은 나빠집니다. 반드시 ① 탱크압력과 같이 봅니다. HMI의 압력차 HIGH 500 / LOW 10은 설비 알람 한계라 범위가 넓으므로, 정비 관리기준은 위 30 / 50을 씁니다 (설비 관리에서 설비별 변경 가능).</div>
+  </div>
+</div>
+
 <!-- ============ HERO ============ -->
 <div class="block">
   <h2>환산 계산기 <small>왼쪽 기준표에서 찾거나, 오른쪽에 표시값을 직접 넣으세요</small></h2>
@@ -785,6 +821,13 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const tb = document.querySelector('#eqTbl tbody');
     tb.innerHTML = EQ.map((e,i) => {
       const mkCls = e.mk === 'TMS' ? 'tms' : e.mk.indexOf('대기') === 0 ? 'dk' : '';
+      if(e.diff){
+        const st = e.v===null ? null : e.v <= e.lim*0.6 ? ['t-sang','정상'] : e.v <= e.lim ? ['t-jung','주의'] : ['t-bad','점검'];
+        return '<tr class="sub"><td>↳</td><td></td><td></td><td><b>'+e.pt+'</b></td>'+
+          '<td class="n" style="font-family:\'IBM Plex Mono\',monospace;font-weight:600">'+(e.v===null?'<span style="color:var(--ink-3)">입력 전</span>':f(e.v,1)+' <span class="unitlbl">mmHg</span>')+'</td>'+
+          '<td class="n" colspan="4" style="color:var(--ink-2);font-size:.8rem">배관 손실 (탱크 → 금형) · 정상 ≤ '+Math.round(e.lim*0.6)+' · 점검 > '+e.lim+'</td>'+
+          '<td class="n"></td><td>'+(st===null?'':'<span class="tag '+st[0]+'">'+st[1]+'</span>')+'</td><td class="rem">'+e.rem+'</td></tr>';
+      }
       if(e.v === null && e.nodata){
         return '<tr class="'+(e.sub?'sub':'')+'"><td>'+(e.sub?'↳':'<strong>'+e.no+'</strong>')+'</td><td>'+(e.sub?'':'<span class="mk '+mkCls+'">'+e.mk+'</span>')+'</td><td>'+(e.sub?'':e.dc)+'</td><td>'+e.pt+'</td>'+
           '<td class="n" style="color:var(--ink-3)">입력 전</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td></td><td class="rem">'+e.rem+'</td></tr>';
@@ -821,13 +864,13 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
   /* ---- summary strip ---- */
   function buildStrip(){
-    const A = atm();
-    const pts  = EQ.filter(e => e.v !== null && e.no !== '참고' &&
+    const A = atm(), EQx = EQ.filter(e => !e.diff);
+    const pts  = EQx.filter(e => e.v !== null && e.no !== '참고' &&
                            (e.pt.indexOf('흡입') >= 0 || e.pt === '게이지'));
     const bad  = pts.filter(e => toAbs(e.v,e.u) > GRADES[2].max).length;
     const good = pts.filter(e => toAbs(e.v,e.u) <= GRADES[1].max).length;
-    const tms  = EQ.filter(e => e.mk === 'TMS' && e.v !== null).map(e => toAbs(e.v,e.u));
-    const dk   = EQ.filter(e => e.mk.indexOf('대기') === 0 && e.pt.indexOf('흡입') >= 0)
+    const tms  = EQx.filter(e => e.mk === 'TMS' && e.v !== null).map(e => toAbs(e.v,e.u));
+    const dk   = EQx.filter(e => e.mk.indexOf('대기') === 0 && e.pt.indexOf('흡입') >= 0)
                    .map(e => toAbs(e.v,e.u));
     const avg  = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : 0;
     const U = window.VAC_UNITS || [], run = U.filter(x => x.st === '가동'), wait = U.filter(x => x.st !== '가동' && x.st !== '폐기');
@@ -992,12 +1035,12 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const MOLD = '흡입(금형측)', TANK = '탱크압력', DIFF = '압력차(탱크-흡입)';
   const isDK = u => /대기|DK/i.test(u.mk||'');
   // DK(대기) 설비는 HMI 화면 항목으로 자동 구성
-  const inPts = u => isDK(u) ? [TANK,'흡입구 상','흡입구 하',DIFF] : u.pts;
-  const stPts = u => isDK(u) ? [TANK,MOLD,'흡입구 상','흡입구 하',DIFF] : u.pts;
+  const inPts = u => isDK(u) ? [TANK,DIFF] : u.pts;
+  const stPts = u => isDK(u) ? [TANK,MOLD,DIFF] : u.pts;
   /* 대기(DK) HMI 설정값 */
   const SETK = [['vh1','흡입구 상 진공 HIGH','mmHg'],['vl1','흡입구 상 진공 LOW','mmHg'],['ah1','흡입구 상 에어 HIGH','kg/cm²'],
                 ['vh2','흡입구 하 진공 HIGH','mmHg'],['vl2','흡입구 하 진공 LOW','mmHg'],['ah2','흡입구 하 에어 HIGH','kg/cm²'],
-                ['pu','PUMP 상한','mmHg'],['pl','PUMP 하한','mmHg'],['tl','탱크저압','mmHg'],['dh','압력차 HIGH','mmHg'],['dl','압력차 LOW','mmHg']];
+                ['pu','PUMP 상한','mmHg'],['pl','PUMP 하한','mmHg'],['tl','탱크저압','mmHg'],['dh','압력차 HIGH','mmHg'],['dl','압력차 LOW','mmHg'],['dw','압력차 관리기준 (점검 경고)','mmHg']];
   const DK_PTS = '탱크압력,흡입구 상,흡입구 하,압력차(탱크-흡입)';
   const has = (o,k) => o && o[k] !== undefined && o[k] !== null && o[k] !== '';
   // 측정지점별 설정 범위: {lo, hi, txt}
@@ -1068,13 +1111,16 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
       const pen = ' <button class="remEd" data-no="'+esc(u.no)+'" title="비고 수정">✏️</button>';
       if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:(u.rem?'<b>'+esc(u.rem)+'</b>':esc(hl?hl.d+' '+hl.txt:''))+pen}); return; }
-      const dif = stPts(u).filter(isDiff).map(pt=>{ const m=latest(u.no,pt), sp=spec(u,pt); return m ? ' · 압력차 <b>'+f(m.v,1)+'</b> mmHg'+(sp?' <span class="sync">('+esc(sp.txt)+')</span>':'')+specChk(sp,m.v) : ''; }).join('');
+      const dif = '';
       stPts(u).filter(pt=>!isDiff(pt)).forEach((pt,k)=>{
         const m = latest(u.no,pt), sp = spec(u,pt);
         eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,nodata:!m,u:unitKey(m?m.u:u.u),sub:k>0,
           rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+
             (sp?' · <span class="sync">'+esc(sp.txt)+'</span>'+specChk(sp,m?m.v:null):'')+(k===0?dif+(u.rem?' · <b>'+esc(u.rem)+'</b>':'')+pen:'')});
       });
+      stPts(u).filter(isDiff).forEach(pt=>{ const m=latest(u.no,pt), S=u.set||{};
+        eq.push({diff:true,mk:u.mk,dc:'',u:'mmhg',no:u.no,pt:'흡입압력 차이값',v:m?m.v:null,lim:has(S,'dw')?S.dw:50,
+          rem:'<span class="sync">'+(m?'측정 '+m.d:'측정값 없음')+(has(S,'dl')||has(S,'dh')?' · HMI 설정 '+(S.dl??'-')+'~'+(S.dh??'-'):'')+'</span>'}); });
     });
     eq.push({no:'참고',mk:'Becker',dc:'U 4.70 F/K',pt:'카탈로그 도달압력',v:759.62,u:'mmhg',rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'});
     V.setEQ(eq);
@@ -1175,8 +1221,6 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
           return '<div class="hcell '+cls+'" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-u="mmHg" data-ld="'+(m?m.d:'')+'" data-lv="'+(m?m.v:'')+'"><div class="ht">'+title+'</div>'+
             '<input type="number" step="0.1" inputmode="decimal" placeholder="'+(m?m.v:'')+'"><div class="hs">'+hint+'</div><div class="res-g">'+(m?'지난 '+m.v:'')+'</div></div>'; };
         rows.push('<div class="hmi">'+
-          cell('흡입구 상','c-up','흡입구 상 · 진공압력 <small>mmHg</small>','LOW '+(S.vl1??'-')+' / HIGH '+(S.vh1??'-'))+
-          cell('흡입구 하','c-dn','흡입구 하 · 진공압력 <small>mmHg</small>','LOW '+(S.vl2??'-')+' / HIGH '+(S.vh2??'-'))+
           cell(TANK,'c-pu','진공펌프 · 탱크압력 <small>mmHg</small>','PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+' · 저압 '+(S.tl??'-'))+
           cell(DIFF,'c-df','흡입압력 차이값 <small>(탱크압−흡입압)</small>','설정 '+(S.dl??'-')+'~'+(S.dh??'-'))+
           '</div><div class="moldres" data-no="'+u.no+'"></div>');
