@@ -466,7 +466,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 <section class="view" id="v-units">
 <div class="block">
   <h2>전체 진공설비 <small>행을 누르면 아래에서 수정 · 폐기 설비 포함</small></h2>
-  <div class="scroll"><table class="std" id="unitTbl"><thead><tr><th>설비</th><th>제작사</th><th>설치호기</th><th>상태</th><th>측정지점</th><th>단위</th><th class="n">최근 절대압</th><th>등급</th><th>최근 측정</th><th>최근 이력</th><th>비고</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table class="std" id="unitTbl"><thead><tr><th>설비</th><th>제작사</th><th>설치호기</th><th>상태</th><th>측정지점</th><th>단위</th><th class="n">최근 절대압</th><th>등급</th><th>최근 측정</th><th>최근 이력</th><th>HMI 설정</th><th>비고</th></tr></thead><tbody></tbody></table></div>
 </div>
 <div class="block">
   <h2 id="uFormT">설비 추가</h2>
@@ -479,6 +479,11 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       <label>측정지점 (쉼표로 구분)<input id="uPts" value="게이지" placeholder="게이지 / 탱크압력,흡입(금형측)"></label>
       <label>표시 단위<select id="uU"><option>kPaG</option><option>mmHg</option><option>mbar</option></select></label>
     </div>
+    <fieldset id="uSetBox" style="margin-top:14px;border:1px solid var(--rule);border-radius:6px;padding:10px 14px 14px">
+      <legend style="font-size:.85rem;font-weight:600;padding:0 6px">HMI 설정값 (대기(DK) 진공펌프 화면) <button type="button" class="btn" id="btnDkPts" style="font-size:.75rem;padding:3px 8px;margin-left:8px">측정지점을 DK 항목으로</button></legend>
+      <div class="frm" id="uSet"></div>
+      <div class="sync" style="margin-top:8px">값이 바뀌면 저장할 때 「설정 변경」 이력이 자동으로 남고, 트렌드에 🔧 표시됩니다. TMS처럼 해당 없으면 비워두세요.</div>
+    </fieldset>
     <label style="display:block;margin-top:12px;font-size:.78rem;color:var(--ink-2)">비고<input id="uRem" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--rule);border-radius:4px"></label>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn pri" id="btnUnit">💾 저장</button><button class="btn" id="btnUnitNew">＋ 새 설비</button><span id="uMsg" class="sync"></span></div>
     <div class="note" style="margin-top:14px">상태나 설치호기를 바꾸면 수리·상태 이력에 자동으로 기록됩니다. 진공유닛을 다른 다이캐스팅 호기로 옮길 때도 여기서 바꾸면 됩니다.</div>
@@ -772,6 +777,10 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const tb = document.querySelector('#eqTbl tbody');
     tb.innerHTML = EQ.map((e,i) => {
       const mkCls = e.mk === 'TMS' ? 'tms' : e.mk.indexOf('대기') === 0 ? 'dk' : '';
+      if(e.v === null && e.nodata){
+        return '<tr class="'+(e.sub?'sub':'')+'"><td>'+(e.sub?'↳':'<strong>'+e.no+'</strong>')+'</td><td>'+(e.sub?'':'<span class="mk '+mkCls+'">'+e.mk+'</span>')+'</td><td>'+(e.sub?'':e.dc)+'</td><td>'+e.pt+'</td>'+
+          '<td class="n" style="color:var(--ink-3)">입력 전</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td></td><td class="rem">'+e.rem+'</td></tr>';
+      }
       if(e.v === null){
         return '<tr class="off"><td><strong>'+e.no+'</strong></td>'+
           '<td><span class="mk '+mkCls+'">'+e.mk+'</span></td><td>'+e.dc+'</td><td>'+e.pt+'</td>'+
@@ -970,7 +979,25 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 
   const unitKey = u => { u=String(u).toLowerCase().replace(/\s/g,''); return u.indexOf('kpa')===0?'kpag':u.indexOf('mmhg')===0?'mmhg':u==='mbar'?'mbar':u==='%'?'pct':u; };
   const absOf = m => Math.max(0, Math.min(V.atm(), V.toAbs(m.v, unitKey(m.u))));
-  const isMain = pt => /흡입|게이지/.test(pt);
+  const isDiff = pt => /차/.test(pt);
+  const isMain = pt => /흡입|게이지/.test(pt) && !isDiff(pt);
+  /* 대기(DK) HMI 설정값 */
+  const SETK = [['vh1','흡입구 상 진공 HIGH','mmHg'],['vl1','흡입구 상 진공 LOW','mmHg'],['ah1','흡입구 상 에어 HIGH','kg/cm²'],
+                ['vh2','흡입구 하 진공 HIGH','mmHg'],['vl2','흡입구 하 진공 LOW','mmHg'],['ah2','흡입구 하 에어 HIGH','kg/cm²'],
+                ['pu','PUMP 상한','mmHg'],['pl','PUMP 하한','mmHg'],['tl','탱크저압','mmHg'],['dh','압력차 HIGH','mmHg'],['dl','압력차 LOW','mmHg']];
+  const DK_PTS = '탱크압력,흡입구 상,흡입구 하,압력차(탱크-흡입)';
+  const has = (o,k) => o && o[k] !== undefined && o[k] !== null && o[k] !== '';
+  // 측정지점별 설정 범위: {lo, hi, txt}
+  function spec(u, pt){
+    const S = (u && u.set) || {};
+    if(isDiff(pt) && (has(S,'dl')||has(S,'dh'))) return {lo:S.dl??null, hi:S.dh??null, txt:'설정 '+(S.dl??'-')+'~'+(S.dh??'-')};
+    if(!isDiff(pt) && /탱크/.test(pt) && (has(S,'pl')||has(S,'pu'))) return {lo:has(S,'tl')?S.tl:S.pl, hi:null, txt:'PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+(has(S,'tl')?' · 저압 '+S.tl:'')};
+    if(isDiff(pt) && (has(S,'dl')||has(S,'dh'))) return {lo:S.dl??null, hi:S.dh??null, txt:'설정 '+(S.dl??'-')+'~'+(S.dh??'-')};
+    const n = /하/.test(pt.replace('흡입',''))?'2':'1';
+    if(/흡입구/.test(pt) && (has(S,'vl'+n)||has(S,'vh'+n))) return {lo:S['vl'+n]??null, hi:null, txt:'LOW '+(S['vl'+n]??'-')+' / HIGH '+(S['vh'+n]??'-')};
+    return null;
+  }
+  const specChk = (sp, v) => !sp || v===null || v===undefined ? '' : ((sp.lo!==null&&v<sp.lo)||(sp.hi!==null&&v>sp.hi) ? ' <b style="color:var(--g-bad)">⚠ 설정 범위 밖</b>' : ' ✓');
   const today = () => { const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10); };
   const addDays = (d,n) => new Date(new Date(d+'T00:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
   const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -999,7 +1026,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     all();
   }
   function all(){
-    D.meas.forEach(m=>{ m.a = absOf(m); });
+    D.meas.forEach(m=>{ m.a = isDiff(m.pt) ? null : absOf(m); });
+    D.units.forEach(u=>{ u.set = u.set || {}; });
     D.meas.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     D.hist.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     window.VAC_UNITS = D.units;
@@ -1018,10 +1046,12 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
       const pen = ' <button class="remEd" data-no="'+esc(u.no)+'" title="비고 수정">✏️</button>';
       if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:(u.rem?'<b>'+esc(u.rem)+'</b>':esc(hl?hl.d+' '+hl.txt:''))+pen}); return; }
-      u.pts.forEach((pt,k)=>{
-        const m = latest(u.no,pt);
-        eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,u:unitKey(m?m.u:u.u),sub:k>0,
-          rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+(k===0?(u.rem?' · <b>'+esc(u.rem)+'</b>':'')+pen:'')});
+      const dif = u.pts.filter(isDiff).map(pt=>{ const m=latest(u.no,pt), sp=spec(u,pt); return m ? ' · 압력차 <b>'+f(m.v,1)+'</b> mmHg'+(sp?' <span class="sync">('+esc(sp.txt)+')</span>':'')+specChk(sp,m.v) : ''; }).join('');
+      u.pts.filter(pt=>!isDiff(pt)).forEach((pt,k)=>{
+        const m = latest(u.no,pt), sp = spec(u,pt);
+        eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,nodata:!m,u:unitKey(m?m.u:u.u),sub:k>0,
+          rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+
+            (sp?' · <span class="sync">'+esc(sp.txt)+'</span>'+specChk(sp,m?m.v:null):'')+(k===0?dif+(u.rem?' · <b>'+esc(u.rem)+'</b>':'')+pen:'')});
       });
     });
     eq.push({no:'참고',mk:'Becker',dc:'U 4.70 F/K',pt:'카탈로그 도달압력',v:759.62,u:'mmhg',rem:'펌프 자체 성능 한계. 실측과의 차이가 배관 손실'});
@@ -1040,7 +1070,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const u = D.units.find(x=>x.no===b.dataset.no); if(!u) return;
     const t = prompt(u.no+' 비고 (비우면 삭제)', u.rem||''); if(t===null) return;
     const old = u.rem; u.rem = t.trim(); drawStatus();
-    try{ await post({action:'saveUnit',unit:{no:u.no,mk:u.mk,dc:u.dc,st:u.st,pts:u.pts.join(','),u:u.u,rem:u.rem,who:LS.get('vacWho','')}}); $('syncTxt').textContent='✅ '+u.no+' 비고 저장'; }
+    try{ await post({action:'saveUnit',unit:{no:u.no,mk:u.mk,dc:u.dc,st:u.st,pts:u.pts.join(','),u:u.u,rem:u.rem,set:u.set,who:LS.get('vacWho','')}}); $('syncTxt').textContent='✅ '+u.no+' 비고 저장'; }
     catch(e){ u.rem = old; drawStatus(); alert('저장 실패: '+e.message); }
   });
 
@@ -1076,7 +1106,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const sel = $('trUnit').value||'ALL', allPt = $('trPt').value==='all', days = +$('trDays').value;
     const last = D.meas.length ? D.meas[D.meas.length-1].d : today();
     const from = addDays(last, -days);
-    const ms = D.meas.filter(m=>m.d>=from && (sel==='ALL'||m.no===sel) && (allPt||isMain(m.pt)));
+    const ms = D.meas.filter(m=>m.d>=from && (sel==='ALL'||m.no===sel) && !isDiff(m.pt) && (allPt||isMain(m.pt)));
     const dates = [...new Set(ms.map(m=>m.d))].sort();
     const keys = [...new Set(ms.map(m=>m.no+(allPt||sel!=='ALL'?' '+m.pt:'')))].sort();
     const ds = keys.map((k,i)=>({label:k, data:dates.map(d=>{ const m=ms.find(x=>x.d===d && (x.no+(allPt||sel!=='ALL'?' '+x.pt:''))===k); return m?+m.a.toFixed(1):null; }),
@@ -1119,8 +1149,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
         '<label>설비 <select class="dcSel">'+DCS.map(d=>'<option'+(d===cur?' selected':'')+'>'+d+'</option>').join('')+'</select></label>'+
         '<span class="dcMsg sync"></span></div>');
       u.pts.forEach(pt=>{
-        const m = latest(u.no,pt);
-        rows.push('<div class="mrow" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-u="'+esc(u.u)+'"><span></span><span class="pt">'+esc(pt)+'</span>'+
+        const m = latest(u.no,pt), sp = spec(u,pt);
+        rows.push('<div class="mrow" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-u="'+esc(u.u)+'"><span></span><span class="pt">'+esc(pt)+(sp?'<br><small class="sync">'+esc(sp.txt)+'</small>':'')+'</span>'+
           '<input type="number" step="0.1" inputmode="decimal" placeholder="'+(m?m.v:'')+'"><span class="sync">'+esc(u.u)+'</span><span class="res-g sync">'+(m?'지난 '+m.v:'')+'</span></div>');
       });
       rows.push('</div>');
@@ -1131,7 +1161,9 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     $('inRows').querySelectorAll('.mrow input').forEach(inp=>inp.addEventListener('input',()=>{
       const r=inp.closest('.mrow'), o=r.querySelector('.res-g');
       if(inp.value===''){ o.textContent=''; return; }
-      const a = absOf({v:+inp.value,u:r.dataset.u}); o.innerHTML = f(a,0)+' mbar '+tag(a);
+      const u = D.units.find(x=>x.no===r.dataset.no), pt = r.dataset.pt, sp = spec(u,pt), v = +inp.value;
+      if(isDiff(pt)){ o.innerHTML = '압력차'+specChk(sp,v); return; }
+      const a = absOf({v,u:r.dataset.u}); o.innerHTML = f(a,0)+' mbar '+tag(a)+specChk(sp,v);
     }));
   }
   async function post(body){
@@ -1219,26 +1251,35 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const DCLIST = ['']; for(let i=1;i<=23;i++) if(i!==14) DCLIST.push('DC'+String(i).padStart(2,'0'));
   $('uDc').innerHTML = DCLIST.map(d=>'<option value="'+d+'">'+(d||'(미설치)')+'</option>').join('');
   const normDc = x => { const m=String(x||'').match(/(\d+)/); return m?'DC'+m[1].padStart(2,'0'):''; };
+  function setTxt(u){ const S=u.set||{}; const p=[];
+    if(has(S,'vh1')||has(S,'vl1')) p.push('상 '+(S.vl1??'-')+'/'+(S.vh1??'-')+(has(S,'ah1')?' 에어'+S.ah1:''));
+    if(has(S,'vh2')||has(S,'vl2')) p.push('하 '+(S.vl2??'-')+'/'+(S.vh2??'-')+(has(S,'ah2')?' 에어'+S.ah2:''));
+    if(has(S,'pu')||has(S,'pl')) p.push('PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+(has(S,'tl')?' 저압'+S.tl:''));
+    if(has(S,'dh')||has(S,'dl')) p.push('차 '+(S.dl??'-')+'~'+(S.dh??'-'));
+    return esc(p.join(' · ')); }
   function drawUnits(){
     $('unitTbl').querySelector('tbody').innerHTML = D.units.map(u=>{
       const ms = D.meas.filter(m=>m.no===u.no&&isMain(m.pt)), m = ms[ms.length-1], h = D.hist.filter(x=>x.no===u.no).slice(-1)[0];
       const stc = u.st==='가동'?'t-sang':u.st==='폐기'?'t-bad':'t-off';
       return '<tr data-no="'+esc(u.no)+'" style="cursor:pointer"><td><b>'+esc(u.no)+'</b></td><td>'+esc(u.mk)+'</td><td>'+esc(u.dc||'—')+'</td><td><span class="tag '+stc+'">'+esc(u.st)+'</span></td><td>'+esc(u.pts.join(', '))+'</td><td>'+esc(u.u)+'</td>'+
-        '<td class="n">'+(m?f(m.a,0):'—')+'</td><td>'+(m?tag(m.a):'')+'</td><td class="mono">'+(m?m.d:'—')+'</td><td>'+(h?'<span class="mono">'+h.d+'</span> '+esc(h.kind):'')+'</td><td style="font-size:.8rem;color:var(--ink-2)">'+esc(u.rem)+'</td></tr>';
+        '<td class="n">'+(m?f(m.a,0):'—')+'</td><td>'+(m?tag(m.a):'')+'</td><td class="mono">'+(m?m.d:'—')+'</td><td>'+(h?'<span class="mono">'+h.d+'</span> '+esc(h.kind):'')+'</td><td style="font-size:.76rem;color:var(--ink-2);min-width:180px">'+setTxt(u)+'</td><td style="font-size:.8rem;color:var(--ink-2)">'+esc(u.rem)+'</td></tr>';
     }).join('');
     $('unitTbl').querySelectorAll('tbody tr').forEach(tr=>tr.addEventListener('click',()=>editUnit(tr.dataset.no)));
   }
+  $('uSet').innerHTML = SETK.map(([k,l,un])=>'<label>'+l+' <small>('+un+')</small><input type="number" step="0.01" data-k="'+k+'"></label>').join('');
+  $('btnDkPts').addEventListener('click',()=>{ $('uPts').value = DK_PTS; $('uU').value='mmHg'; });
   function editUnit(no){
     const u = D.units.find(x=>x.no===no);
     $('uFormT').textContent = u ? no+' 수정' : '설비 추가';
     $('uNo').value = u?u.no:''; $('uNo').readOnly = !!u;
     $('uMk').value = u?u.mk:''; $('uDc').value = u?normDc(u.dc):''; $('uSt').value = u?u.st:'가동';
     $('uPts').value = u?u.pts.join(','):'게이지'; $('uU').value = u?(/mmhg/i.test(u.u)?'mmHg':/mbar/i.test(u.u)?'mbar':'kPaG'):'kPaG'; $('uRem').value = u?u.rem:'';
+    $('uSet').querySelectorAll('input').forEach(i=>{ const S=(u&&u.set)||{}; i.value = has(S,i.dataset.k) ? S[i.dataset.k] : ''; });
     $('uMsg').textContent=''; $('uFormT').scrollIntoView({behavior:'smooth'});
   }
   $('btnUnitNew').addEventListener('click',()=>{ editUnit(null); const n=D.units.map(u=>+(u.no.match(/\d+/)||[0])[0]); $('uNo').value='VC'+(Math.max(0,...n)+1); $('uNo').focus(); });
   $('btnUnit').addEventListener('click', async ()=>{
-    const unit = {no:$('uNo').value.trim().toUpperCase(),mk:$('uMk').value.trim(),dc:$('uDc').value,st:$('uSt').value,pts:$('uPts').value.split(',').map(x=>x.trim()).filter(Boolean).join(','),u:$('uU').value,rem:$('uRem').value.trim(),who:LS.get('vacWho','')};
+    const unit = {no:$('uNo').value.trim().toUpperCase(),mk:$('uMk').value.trim(),dc:$('uDc').value,st:$('uSt').value,pts:$('uPts').value.split(',').map(x=>x.trim()).filter(Boolean).join(','),u:$('uU').value,rem:$('uRem').value.trim(),who:LS.get('vacWho',''),set:Object.fromEntries([...$('uSet').querySelectorAll('input')].filter(i=>i.value!=='').map(i=>[i.dataset.k,+i.value]))};
     if(!unit.no){ $('uMsg').textContent='설비 번호를 입력하세요.'; return; }
     if(!unit.pts){ unit.pts='게이지'; }
     $('uMsg').textContent='저장 중…';
