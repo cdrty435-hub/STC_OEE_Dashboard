@@ -317,6 +317,14 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
 .ugrp .mrow:last-child{border-bottom:0}
 .remEd{border:0;background:none;cursor:pointer;font-size:.85rem;padding:0 2px;opacity:.55}.remEd:hover{opacity:1}
 #eqTbl td.rem b{font-weight:500;color:var(--ink)}
+.hmi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 0 8px}
+.hcell{border-radius:6px;padding:10px 12px;border:1px solid var(--rule-2)}
+.hcell .ht{font-size:.82rem;font-weight:600;margin-bottom:6px}.hcell .ht small{font-weight:400;color:var(--ink-3)}
+.hcell input{width:100%;font-family:'IBM Plex Mono',monospace;font-size:1.3rem;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;text-align:right;background:#fff}
+.hcell .hs{font-size:.74rem;color:var(--ink-2);margin-top:5px}.hcell .res-g{font-size:.78rem;margin-top:3px;min-height:1.2em}
+.c-up{background:#FFF6DC}.c-dn{background:#E7F6E4}.c-pu{background:#F1E9FA}.c-df{background:#FBEAEA}
+.moldres{padding:10px 12px;margin:0 0 10px;background:#EEF4F6;border-left:3px solid var(--vac);border-radius:4px;font-size:.92rem}
+@media(max-width:700px){.hmi{grid-template-columns:1fr 1fr}}
 .chartbox{position:relative;height:380px;padding:10px 16px 16px}
 </style>
 </head>
@@ -980,7 +988,12 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
   const unitKey = u => { u=String(u).toLowerCase().replace(/\s/g,''); return u.indexOf('kpa')===0?'kpag':u.indexOf('mmhg')===0?'mmhg':u==='mbar'?'mbar':u==='%'?'pct':u; };
   const absOf = m => Math.max(0, Math.min(V.atm(), V.toAbs(m.v, unitKey(m.u))));
   const isDiff = pt => /차/.test(pt);
-  const isMain = pt => /흡입|게이지/.test(pt) && !isDiff(pt);
+  const isMain = pt => /게이지|금형측/.test(pt) && !isDiff(pt);
+  const MOLD = '흡입(금형측)', TANK = '탱크압력', DIFF = '압력차(탱크-흡입)';
+  const isDK = u => /대기|DK/i.test(u.mk||'');
+  // DK(대기) 설비는 HMI 화면 항목으로 자동 구성
+  const inPts = u => isDK(u) ? [TANK,'흡입구 상','흡입구 하',DIFF] : u.pts;
+  const stPts = u => isDK(u) ? [TANK,MOLD,'흡입구 상','흡입구 하',DIFF] : u.pts;
   /* 대기(DK) HMI 설정값 */
   const SETK = [['vh1','흡입구 상 진공 HIGH','mmHg'],['vl1','흡입구 상 진공 LOW','mmHg'],['ah1','흡입구 상 에어 HIGH','kg/cm²'],
                 ['vh2','흡입구 하 진공 HIGH','mmHg'],['vl2','흡입구 하 진공 LOW','mmHg'],['ah2','흡입구 하 에어 HIGH','kg/cm²'],
@@ -993,6 +1006,7 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     if(isDiff(pt) && (has(S,'dl')||has(S,'dh'))) return {lo:S.dl??null, hi:S.dh??null, txt:'설정 '+(S.dl??'-')+'~'+(S.dh??'-')};
     if(!isDiff(pt) && /탱크/.test(pt) && (has(S,'pl')||has(S,'pu'))) return {lo:has(S,'tl')?S.tl:S.pl, hi:null, txt:'PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+(has(S,'tl')?' · 저압 '+S.tl:'')};
     if(isDiff(pt) && (has(S,'dl')||has(S,'dh'))) return {lo:S.dl??null, hi:S.dh??null, txt:'설정 '+(S.dl??'-')+'~'+(S.dh??'-')};
+    if(pt===MOLD){ const lo=[S.vl1,S.vl2].filter(x=>x!==undefined&&x!==null&&x!==''); if(lo.length) return {lo:Math.min(...lo), hi:null, txt:'흡입 LOW '+Math.min(...lo)}; return null; }
     const n = /하/.test(pt.replace('흡입',''))?'2':'1';
     if(/흡입구/.test(pt) && (has(S,'vl'+n)||has(S,'vh'+n))) return {lo:S['vl'+n]??null, hi:null, txt:'LOW '+(S['vl'+n]??'-')+' / HIGH '+(S['vh'+n]??'-')};
     return null;
@@ -1046,8 +1060,8 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       const hl = D.hist.filter(h=>h.no===u.no).slice(-1)[0];
       const pen = ' <button class="remEd" data-no="'+esc(u.no)+'" title="비고 수정">✏️</button>';
       if(u.st!=='가동'){ eq.push({no:u.no,mk:u.mk,dc:u.st+(u.dc?' ('+u.dc+')':''),pt:'—',v:null,u:'kpag',rem:(u.rem?'<b>'+esc(u.rem)+'</b>':esc(hl?hl.d+' '+hl.txt:''))+pen}); return; }
-      const dif = u.pts.filter(isDiff).map(pt=>{ const m=latest(u.no,pt), sp=spec(u,pt); return m ? ' · 압력차 <b>'+f(m.v,1)+'</b> mmHg'+(sp?' <span class="sync">('+esc(sp.txt)+')</span>':'')+specChk(sp,m.v) : ''; }).join('');
-      u.pts.filter(pt=>!isDiff(pt)).forEach((pt,k)=>{
+      const dif = stPts(u).filter(isDiff).map(pt=>{ const m=latest(u.no,pt), sp=spec(u,pt); return m ? ' · 압력차 <b>'+f(m.v,1)+'</b> mmHg'+(sp?' <span class="sync">('+esc(sp.txt)+')</span>':'')+specChk(sp,m.v) : ''; }).join('');
+      stPts(u).filter(pt=>!isDiff(pt)).forEach((pt,k)=>{
         const m = latest(u.no,pt), sp = spec(u,pt);
         eq.push({no:u.no,mk:u.mk,dc:u.dc,pt:pt,v:m?m.v:null,nodata:!m,u:unitKey(m?m.u:u.u),sub:k>0,
           rem:'<span class="sync">'+esc(m?'측정 '+m.d+(m.rem&&m.rem!=='초기 기준값'?' · '+m.rem:''):'측정값 없음')+'</span>'+
@@ -1148,6 +1162,18 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
       rows.push('<div class="ugrp" data-no="'+u.no+'"><div class="uhead"><b>'+u.no+'</b> <span class="sync">'+esc(u.mk)+'</span>'+
         '<label>설비 <select class="dcSel">'+DCS.map(d=>'<option'+(d===cur?' selected':'')+'>'+d+'</option>').join('')+'</select></label>'+
         '<span class="dcMsg sync"></span></div>');
+      if(isDK(u)){
+        const S = u.set||{}, cell = (pt,cls,title,hint) => { const m=latest(u.no,pt);
+          return '<div class="hcell '+cls+'" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-u="mmHg"><div class="ht">'+title+'</div>'+
+            '<input type="number" step="0.1" inputmode="decimal" placeholder="'+(m?m.v:'')+'"><div class="hs">'+hint+'</div><div class="res-g">'+(m?'지난 '+m.v:'')+'</div></div>'; };
+        rows.push('<div class="hmi">'+
+          cell('흡입구 상','c-up','흡입구 상 · 진공압력 <small>mmHg</small>','LOW '+(S.vl1??'-')+' / HIGH '+(S.vh1??'-'))+
+          cell('흡입구 하','c-dn','흡입구 하 · 진공압력 <small>mmHg</small>','LOW '+(S.vl2??'-')+' / HIGH '+(S.vh2??'-'))+
+          cell(TANK,'c-pu','진공펌프 · 탱크압력 <small>mmHg</small>','PUMP '+(S.pl??'-')+'~'+(S.pu??'-')+' · 저압 '+(S.tl??'-'))+
+          cell(DIFF,'c-df','흡입압력 차이값 <small>(탱크압−흡입압)</small>','설정 '+(S.dl??'-')+'~'+(S.dh??'-'))+
+          '</div><div class="moldres" data-no="'+u.no+'"></div>');
+        rows.push('</div>'); return;
+      }
       u.pts.forEach(pt=>{
         const m = latest(u.no,pt), sp = spec(u,pt);
         rows.push('<div class="mrow" data-no="'+u.no+'" data-pt="'+esc(pt)+'" data-u="'+esc(u.u)+'"><span></span><span class="pt">'+esc(pt)+(sp?'<br><small class="sync">'+esc(sp.txt)+'</small>':'')+'</span>'+
@@ -1158,6 +1184,19 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     $('inRows').innerHTML = rows.join('') || '<div class="sync">가동 중인 설비가 없습니다.</div>';
     $('inRows').querySelectorAll('.ugrp').forEach(g=>{ const u=D.units.find(x=>x.no===g.dataset.no), sel=g.querySelector('.dcSel');
       sel.addEventListener('change',()=>{ g.querySelector('.dcMsg').textContent = sel.value!==norm(u.dc) ? '⚠ '+(u.dc||'—')+' → '+sel.value+' 이설로 저장됩니다' : ''; }); });
+    // 흡입(금형측) = 탱크압력 − 압력차
+    const moldCalc = g => { const box=g.querySelector('.moldres'); if(!box) return null;
+      const tv=g.querySelector('[data-pt="'+TANK+'"] input').value, dv=g.querySelector('[data-pt="'+DIFF+'"] input').value;
+      if(tv===''||dv===''){ box.innerHTML='<span class="sync">흡입(금형측) = 탱크압력 − 흡입압력 차이값 · 두 값을 넣으면 자동 계산됩니다</span>'; return null; }
+      const v = +(+tv - +dv).toFixed(1), a = absOf({v,u:'mmHg'}), u = D.units.find(x=>x.no===g.dataset.no);
+      box.innerHTML = '흡입(금형측) = '+tv+' − '+dv+' = <b>'+v+' mmHg</b> → <b>'+f(a,0)+' mbar</b> '+tag(a)+specChk(spec(u,MOLD),v);
+      return v; };
+    $('inRows').querySelectorAll('.ugrp').forEach(g=>{ moldCalc(g); g.querySelectorAll('.hcell input').forEach(i=>i.addEventListener('input',()=>{ moldCalc(g);
+      const c=i.closest('.hcell'), o=c.querySelector('.res-g'), pt=c.dataset.pt, u=D.units.find(x=>x.no===c.dataset.no), v=+i.value;
+      if(i.value===''){ o.textContent=''; return; }
+      if(isDiff(pt)){ o.innerHTML = specChk(spec(u,pt),v)||' '; return; }
+      const a = absOf({v,u:'mmHg'}); o.innerHTML = f(a,0)+' mbar '+tag(a)+specChk(spec(u,pt),v); })); });
+    window.__moldCalc = moldCalc;
     $('inRows').querySelectorAll('.mrow input').forEach(inp=>inp.addEventListener('input',()=>{
       const r=inp.closest('.mrow'), o=r.querySelector('.res-g');
       if(inp.value===''){ o.textContent=''; return; }
@@ -1173,8 +1212,9 @@ table.std td{padding:8px 10px;border-bottom:1px solid var(--rule-2);vertical-ali
     const j = await r.json(); if(!j.ok){ if(/PIN/.test(j.error)){ PIN=''; LS.set('vacPin',''); } throw new Error(j.error); } return j;
   }
   $('btnSave').addEventListener('click', async ()=>{
-    const rows = [...$('inRows').querySelectorAll('.mrow')].filter(r=>r.querySelector('input').value!=='')
+    const rows = [...$('inRows').querySelectorAll('.mrow, .hcell')].filter(r=>r.querySelector('input').value!=='')
       .map(r=>({no:r.dataset.no,pt:r.dataset.pt,dc:r.closest('.ugrp').querySelector('.dcSel').value,u:r.dataset.u,v:+r.querySelector('input').value}));
+    $('inRows').querySelectorAll('.ugrp').forEach(g=>{ const v = window.__moldCalc(g); if(v!==null) rows.push({no:g.dataset.no,pt:MOLD,dc:g.querySelector('.dcSel').value,u:'mmHg',v,rem:'탱크−압력차 자동'}); });
     if(!rows.length){ $('inMsg').textContent='입력한 값이 없습니다.'; return; }
     LS.set('vacWho',$('inWho').value);
     $('inMsg').textContent='저장 중…';
