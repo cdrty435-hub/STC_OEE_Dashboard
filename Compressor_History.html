@@ -1932,9 +1932,10 @@ function l3Label(c, lv){
   ['R','S','T'].forEach((p,i)=>{
     const x = 34 + i*196, v = r ? ampVal(r,p) : null, j = v===null ? null : ampJudge(v, c.serial);
     g.textAlign = 'left'; g.fillStyle = {R:'#dc2626',S:'#ca8a04',T:'#2563eb'}[p]; g.font = 'bold 38px sans-serif'; g.fillText(p, x, 238);
-    g.fillStyle = j==='hi' ? COLS.hi : j==='lo' ? COLS.lo : v===null ? '#9ca3af' : '#111827'; g.font = 'bold 46px sans-serif'; g.fillText(v===null ? '-' : (Math.round(v*10)/10).toString(), x+32, 240);
+    const txt = v===null ? '-' : (Math.round(v*10)/10).toString();
+    g.fillStyle = j==='hi' ? COLS.hi : j==='lo' ? COLS.lo : v===null ? '#9ca3af' : '#111827'; g.font = 'bold 44px sans-serif'; g.fillText(txt, x+30, 240);
+    if(v!==null){ const w = g.measureText(txt).width; g.fillStyle = '#6b7280'; g.font = 'bold 30px sans-serif'; g.fillText('A', x+30+w+5, 242); }   // 암페어 단위
   });
-  g.textAlign = 'right'; g.fillStyle = '#9ca3af'; g.font = '500 26px sans-serif'; g.fillText('A', 620, 268);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false}));
   sp.scale.set(2.9, 1.36, 1); sp.renderOrder = 10; return sp;
