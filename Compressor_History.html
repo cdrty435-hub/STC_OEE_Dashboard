@@ -560,10 +560,10 @@ tr.editing td{background:#fff7e6 !important;}
   <section id="tab-3d" class="tabpane">
     <div class="card">
       <div class="card-title"><span class="dot" style="background:#ef4444"></span>3D 레이아웃 · 알림 / ผัง 3D · การแจ้งเตือน
-        <span style="font-size:10px;color:#9ca3af;font-weight:400;">알림 = 🌡 온도 (주의 <b id="l3Warn"></b>℃ · 위험 <b id="l3Dang"></b>℃) · ⚡ 전기 (R·S·T 타겟 ± 허용 %, 불평형률 5% 이상) — 마우스로 돌리기·확대, 설비를 누르면 상세</span></div>
+        <span style="font-size:10px;color:#9ca3af;font-weight:400;">알림 = 🌡 온도 (주의 <b id="l3Warn"></b>℃ · 위험 <b id="l3Dang"></b>℃) · ⚡ 전기 (R·S·T 타겟 ± 허용 %, 불평형률 5% 이상) · 설비 위 표시등 = R · S · T · ℃ — 마우스로 돌리기·확대, 설비를 누르면 상세</span></div>
       <div class="l3-wrap">
         <div class="l3-view"><div id="l3Canvas"></div><div id="l3Tip"></div>
-          <div class="l3-leg"><span><i style="background:#22c55e"></i>정상</span><span><i style="background:#f59e0b"></i>주의</span><span><i style="background:#ef4444"></i>위험</span><span><i style="background:#9ca3af"></i>데이터 없음</span><span>위 표시등 3개 = R · S · T</span>
+          <div class="l3-leg"><span><i style="background:#22c55e"></i>정상</span><span><i style="background:#f59e0b"></i>주의</span><span><i style="background:#ef4444"></i>위험</span><span><i style="background:#9ca3af"></i>데이터 없음</span><span>위 표시등 4개 = R · S · T · ℃</span>
             <button class="mini-btn" onclick="l3Reset()">↺ 전체 보기</button><button class="mini-btn" onclick="l3Full()">⛶ 전체 화면</button></div></div>
         <div class="l3-side"><div class="l3-sh">🔔 알림 <span id="l3Cnt"></span></div><div id="l3Alerts"></div></div>
       </div>
@@ -1967,11 +1967,18 @@ function l3Unit(c, lv){
   tank.position.set(W/2+0.45, 0.65, 0); tank.castShadow = true; grp.add(tank);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.45, 40), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity: lv==='ok'||lv==='none' ? 0.35 : 0.8, side:THREE.DoubleSide}));
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.03; grp.add(ring);
-  /* 위 표시등 3개 = 왼쪽부터 R · S · T (타겟 ± 허용 % 기준 색) */
-  const ra = ampLatest(c.serial);
-  ['R','S','T'].forEach((p,i)=>{ const v = ra ? ampVal(ra,p) : null, j = v===null ? null : ampJudge(v, c.serial);
-    const lc = v===null ? 0x9ca3af : j==='hi' ? 0xef4444 : j==='lo' ? 0xf59e0b : 0x22c55e;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), new THREE.MeshBasicMaterial({color:lc})); m.position.set((i-1)*0.48, H + 0.1, 0); grp.add(m); });
+  /* 위 표시등 4개 = 왼쪽부터 R · S · T (타겟 ± 허용 % 기준 색) + 온도 (주의·위험 ℃ 기준 색) — 윗면·앞면에 글자 */
+  const ra = ampLatest(c.serial), tv = getLatestReading(c.serial,'tempVal'), tst = tempStatus(tv);
+  const lampTex = (txt, hex) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    g.fillStyle = '#'+hex.toString(16).padStart(6,'0'); g.fillRect(0,0,128,128);
+    g.fillStyle = '#ffffff'; g.font = 'bold '+(txt.length>1?64:92)+'px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 70);
+    const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4; return new THREE.MeshBasicMaterial({map:tx}); };
+  const lamps = ['R','S','T'].map(p=>{ const v = ra ? ampVal(ra,p) : null, j = v===null ? null : ampJudge(v, c.serial);
+    return [p, v===null ? 0x9ca3af : j==='hi' ? 0xef4444 : j==='lo' ? 0xf59e0b : 0x22c55e]; });
+  lamps.push(['℃', !tst ? 0x9ca3af : tst.status==='danger' ? 0xef4444 : tst.status==='warn' ? 0xf59e0b : 0x22c55e]);
+  lamps.forEach(([txt,lc],i)=>{ const side = new THREE.MeshBasicMaterial({color:lc}), face = lampTex(txt, lc);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.36), [side, side, face, side, face, side]);
+    m.position.set((i-1.5)*0.42, H + 0.11, 0); grp.add(m); });
   const lab = l3Label(c, lv); lab.position.set(0, H + 1.15, 0); grp.add(lab);
   grp.userData = { serial:c.serial, lv, ring, band, H };
   return grp;
