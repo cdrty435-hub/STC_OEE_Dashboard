@@ -618,8 +618,24 @@ function load(silent) {
 }
 
 // ---------- 그리기 ----------
+/* 호기 미기재(기타) 기록 중 5S 글은 자동으로 5S 줄로 — 화면·일일 보고서 표시 기준 (시트 기록은 그대로) */
+const FIVE_RE = /(^|[^0-9A-Za-z])(5\s*[SsＳ](?![A-Za-z])|5ส)|정리\s*[·,.]?\s*정돈|5\s*에스/;
+function autoFive(J) {
+  if (!J || !J.others) return J;
+  Object.keys(J.others).forEach(k => {
+    const L = J.others[k] || [], keep = [];
+    L.forEach(n => {
+      const t = [n.text, n.ko, n.en].filter(Boolean).join(' ');
+      if (!n.moved && FIVE_RE.test(t)) { n.auto5s = true; ((J.fives = J.fives || {})[k] = J.fives[k] || []).push(n); }
+      else keep.push(n);
+    });
+    J.others[k] = keep;
+  });
+  return J;
+}
 function render(data) {
   setTimeout(updTrashN, 0);
+  autoFive(data);
   if (VIEW === 'week' && data.view !== 'week') {
     $('loading').textContent = '주간 데이터를 받지 못했습니다. Apps Script를 「새 버전」으로 다시 배포해 주세요.'; return;
   }
@@ -1557,7 +1573,7 @@ function repData(ym) {
   if (REP_CACHE[ym]) return Promise.resolve(REP_CACHE[ym]);
   if (window.SAMPLE && !API_URL) return Promise.resolve(window.SAMPLE);
   if (window.SAMPLE) return Promise.resolve(window.SAMPLE);
-  return fetch(API_URL + '?api=loss&ym=' + ym).then(r => r.json()).then(j => (REP_CACHE[ym] = typeof j === 'string' ? JSON.parse(j) : j));
+  return fetch(API_URL + '?api=loss&ym=' + ym).then(r => r.json()).then(j => (REP_CACHE[ym] = autoFive(typeof j === 'string' ? JSON.parse(j) : j)));
 }
 function openReport(d) {
   d = d || (SEL && VIEW === 'month' ? SEL.split('|')[1] : today());
