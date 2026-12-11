@@ -736,10 +736,10 @@ const COMP_MASTER = [
   {serial:'WUX281930',  plant:'FAC1', name:'AIR COMPRESSOR 3', model:'GA75PA85', maker:'WUXI',    fac:'E', install:'202004',  power:'75kW/0.85Mpa'},
   {serial:'AP75160043H',plant:'FAC1', name:'AIR COMPRESSOR 4', model:'APL75',    maker:'AIRPLUS', fac:'E', install:'201612',  power:'75kW/0.85Mpa'},
   {serial:'LS75120561H',plant:'FAC1', name:'AIR COMPRESSOR 5', model:'LSG75',    maker:'AIRPLUS', fac:'E', install:'201208',  power:'75kW/0.95Mpa'},
-  // ▼ 신규 3대 — serial은 구글시트 'Serial number'에 입력하는 값과 똑같이 바꿔 주세요
-  {serial:'COMP6_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 6', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
-  {serial:'COMP7_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 7', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
-  {serial:'COMP8_SERIAL', plant:'FAC2', name:'AIR COMPRESSOR 8', model:'-', maker:'-', fac:'-', install:'-', power:'-'},
+  // ▼ FAC2 3대 — Facility Management 2 「표1_2」 기준 (Serial number = 점검 시트에 입력하는 값과 똑같이)
+  {serial:'AP75190150H',plant:'FAC2', name:'AIR COMPRESSOR 6', model:'APD75',    maker:'AIRPLUS', fac:'-', install:'201908',  power:'75kW'},
+  {serial:'EQ03711067', plant:'FAC2', name:'AIR COMPRESSOR 7', model:'EQ37',     maker:'나우테크', fac:'-', install:'202409',  power:'37kW'},
+  {serial:'LS37120694H',plant:'FAC2', name:'AIR COMPRESSOR 8', model:'LSG37',    maker:'AIRPLUS', fac:'-', install:'201208',  power:'37kW'},
 ];
 
 // 온도 판정 기준 (℃) — 현장 기준에 맞게 조정
@@ -782,6 +782,18 @@ if(typeof ChartDataLabels!=='undefined'){
   Chart.defaults.set('plugins.datalabels',{display:false});
 }
 
+
+/* 임시 시리얼(COMP6_SERIAL 등)로 저장해 둔 교체이력·주기·미터리셋을 실제 시리얼로 옮김 (한 번만, 실제 값이 없을 때만) */
+(function migrateTmpSerial(){
+  const MAP = { COMP6_SERIAL:'AP75190150H', COMP7_SERIAL:'EQ03711067', COMP8_SERIAL:'LS37120694H' };
+  try{
+    for(let i=localStorage.length-1;i>=0;i--){
+      const k = localStorage.key(i); if(!k) continue;
+      Object.keys(MAP).forEach(t=>{ if(k.indexOf('_'+t+'_')>0){ const nk = k.replace('_'+t+'_','_'+MAP[t]+'_');
+        if(localStorage.getItem(nk)===null) localStorage.setItem(nk, localStorage.getItem(k)); localStorage.removeItem(k); } });
+    }
+  }catch(e){}
+})();
 
 let COMP_DATA = [];
 let charts = {};
