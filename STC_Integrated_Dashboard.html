@@ -185,6 +185,13 @@ table.fc-t .tot{background:#eef2f7;font-weight:800;}
   font-size:12.5px;font-weight:600;color:#37414b;padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left;margin-bottom:1px;line-height:1.35;}
 .f2-side button:hover{background:#eef2f7;color:#1e3c72;}
 .f2-side button.on{background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;box-shadow:0 2px 6px rgba(30,60,114,.28);}
+.f2-side button .tx{flex:1;text-align:left;} .f2-srcs{display:inline-flex;gap:2px;}
+.f2-src{display:inline-block;font-size:9px;font-weight:800;line-height:1;padding:3px 5px;border-radius:4px;letter-spacing:.3px;vertical-align:1px;}
+.f2-src.qc{background:#dbeafe;color:#1d4ed8;} .f2-src.io{background:#ffedd5;color:#c2410c;} .f2-src.pqc{background:#ccfbf1;color:#0f766e;} .f2-src.iqc{background:#f3e8ff;color:#7e22ce;}
+.f2-side button.on .f2-src{box-shadow:0 0 0 1px rgba(255,255,255,.6);}
+.f2-srcbox{border:1px solid #e5e7eb;border-radius:8px;padding:7px 8px;margin:0 0 8px;background:#fafbfc;font-size:11px;line-height:1.35;}
+.f2-srcbox>div{margin-bottom:5px;} .f2-srcbox b{margin-left:5px;color:#1f2937;} .f2-srcbox small{display:block;color:#6b7280;font-size:10px;margin-top:2px;}
+.f2-srcbox .nt{color:#9ca3af;font-size:10px;margin:0;}
 .f2-side .ic{width:20px;text-align:center;}
 .f2-main{flex:1 1 auto;min-width:0;padding:0 0 30px;}
 #panel-f2ov .f2-main .ov{max-width:none;}
@@ -3380,6 +3387,11 @@ const F2_VIEWS = [
   { id:'link',   icon:'🔗', sec:'f2.sec.act' },
   { id:'act',    icon:'🛠️', sec:'f2.sec.act' }
 ];
+/* 메뉴별 데이터 출처 — QC = 품질 데이터(F2_MCT_Q·F2_OQC_Q·F2_품번일별·F2_불량상세) · PQC = CTQ STATE 5/9 · IO = 생산 In-Out(F2_생산실적·F2_설비일별) · IQC = IQC_수입검사 */
+const F2_SRC_OF = { dash:['QC'], layout:['IO'], improve:['QC'], iqcp:['IQC'], qty:['QC','IO'], daily:['QC'], week:['QC'], month:['QC'], pqc:['PQC'],
+                    pdaily:['IO'], pweek:['IO'], pmonth:['IO'], link:['IO','QC'] };
+const F2_SEC_SRC = { 'f2.sec.rep':'QC', 'f2.sec.prod':'IO' };
+const F2_SRC_TIP = { QC:'품질 데이터 — F2_MCT_Q · F2_OQC_Q · F2_품번일별 · F2_불량상세', IO:'생산 데이터 — F2_생산실적 · F2_설비일별 (In-Out)', PQC:'CTQ STATE 5 · CTQ STATE 9', IQC:'IQC_수입검사' };
 let F2_VIEW = (()=>{ try{ return localStorage.getItem('stc_f2_view') || 'dash'; }catch(e){ return 'dash'; } })();
 const F2_SEL = { daily:'', week:'', month:'', part:'' };
 function f2SetView(v){ F2_VIEW = v; try{ localStorage.setItem('stc_f2_view', v); }catch(e){} renderF2(); }
@@ -3877,9 +3889,17 @@ function renderF2(){
   if(week) F2_TOPWK = topKey;
   const y = host.scrollTop;   /* 스크롤은 패널 전체 (FAC1 과 같은 방식) */
   let secPrev = '';
-  const side = `<aside class="f2-side">` + F2_VIEWS.map(v=>{
-      const h = v.sec!==secPrev ? `<div class="f2-sec">${T(v.sec)}</div>` : ''; secPrev = v.sec;
-      return h + `<button class="${v.id===F2_VIEW?'on':''}" onclick="f2SetView('${v.id}')"><span class="ic">${v.icon}</span>${T('f2.v.'+v.id)}</button>`;
+  /* 메뉴마다 데이터 출처 표시 — QC(품질 데이터) / IO(생산 In-Out 데이터)는 서로 다른 원본이라 숫자가 다를 수 있음 */
+  const lastQC = (()=>{ try{ const d = f2Dates(); return d[d.length-1] || '–'; }catch(e){ return '–'; } })();
+  const lastIO = (()=>{ try{ const d = f2pDates(); return d[d.length-1] || '–'; }catch(e){ return '–'; } })();
+  const srcBox = `<div class="f2-srcbox">
+      <div><span class="f2-src qc">QC</span><b>품질 데이터</b><small>F2_MCT_Q · F2_OQC_Q · F2_품번일별 · F2_불량상세 · CTQ STATE · 마지막 ${lastQC}</small></div>
+      <div><span class="f2-src io">IO</span><b>생산 데이터 (In-Out)</b><small>F2_생산실적 · F2_설비일별 · 마지막 ${lastIO}</small></div>
+      <div class="nt">두 원본은 입력 경로가 달라 수량·날짜가 다를 수 있습니다</div></div>`;
+  const side = `<aside class="f2-side">` + srcBox + F2_VIEWS.map(v=>{
+      const h = v.sec!==secPrev ? `<div class="f2-sec">${T(v.sec)}${F2_SEC_SRC[v.sec] ? ` <span class="f2-src ${F2_SEC_SRC[v.sec].toLowerCase()}">${F2_SEC_SRC[v.sec]}</span>` : ''}</div>` : ''; secPrev = v.sec;
+      const src = F2_SRC_OF[v.id] || [];
+      return h + `<button class="${v.id===F2_VIEW?'on':''}" onclick="f2SetView('${v.id}')" title="${src.map(x=>F2_SRC_TIP[x]).join(' + ')}"><span class="ic">${v.icon}</span><span class="tx">${T('f2.v.'+v.id)}</span>${src.length?`<span class="f2-srcs">${src.map(x=>`<span class="f2-src ${x.toLowerCase()}">${x}</span>`).join('')}</span>`:''}</button>`;
     }).join('') + `</aside>`;
   const st = f2Status();
   let body;
