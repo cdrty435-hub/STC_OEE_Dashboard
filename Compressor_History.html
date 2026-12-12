@@ -798,9 +798,11 @@ const COMP_MASTER = [
   {serial:'LS75120561H',plant:'FAC1', name:'AIR COMPRESSOR 5', model:'LSG75',    maker:'AIRPLUS', fac:'E', install:'201208',  power:'75kW/0.95Mpa'},
   // ▼ FAC2 3대 — Facility Management 2 「표1_2」 기준 (Serial number = 점검 시트에 입력하는 값과 똑같이)
   {serial:'AP75190150H',plant:'FAC2', name:'AIR COMPRESSOR 6', model:'APD75',    maker:'AIRPLUS', fac:'-', install:'201908',  power:'75kW'},
-  {serial:'EQ03711067', plant:'FAC2', name:'AIR COMPRESSOR 7', model:'EQ37',     maker:'나우테크', fac:'-', install:'202409',  power:'37kW'},
+  {serial:'EQ03711067', plant:'FAC2', name:'AIR COMPRESSOR 7', model:'EQ37',     maker:'나우테크', fac:'-', install:'202409',  power:'37kW', off:true, offWhy:'미가동 — 관리 제외 (전류·3D·알림·보고서)'},
   {serial:'LS37120694H',plant:'FAC2', name:'AIR COMPRESSOR 8', model:'LSG37',    maker:'AIRPLUS', fac:'-', install:'201208',  power:'37kW'},
 ];
+/* 관리 대상 = 미가동(off) 호기 제외 — 설비 현황 카드에는 「미가동」으로만 표시 */
+const COMP_ACTIVE = () => COMP_MASTER.filter(c=>!c.off);
 
 // 온도 판정 기준 (℃) — 현장 기준에 맞게 조정
 const TEMP_WARN   = 95;   // 이 값 이상 → 주의(노랑)
@@ -1537,6 +1539,14 @@ function renderCompCards() {
       :'<span style="background:#d1fae5;color:#047857;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">🟢 정상<small style="display:block;font-size:9px;font-family:Sarabun;">ปกติ</small></span>';
 
     const selected = curComp===comp.serial?' selected':'';
+    /* 미가동 호기 — 회색 카드 · 「미가동」 표시만 (부품·전류·알림 관리 제외) */
+    if(comp.off) return groupHead + `<div class="dc-card${selected}" onclick="selectComp('${comp.serial}')" style="border-top:3px solid #9ca3af;opacity:.6;background:#f8fafc;">
+      <div class="dc-header"><div><div class="dc-name">${comp.name}</div>
+        <div style="font-size:10px;color:#9ca3af;">${comp.serial} | ${comp.plant}</div></div>
+        <span style="background:#e5e7eb;color:#4b5563;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;">⏸ 미가동<small style="display:block;font-size:9px;font-family:Sarabun;">ไม่ได้ใช้งาน</small></span></div>
+      <div style="font-size:10px;color:#9ca3af;margin:4px 0 8px;">${comp.model} | ${comp.power}</div>
+      <div style="font-size:12px;color:#6b7280;line-height:1.6;">${comp.offWhy||'미가동 — 관리 제외'}</div>
+      <div style="font-size:10px;color:#9ca3af;margin-top:6px;">점검 ${rowCount}회 · 최근 ${lastDate}</div></div>`;
 
     // 가장 임박한 부품
     let nearestPart = null, nearestRemain = Infinity;
@@ -1820,13 +1830,13 @@ function renderAmp(){
       `<button type="button" class="${all3?'on':''}" onclick="ampTogPh('rst')" title="R·S·T 세 상 모두 선택">R·S·T 전체</button>`; }
   seg('ampRange', [[30,'30일'],[90,'90일'],[365,'1년'],[0,'전체']], AMP.range, 'range');
   const sel = document.getElementById('ampComp');
-  sel.innerHTML = '<option value="">전체 호기</option>' + COMP_MASTER.map(c=>`<option value="${c.serial}"${c.serial===AMP.comp?' selected':''}>${c.name.replace('AIR COMPRESSOR','COMP')} (${c.plant})</option>`).join('');
+  sel.innerHTML = '<option value="">전체 호기</option>' + COMP_ACTIVE().map(c=>`<option value="${c.serial}"${c.serial===AMP.comp?' selected':''}>${c.name.replace('AIR COMPRESSOR','COMP')} (${c.plant})</option>`).join('');
   document.getElementById('ampTolAll').value = AMP.tol;
   // 표
   const f1 = v => v===null||v===undefined ? '–' : (Math.round(v*10)/10).toFixed(1);
   const cell = (v, serial) => { const j = ampJudge(v, serial); return `<td class="amp-v ${j||''}">${f1(v)}</td>`; };
   let h = '<tr><th>호기</th><th>공장</th><th>최근 측정</th><th>R (A)</th><th>S (A)</th><th>T (A)</th><th>평균 (A)</th><th>불평형률</th><th>타겟 (A)</th><th>허용 ±%</th><th>범위 (A)</th><th>상태</th></tr>';
-  COMP_MASTER.forEach(c=>{
+  COMP_ACTIVE().forEach(c=>{
     const r = ampLatest(c.serial), g = ampTgt(c.serial), o = AMP.tgt[c.serial] || {};
     const vs = r ? [r.ampR, r.ampS, r.ampT] : [null,null,null], av = r ? ampAvg(r) : null, ub = r ? ampUnbal(r) : null;
     const js = vs.map(v=>ampJudge(v, c.serial)), bad = js.filter(j=>j==='hi'||j==='lo').length;
@@ -1846,7 +1856,7 @@ function renderAmp(){
 function renderAmpChart(){
   destroyChart('ampChart');
   const from = AMP.range ? fmtDate(new Date(Date.now() - AMP.range*864e5)) : '0000';
-  const comps = AMP.comp ? COMP_MASTER.filter(c=>c.serial===AMP.comp) : COMP_MASTER;
+  const comps = AMP.comp ? COMP_MASTER.filter(c=>c.serial===AMP.comp) : COMP_ACTIVE();
   const rows = COMP_DATA.filter(r=>r.date>=from && comps.some(c=>c.serial===r.serial) && (r.ampR!==null||r.ampS!==null||r.ampT!==null));
   const days = [...new Set(rows.map(r=>r.date))].sort();
   const dayAvg = (serial, ph) => days.map(d=>{ const v = rows.filter(r=>r.serial===serial && r.date===d).map(r=>ampVal(r,ph)).filter(x=>x!==null); return v.length ? +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : null; });
@@ -1912,9 +1922,9 @@ function compLevel(serial){
 const L3_GAP = 3.5, L3_Z1 = -3.4, L3_Z2 = 3.4;
 const L3_POS = {
   'AIR COMPRESSOR 1':[-L3_GAP*2,L3_Z1], 'AIR COMPRESSOR 2':[-L3_GAP,L3_Z1], 'AIR COMPRESSOR 3':[0,L3_Z1], 'AIR COMPRESSOR 4':[L3_GAP,L3_Z1], 'AIR COMPRESSOR 5':[L3_GAP*2,L3_Z1],
-  'AIR COMPRESSOR 6':[-L3_GAP,L3_Z2], 'AIR COMPRESSOR 7':[0,L3_Z2], 'AIR COMPRESSOR 8':[L3_GAP,L3_Z2],
+  'AIR COMPRESSOR 6':[-L3_GAP/2,L3_Z2], 'AIR COMPRESSOR 8':[L3_GAP/2,L3_Z2],   // 7호기 미가동 → 3D 제외
 };
-const L3_ROOMS = [{name:'FAC1 컴프레서실', x:0.2, z:L3_Z1, w:L3_GAP*5+0.6, d:4.4}, {name:'FAC2 컴프레서실', x:0.2, z:L3_Z2, w:L3_GAP*3+0.6, d:4.4}];
+const L3_ROOMS = [{name:'FAC1 컴프레서실', x:0.2, z:L3_Z1, w:L3_GAP*5+0.6, d:4.4}, {name:'FAC2 컴프레서실', x:0.2, z:L3_Z2, w:L3_GAP*2+0.6, d:4.4}];
 const L3_COL = {ok:0x22c55e, warn:0xf59e0b, danger:0xef4444, none:0x9ca3af};
 let L3 = null;
 function l3Load(){
@@ -2038,7 +2048,7 @@ function render3D(){
       L3.needFit = true; loop();
     }
     L3.units.forEach(u=>L3.scene.remove(u)); L3.units = [];
-    COMP_MASTER.forEach((c,i)=>{ const p = L3_POS[c.name] || [-10 + i*3, 6]; const u = l3Unit(c, compLevel(c.serial)); u.position.set(p[0], 0, p[1]); L3.scene.add(u); L3.units.push(u); });
+    COMP_ACTIVE().forEach((c,i)=>{ const p = L3_POS[c.name] || [-10 + i*3, 6]; const u = l3Unit(c, compLevel(c.serial)); u.position.set(p[0], 0, p[1]); L3.scene.add(u); L3.units.push(u); });
   }).catch(()=>{ box.innerHTML = '<div style="padding:40px;text-align:center;color:#b91c1c">3D 라이브러리를 불러오지 못했습니다 (인터넷 연결 확인)</div>'; });
 }
 /* 전체가 화면에 꽉 차도록 카메라 맞춤 (창 크기·전체화면에 맞춰 다시 계산) */
@@ -2060,10 +2070,10 @@ document.addEventListener('fullscreenchange', ()=>{ if(L3) setTimeout(()=>{ L3.n
 function l3Open(serial){ showTab('tab-status'); selectComp(serial); setTimeout(()=>{ const el = document.getElementById('compDetailPanel'); if(el) el.scrollIntoView({behavior:'smooth'}); }, 100); }
 function l3Alerts(){
   const L = [];
-  COMP_MASTER.forEach(c=>compAlerts(c.serial).forEach(a=>L.push(Object.assign({c}, a))));
+  COMP_ACTIVE().forEach(c=>compAlerts(c.serial).forEach(a=>L.push(Object.assign({c}, a))));
   L.sort((a,b)=>(a.lv==='danger'?0:1)-(b.lv==='danger'?0:1));
   document.getElementById('l3Cnt').innerHTML = L.length ? `<span style="color:#b91c1c">${L.filter(a=>a.lv==='danger').length} 위험</span> · <span style="color:#b45309">${L.filter(a=>a.lv==='warn').length} 주의</span>` : '';
-  const noT = COMP_MASTER.filter(c=>ampLatest(c.serial) && !ampTgt(c.serial).t).map(c=>c.name.replace('AIR COMPRESSOR','COMP '));
+  const noT = COMP_ACTIVE().filter(c=>ampLatest(c.serial) && !ampTgt(c.serial).t).map(c=>c.name.replace('AIR COMPRESSOR','COMP '));
   document.getElementById('l3Alerts').innerHTML = (L.length ? L.map(a=>`<div class="l3-al ${a.lv}" onclick="l3Open('${a.c.serial}')"><b>${a.c.name}</b> <small>${a.c.plant}</small><br>${a.msg}</div>`).join('')
     : '<div style="color:#047857;font-size:12px;padding:6px 2px">✅ 알림 없음 — 온도·전기 모두 정상</div>') +
     (noT.length ? `<div style="font-size:11px;color:#6b7280;margin-top:8px;line-height:1.5">⚡ 전류 타겟 미설정: ${noT.join(', ')}<br><a href="#" onclick="showTab('tab-amp');return false;">5. 전류 (R·S·T)에서 타겟 입력 →</a></div>` : '');
@@ -2106,7 +2116,7 @@ function renderPartsMatrix(){
   const tb = document.getElementById('partsMatrix'); if(!tb) return;
   const head = '<thead><tr><th>호기<small>เครื่อง</small></th><th>현재(H)<small>ชั่วโมง</small></th>' +
     PARTS_CYCLE.map(p=>`<th>${p.name}<small>${p.nameTh}</small></th>`).join('') + '</tr></thead>';
-  const body = COMP_MASTER.map(c=>{
+  const body = COMP_ACTIVE().map(c=>{
     const cur = getLatestHours(c.serial);
     const cells = PARTS_CYCLE.map(p=>{
       if(!cur) return `<td class="pmx" onclick="openPartModal('${c.serial}','${p.id}')"><span style="color:#9ca3af">- 점검 데이터 없음 -</span></td>`;
@@ -2168,7 +2178,7 @@ function renderWeekly(){
   const workDays = new Set(wkRows.map(r=>r.date)).size;
 
   // 호기별 집계
-  const units = COMP_MASTER.map(c=>{
+  const units = COMP_ACTIVE().map(c=>{
     const rows = wkRows.filter(r=>r.serial===c.serial).sort((a,b)=>a.date.localeCompare(b.date));
     const hrs  = rows.filter(r=>r.hours>0).map(r=>r.hours);
     const prev = COMP_DATA.filter(r=>r.serial===c.serial && r.hours>0 && r.date<wk.start).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -2200,14 +2210,14 @@ function renderWeekly(){
   // 부품 교체 예정 (초과 또는 28일 이내)
   const limit = new Date(new Date(wk.end).getTime()+28*86400000).toISOString().slice(0,10);
   const due = [];
-  COMP_MASTER.forEach(c=>{ if(!getLatestHours(c.serial)) return;
+  COMP_ACTIVE().forEach(c=>{ if(!getLatestHours(c.serial)) return;
     PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
       if(st.remain<=0 || st.status==='warn' || (st.est && st.est<=limit)) due.push({c,p,st}); }); });
   due.sort((a,b)=>a.st.remain-b.st.remain);
 
   // 이번 주 교체 실시
   const done = [];
-  COMP_MASTER.forEach(c=>PARTS_CYCLE.forEach(p=>getReplaceHist(c.serial,p.id).forEach((h,i,arr)=>{
+  COMP_ACTIVE().forEach(c=>PARTS_CYCLE.forEach(p=>getReplaceHist(c.serial,p.id).forEach((h,i,arr)=>{
     if(h.date>=wk.start && h.date<=wk.end){
       const gap = i>0 ? h.hours-arr[i-1].hours : null; const cyc=getCycle(c.serial,p.id);
       done.push({c,p,h,no:i+1, early: gap!==null && gap < cyc*0.95 ? cyc-gap : 0});
@@ -2333,7 +2343,7 @@ function exportPartsPPT(serial){
   // 전 호기 교체 이력 모으기
   function allHist(filterSerial){
     const out=[];
-    COMP_MASTER.filter(c=>!filterSerial||c.serial===filterSerial).forEach(c=>PARTS_CYCLE.forEach(p=>{
+    COMP_ACTIVE().filter(c=>!filterSerial||c.serial===filterSerial).forEach(c=>PARTS_CYCLE.forEach(p=>{
       const hist=getReplaceHist(c.serial,p.id), cyc=getCycle(c.serial,p.id);
       hist.forEach((h,i)=>{ const gap=i>0?h.hours-hist[i-1].hours:null;
         out.push({c,p,h,no:i+1,gap,judge:judgeInfo(gap,cyc)}); });
@@ -2364,7 +2374,7 @@ function exportPartsPPT(serial){
     const sl = pptx.addSlide();
     header(sl, 'Air Compressor 부품 교체주기 현황', '셀 = 남은 시간 / 예상 교체일 · 빨강 = 주기 초과, 주황 = 교체 임박 · 하루 평균 가동시간으로 예상일 계산');
     const rows = [[H('호기'), H('FAC'), H('현재(H)')].concat(PARTS_CYCLE.map(p=>H(p.name+(p.items?' (4종)':'')+'\n주기 '+getCycle(COMP_MASTER[0].serial,p.id).toLocaleString()+'H')))];
-    COMP_MASTER.forEach(c=>{
+    COMP_ACTIVE().forEach(c=>{
       const cur=getLatestHours(c.serial);
       const r=[{text:c.name, options:{bold:true}}, {text:c.plant, options:{align:'center'}}, {text:cur?cur.toLocaleString():'-', options:{align:'right'}}];
       PARTS_CYCLE.forEach(p=>{
@@ -2382,7 +2392,7 @@ function exportPartsPPT(serial){
     header(sl2, '교체 예정 · 최근 교체 이력', '교체 예정 = 주기 초과·임박·8주 이내 예상 / 최근 이력 = 교체일 최신순');
     const lim = new Date(Date.now()+56*86400000).toISOString().slice(0,10);
     const due=[];
-    COMP_MASTER.forEach(c=>{ if(!getLatestHours(c.serial)) return; PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
+    COMP_ACTIVE().forEach(c=>{ if(!getLatestHours(c.serial)) return; PARTS_CYCLE.forEach(p=>{ const st=getPartStatus(c.serial,p.id,p.hours,p.alarmAt);
       if(st.remain<=0||st.status==='warn'||(st.est&&st.est<=lim)) due.push({c,p,st}); }); });
     due.sort((a,b)=>a.st.remain-b.st.remain);
     sl2.addText('■ 교체 예정', {x:0.4, y:1.2, w:5, h:0.3, fontFace:F, fontSize:13, bold:true, color:NAVY});
