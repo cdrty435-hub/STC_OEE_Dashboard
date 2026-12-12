@@ -2269,9 +2269,11 @@ const f2pAvC = v => v==null ? 'var(--ink-muted)' : v>=85 ? 'var(--good)' : v>=70
 const f2pH   = m => fmt(m/60, 1);
 function f2pRange(){ try{ return JSON.parse(localStorage.getItem('stc_f2p_drange')||'null') || {}; }catch(e){ return {}; } }
 function f2pSetRange(from, to){
-  const r = f2pRange(), ds = f2pDates(), last = ds[ds.length-1];
-  if(from) r.from = from; if(to) r.to = to;
-  if(!r.from) r.from = r.to || last; if(!r.to) r.to = r.from || last;
+  /* 한쪽 날짜만 바꿔도 다른 쪽은 지금 화면에 보이는 값 그대로 (전에는 빈 쪽이 바꾼 날짜로 따라가 기간이 하루로 줄었음) */
+  const ds = f2pDates(), last = ds[ds.length-1], sh = window.F2P_SHOWN || {};
+  const r = { from: sh.from || f2pRange().from || last, to: sh.to || f2pRange().to || last };
+  if(from){ r.from = from; if(r.to < from) r.to = from; }
+  if(to){ r.to = to; if(r.from > to) r.from = to; }
   try{ localStorage.setItem('stc_f2p_drange', JSON.stringify(r)); }catch(e){}
   setTimeout(renderF2, 0);
 }
@@ -3187,6 +3189,7 @@ function f2pReport(kind, topWeek){
     dFrom = rg.from || last; dTo = rg.to || last;
     if(dFrom < first) dFrom = first; if(dTo > last) dTo = last; if(dFrom > dTo){ const x = dFrom; dFrom = dTo; dTo = x; }
     const n = f2DayDiff(dFrom, dTo) + 1;
+    window.F2P_SHOWN = { from:dFrom, to:dTo };
     cur = n===1 ? dFrom : `${dFrom}~${dTo}`;
     pred = r => r.d>=dFrom && r.d<=dTo;
     if(n===1){ const i = dates.indexOf(dFrom); prevKey = i>0 ? dates[i-1] : null; prevPred = r => r.d===prevKey; }
@@ -3387,9 +3390,10 @@ const f2RangeKey = () => F2_PQ ? 'stc_f2_pqc_range' : 'stc_f2_drange';
 function f2Range(){ try{ return JSON.parse(localStorage.getItem(f2RangeKey())||'null') || {}; }catch(e){ return {}; } }
 function f2SetRange(from, to){
   if(F2_VIEW==='pqc' && !F2_PQ) return pqWith(()=>f2SetRange(from, to));
-  const r = f2Range(); const ds = f2Dates(), last = ds[ds.length-1];
-  if(from) r.from = from; if(to) r.to = to;
-  if(!r.from) r.from = r.to || last; if(!r.to) r.to = r.from || last;
+  const ds = f2Dates(), last = ds[ds.length-1], sh = (F2_PQ ? window.F2Q_SHOWN : window.F2_SHOWN) || {};
+  const r = { from: sh.from || f2Range().from || last, to: sh.to || f2Range().to || last };
+  if(from){ r.from = from; if(r.to < from) r.to = from; }
+  if(to){ r.to = to; if(r.from > to) r.from = to; }
   try{ localStorage.setItem(f2RangeKey(), JSON.stringify(r)); }catch(e){}
   setTimeout(renderF2,0);   /* change 이벤트 안에서 바로 다시 그리면 blur 와 겹쳐 오류가 난다 */
 }
@@ -3854,9 +3858,19 @@ function f2LinkView(){
     ])}
     ${F1M.err && !F1M.rows.length ? `<div class="card empty" style="padding:12px">FAC1 Q_Model상세를 읽지 못했습니다: ${esc2(F1M.err)}</div>` : ''}`;
 }
+let F2_TOPWK = null;
 function renderF2(){
   const host = document.getElementById('panel-f2ov'); if(!host) return;
   const week = document.getElementById('weekSel').value;
+  /* 상단 주차를 바꾸면(「각 탭에 주차 적용」 켜짐) 일일·주간·월간 보고 기간도 그 주차로 맞춘다 — 전에는 보고서에서 한 번 고른 기간이 그대로 남아 바뀌지 않았음 */
+  if(F2_TOPWK !== null && week && week !== F2_TOPWK && (document.getElementById('syncChk')||{}).checked !== false){
+    const wr = f2qWeekRange(week);
+    ['week','pweek'].forEach(k=>{ F2_SEL[k] = week; });
+    if(wr){ ['month','pmonth'].forEach(k=>{ F2_SEL[k] = wr.to.slice(0,7); });
+      ['stc_f2p_drange','stc_f2_drange','stc_f2_pqc_range'].forEach(k=>{ try{ localStorage.setItem(k, JSON.stringify(wr)); }catch(e){} });
+      window.F2P_SHOWN = window.F2_SHOWN = window.F2Q_SHOWN = null; }
+  }
+  F2_TOPWK = week;
   const y = host.scrollTop;   /* 스크롤은 패널 전체 (FAC1 과 같은 방식) */
   let secPrev = '';
   const side = `<aside class="f2-side">` + F2_VIEWS.map(v=>{
@@ -5713,6 +5727,7 @@ function f2Report(kind, topWeek){
     const first = dates[0], last = dates[dates.length-1];
     const rg = f2Range(); dFrom = rg.from || last; dTo = rg.to || last;
     if(dFrom < first) dFrom = first; if(dTo > last) dTo = last; if(dFrom > dTo){ const x = dFrom; dFrom = dTo; dTo = x; }
+    if(F2_PQ) window.F2Q_SHOWN = { from:dFrom, to:dTo }; else window.F2_SHOWN = { from:dFrom, to:dTo };
     const n = f2DayDiff(dFrom, dTo) + 1;
     cur = n===1 ? dFrom : `${dFrom}~${dTo}`; opts = [];
     pred = r=>r['일자']>=dFrom && r['일자']<=dTo;
