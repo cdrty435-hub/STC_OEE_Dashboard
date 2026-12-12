@@ -547,6 +547,7 @@ tr.editing td{background:#fff7e6 !important;}
         <span class="lb">호기</span><select id="ampComp" class="pm-input" onchange="ampSet('comp',this.value)"></select>
         <span class="lb">기간</span><span class="seg" id="ampRange"></span>
         <span class="lb">허용 기본</span><input id="ampTolAll" type="number" class="pm-input" style="width:64px" min="1" max="50" step="1" onchange="ampSetTolAll(this.value)"><span style="font-size:11px;color:#6b7280">% (타겟 ±)</span>
+        <span class="lb">불평형 타겟</span><input id="ampUbT" type="number" class="pm-input" style="width:60px" min="1" max="30" step="0.5" onchange="ampSetUb(this.value)"><span style="font-size:11px;color:#6b7280">% 이하</span>
       </div>
       <div style="overflow-x:auto;margin:10px 0 14px;"><table class="amp-tbl" id="ampTable"></table></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
@@ -1808,6 +1809,7 @@ function ampTogPh(v){
   else { ph = ph.includes(v) ? ph.filter(x=>x!==v) : ph.concat([v]); if(!ph.length) ph = ['all']; }
   AMP.phases = ['all','R','S','T'].filter(p=>ph.includes(p)); ampSave(); renderAmp();
 }
+function ampSetUb(v){ v=parseFloat(v); if(v>0){ AMP.ub=v; ampSave(); renderAmp(); renderCompCards(); if(L3) render3D(); } }
 function ampSetTolAll(v){ v=parseFloat(v); if(v>0){ AMP.tol=v; ampSave(); renderAmp(); renderCompCards(); } }
 function ampSetTgt(serial, field, v){ const o = AMP.tgt[serial] = AMP.tgt[serial] || {}; v = parseFloat(v); if(v>0) o[field]=v; else delete o[field]; ampSave(); renderAmp(); renderCompCards(); if(L3) render3D(); }
 const ampAvg = r => { const v=[r.ampR,r.ampS,r.ampT].filter(x=>x!==null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
@@ -1815,6 +1817,7 @@ function ampVal(r, ph){ return ph==='R'?r.ampR : ph==='S'?r.ampS : ph==='T'?r.am
 function ampLatest(serial){ const rows = COMP_DATA.filter(r=>r.serial===serial && (r.ampR!==null||r.ampS!==null||r.ampT!==null)).sort((a,b)=>rowDT(b)-rowDT(a)); return rows[0]||null; }
 function ampTgt(serial){ const o = AMP.tgt[serial] || {}; return { t:o.t||null, p:o.p||AMP.tol }; }
 function ampJudge(v, serial){ const g = ampTgt(serial); if(v===null||!g.t) return null; const hi=g.t*(1+g.p/100), lo=g.t*(1-g.p/100); return v>hi?'hi':v<lo?'lo':'ok'; }
+function ampUbTgt(){ return AMP.ub > 0 ? AMP.ub : 5; }   /* 불평형률 타겟 % (기본 5) — 이상 = 주의, 2배 이상 = 위험 */
 function ampUnbal(r){ const v=[r.ampR,r.ampS,r.ampT].filter(x=>x!==null); if(v.length<3) return null; const a=v.reduce((x,y)=>x+y,0)/3; return a? Math.max(...v.map(x=>Math.abs(x-a)))/a*100 : null; }
 function ampChip(serial){
   const r = ampLatest(serial); if(!r) return '<span style="background:#e6eaf0;color:#9ca3af;padding:2px 8px;border-radius:10px;font-size:11px;">⚡ - A</span>';
@@ -1831,7 +1834,7 @@ function renderAmp(){
   seg('ampRange', [[30,'30일'],[90,'90일'],[365,'1년'],[0,'전체']], AMP.range, 'range');
   const sel = document.getElementById('ampComp');
   sel.innerHTML = '<option value="">전체 호기</option>' + COMP_ACTIVE().map(c=>`<option value="${c.serial}"${c.serial===AMP.comp?' selected':''}>${c.name.replace('AIR COMPRESSOR','COMP')} (${c.plant})</option>`).join('');
-  document.getElementById('ampTolAll').value = AMP.tol;
+  document.getElementById('ampTolAll').value = AMP.tol; document.getElementById('ampUbT').value = ampUbTgt();
   // 표
   const f1 = v => v===null||v===undefined ? '–' : (Math.round(v*10)/10).toFixed(1);
   const cell = (v, serial) => { const j = ampJudge(v, serial); return `<td class="amp-v ${j||''}">${f1(v)}</td>`; };
@@ -1844,7 +1847,7 @@ function renderAmp(){
     h += `<tr class="${AMP.comp===c.serial?'sel':''}" onclick="if(!event.target.closest('input'))ampSet('comp', AMP.comp==='${c.serial}'?'':'${c.serial}')">
       <td class="l"><b>${c.name}</b><br><span style="color:#9ca3af;font-size:10px">${c.serial}</span></td><td>${c.plant}</td><td>${r?r.date:'–'}</td>
       ${cell(vs[0],c.serial)}${cell(vs[1],c.serial)}${cell(vs[2],c.serial)}<td><b>${f1(av)}</b></td>
-      <td style="color:${ub!==null&&ub>5?'#b91c1c':'#374151'}">${ub===null?'–':ub.toFixed(1)+'%'}</td>
+      <td style="color:${ub!==null&&ub>=ampUbTgt()?'#b91c1c':'#374151'}">${ub===null?'–':ub.toFixed(1)+'%'}</td>
       <td><input type="number" min="0" step="0.1" value="${o.t||''}" placeholder="A" onchange="ampSetTgt('${c.serial}','t',this.value)"></td>
       <td><input type="number" min="1" max="50" step="1" value="${o.p||''}" placeholder="${AMP.tol}" onchange="ampSetTgt('${c.serial}','p',this.value)"></td>
       <td style="color:#6b7280">${g.t? f1(g.t*(1-g.p/100))+' ~ '+f1(g.t*(1+g.p/100)) : '–'}</td>
@@ -1903,7 +1906,8 @@ function compAlerts(serial){
       if(j==='lo') out.push({kind:'elec', lv:'warn', msg:`⚡ ${p}상 ${v.toFixed(1)}A — 타겟 ${g.t}A −${g.p}% 미달`});
     });
     const ub = ampUnbal(r);
-    if(ub!==null && ub>=5) out.push({kind:'elec', lv: ub>=10?'danger':'warn', msg:`⚡ 불평형률 ${ub.toFixed(1)}% (R ${r.ampR} / S ${r.ampS} / T ${r.ampT} A)`});
+    const ubT = ampUbTgt();
+    if(ub!==null && ub>=ubT) out.push({kind:'elec', lv: ub>=ubT*2?'danger':'warn', msg:`⚡ 불평형률 ${ub.toFixed(1)}% (타겟 ${ubT}%) · R ${r.ampR} / S ${r.ampS} / T ${r.ampT} A · ${r.date}`});
   }
   return out;
 }
@@ -1936,11 +1940,11 @@ function l3Load(){
 }
 /* 설비 위 표시판 — 이름 · 온도 · R/S/T 전류 (값마다 상태 색) */
 function l3Label(c, lv){
-  const cv = document.createElement('canvas'); cv.width = 640; cv.height = 300; const g = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = 640; cv.height = 380; const g = cv.getContext('2d');
   const COLS = {ok:'#16a34a', warn:'#d97706', danger:'#dc2626', hi:'#dc2626', lo:'#d97706', none:'#6b7280'};
   const col = COLS[lv];
   g.fillStyle = 'rgba(255,255,255,0.96)'; g.strokeStyle = col; g.lineWidth = 9;
-  const R = 40; g.beginPath(); g.moveTo(R,6); g.arcTo(634,6,634,294,R); g.arcTo(634,294,6,294,R); g.arcTo(6,294,6,6,R); g.arcTo(6,6,634,6,R); g.closePath(); g.fill(); g.stroke();
+  const R = 40; g.beginPath(); g.moveTo(R,6); g.arcTo(634,6,634,374,R); g.arcTo(634,374,6,374,R); g.arcTo(6,374,6,6,R); g.arcTo(6,6,634,6,R); g.closePath(); g.fill(); g.stroke();
   g.textBaseline = 'middle';
   // 1줄: 상태 점 + 이름
   g.fillStyle = col; g.beginPath(); g.arc(52, 62, 17, 0, 7); g.fill();
@@ -1962,9 +1966,18 @@ function l3Label(c, lv){
     g.fillStyle = j==='hi' ? COLS.hi : j==='lo' ? COLS.lo : v===null ? '#9ca3af' : '#111827'; g.font = 'bold 44px sans-serif'; g.fillText(txt, x+30, 240);
     if(v!==null){ const w = g.measureText(txt).width; g.fillStyle = '#6b7280'; g.font = 'bold 30px sans-serif'; g.fillText('A', x+30+w+5, 242); }   // 암페어 단위
   });
+  // 4줄: 측정 날짜 · 불평형률 (현재 / 타겟)
+  g.strokeStyle = '#e5e7eb'; g.lineWidth = 3; g.beginPath(); g.moveTo(30,278); g.lineTo(610,278); g.stroke();
+  const ub = r ? ampUnbal(r) : null, ubT = ampUbTgt();
+  g.textAlign = 'left'; g.fillStyle = '#6b7280'; g.font = '500 30px sans-serif'; g.fillText(r ? r.date.slice(5).replace('-','/') + ' 측정' : '측정 없음', 34, 326);
+  g.textAlign = 'right'; g.fillStyle = '#374151'; g.font = '500 30px sans-serif';
+  const ubTxt = ub===null ? '-' : ub.toFixed(1)+'%', ubCol = ub===null ? '#9ca3af' : ub>=ubT*2 ? COLS.danger : ub>=ubT ? COLS.warn : COLS.ok;
+  g.fillText(' / 타겟 '+ubT+'%', 610, 326); const wT = g.measureText(' / 타겟 '+ubT+'%').width;
+  g.fillStyle = ubCol; g.font = 'bold 42px sans-serif'; g.fillText(ubTxt, 610 - wT, 328); const wV = g.measureText(ubTxt).width;
+  g.fillStyle = '#374151'; g.font = '500 30px sans-serif'; g.fillText('불평형 ', 610 - wT - wV, 326);
   const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false}));
-  sp.scale.set(2.9, 1.36, 1); sp.renderOrder = 10; return sp;
+  sp.scale.set(2.9, 1.72, 1); sp.renderOrder = 10; return sp;
 }
 function l3Floor(scene){
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.MeshStandardMaterial({color:0xe5e7eb}));
@@ -2006,7 +2019,7 @@ function l3Unit(c, lv){
   lamps.forEach(([txt,lc],i)=>{ const side = new THREE.MeshBasicMaterial({color:lc}), face = lampTex(txt, lc);
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.36), [side, side, face, side, face, side]);
     m.position.set((i-1.5)*0.42, H + 0.11, 0); grp.add(m); });
-  const lab = l3Label(c, lv); lab.position.set(0, H + 1.15, 0); grp.add(lab);
+  const lab = l3Label(c, lv); lab.position.set(0, H + 1.35, 0); grp.add(lab);
   grp.userData = { serial:c.serial, lv, ring, band, H };
   return grp;
 }
