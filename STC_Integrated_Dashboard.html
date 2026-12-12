@@ -3863,14 +3863,18 @@ function renderF2(){
   const host = document.getElementById('panel-f2ov'); if(!host) return;
   const week = document.getElementById('weekSel').value;
   /* 상단 주차를 바꾸면(「각 탭에 주차 적용」 켜짐) 일일·주간·월간 보고 기간도 그 주차로 맞춘다 — 전에는 보고서에서 한 번 고른 기간이 그대로 남아 바뀌지 않았음 */
-  if(F2_TOPWK !== null && week && week !== F2_TOPWK && (document.getElementById('syncChk')||{}).checked !== false){
-    const wr = f2qWeekRange(week);
+  const wFrom = (document.getElementById('weekFrom')||{}).value || week;
+  const topKey = wFrom + '~' + week;
+  if(week && topKey !== F2_TOPWK && (document.getElementById('syncChk')||{}).checked !== false){
+    /* 상단 W50 ~ W51 처럼 범위면 일일 보고 기간 = 시작 주차 수요일 ~ 끝 주차 화요일 */
+    const w1 = f2qWeekRange(wkNum(wFrom) <= wkNum(week) ? wFrom : week), w2 = f2qWeekRange(week);
+    const wr = (w1 && w2) ? { from:w1.from, to:w2.to } : w2;
     ['week','pweek'].forEach(k=>{ F2_SEL[k] = week; });
     if(wr){ ['month','pmonth'].forEach(k=>{ F2_SEL[k] = wr.to.slice(0,7); });
       ['stc_f2p_drange','stc_f2_drange','stc_f2_pqc_range'].forEach(k=>{ try{ localStorage.setItem(k, JSON.stringify(wr)); }catch(e){} });
       window.F2P_SHOWN = window.F2_SHOWN = window.F2Q_SHOWN = null; }
   }
-  F2_TOPWK = week;
+  if(week) F2_TOPWK = topKey;
   const y = host.scrollTop;   /* 스크롤은 패널 전체 (FAC1 과 같은 방식) */
   let secPrev = '';
   const side = `<aside class="f2-side">` + F2_VIEWS.map(v=>{
