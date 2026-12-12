@@ -965,6 +965,18 @@ function parseCompCSV(text) {
 //   → 화면의 [보정값 수정]으로 직접 넣으면 그 값을 우선 사용 (comp_reset_{serial}_{date})
 // ══════════════════════════════════════
 let METER_RESETS = {};   // serial → [{date, time, lastDate, lastH, meterAfter, base, auto, manual}]
+/* 가동시간 24시간 적용 — 미터가 멈춘(고장) 설비는 기준일 누적값 + 하루 24H 로 계산 (점검표 가동시간 값은 무시)
+   · 5호기: 06-22 부터 미터 정지 → 기준 2026-12-01 08:00 = 68,728H, 매일 아침 08:00 마다 +24H
+     (06-22 ~ 11-30 기록도 같은 기준에서 하루 24H 씩 거꾸로 계산) */
+const COMP_H24 = {
+  'LS75120561H': { from:'2026-06-22', at:'2026-12-01', base:68728, hour:8, why:'가동시간 미터 정지 (06-22 이후 63,871H 고정) · 기준 12-01 08:00 68,728H' },
+};
+const h24Days = (a, b) => Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000);
+/* 날짜 기록 = 그날 아침 점검(08:00 무렵) 값 */
+function h24Hours(serial, date){ const c = COMP_H24[serial]; return c && date >= c.from ? c.base + 24*h24Days(c.at, date) : null; }
+/* 지금 시각 기준 — 매일 08:00 이 지나면 24H 더함 */
+function h24Now(serial){ const c = COMP_H24[serial]; if(!c) return null;
+  const t0 = new Date(c.at+'T'+String(c.hour).padStart(2,'0')+':00:00'); return c.base + 24*Math.floor((Date.now() - t0.getTime())/86400000); }
 function rowDT(r){ return new Date(r.date+'T'+((typeof normTime==='function')?normTime(r.checkTime):'08:00')+':00'); }
 function applyMeterResets(data){
   METER_RESETS = {};
@@ -975,9 +987,9 @@ function applyMeterResets(data){
     let offset = 0, prev = null;           // prev = 마지막으로 값이 있던 행 (보정 후 기준)
     const hist = [];
     rows.forEach(r=>{
-      if(!(r.meter>0)){ r.hours = 0; return; }
+      if(!(r.meter>0)){ const h24 = h24Hours(serial, r.date); r.hours = h24!==null ? h24 : 0; if(h24!==null) r.h24 = true; return; }
       const curCum = r.meter + offset;
-      if(prev && r.meter + offset < prev.hours - 50 && (r.meter + offset) < prev.hours*0.5){
+      if(prev && !COMP_H24[serial] && r.meter + offset < prev.hours - 50 && (r.meter + offset) < prev.hours*0.5){
         // 직전 하루 평균 (리셋 전 기록, 최근 30일)
         const from = rowDT(prev).getTime() - 30*86400000;
         const win = hist.filter(h=>rowDT(h).getTime()>=from);
@@ -993,6 +1005,7 @@ function applyMeterResets(data){
       }
       r.hours = r.meter + offset;
       r.reset = !!METER_RESETS[serial] && r.hours !== r.meter;
+      const h24 = h24Hours(serial, r.date); if(h24!==null){ r.hours = h24; r.h24 = true; }
       prev = r; hist.push(r);
     });
   });
@@ -1016,6 +1029,8 @@ function editResetBase(serial, date){
 }
 
 function getLatestHours(serial) {
+  /* 24H 적용 설비 = 오늘까지 계산 (점검을 안 한 날도 24H 씩 늘어남) */
+  if(COMP_H24[serial]){ const h = h24Now(serial); if(h!==null) return h; }
   const rows = COMP_DATA.filter(r=>r.serial===serial && r.hours>0).sort((a,b)=>rowDT(b)-rowDT(a));
   return rows.length ? rows[0].hours : 0;
 }
@@ -1546,6 +1561,7 @@ function renderCompCards() {
       </div>
       <div class="dc-model">${comp.model} | ${comp.power}</div>
       <div style="margin:8px 0 4px;font-size:20px;font-weight:700;color:#111827;">${hours.toLocaleString()}<span style="font-size:11px;font-weight:400;color:#6b7280;"> H</span>
+        ${COMP_H24[comp.serial]?`<span class="meter-tag" style="background:#e0f2fe;color:#0369a1;" title="${COMP_H24[comp.serial].why} · 매일 08:00 +24H">⏱ 24H 적용 · ${COMP_H24[comp.serial].at.slice(5)} 08:00 ${COMP_H24[comp.serial].base.toLocaleString()}H 기준</span>`:''}
         ${lastReset(comp.serial)?`<span class="meter-tag" title="${lastReset(comp.serial).date} 미터 리셋 · 기존 누적값 기준으로 계속 계산">미터 ${getLatestMeter(comp.serial).toLocaleString()}H · ${lastReset(comp.serial).date.slice(5)} 리셋</span>`:''}</div>
       <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
         <span style="background:#e6eaf0;color:#374151;padding:2px 8px;border-radius:10px;font-size:11px;">💨 ${lastPress!==null?lastPress.toFixed(1):'-'} MPa</span>
