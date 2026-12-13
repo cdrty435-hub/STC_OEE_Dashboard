@@ -673,7 +673,7 @@ header .refresh-btn{white-space:nowrap;}
   #tab-weekly .kw .fk-tri{padding:16px 0 6px !important;} #tab-weekly .kw .fk-tri .vl{font-size:30px !important; margin-top:4px;}
 }
 .kw .w31{margin-top:16px;} .kw .w31 > h5{font-size:16px;font-weight:800;color:#1f2937;margin:0 0 8px;} .kw .w31 > h5 small{font-size:12px;font-weight:500;color:#64748b;margin-left:6px;}
-.kw .w31 .w3phs{grid-template-columns:repeat(3,1fr) !important;}
+.kw .w31 .w3phs, .kw table.kw-w3 .w3phs{grid-template-columns:repeat(3,1fr) !important;}
 /* 설비보전 매니지먼트: 제목 크기 — 항목 제목(1. 2. 3.…) 2단계 크게, 하위 제목(2-1. 3-1.…)도 같은 비율로 (화면용) */
 @media screen{
   html body #wkSheet h4, html body #wkSheet .wk-blk h4, html body #wkSheet .kw h4.kw-h{font-size:23px !important;}
@@ -9336,7 +9336,7 @@ loadData();
       if (!W3.length) h += `<div class="kw-empty">이번 기간 고장 기록 없음</div>`;
       else {
         h += w3Banner(`다이캐스팅 ${W3.map(x=>DC(x.m)).join(' · ')} · 공무팀`);
-        h += `<table class="kw-w3"><colgroup><col style="width:8%"><col style="width:14%"><col style="width:34%"><col style="width:25%"><col style="width:19%"></colgroup>`;
+        h += `<table class="kw-w3"><colgroup><col style="width:9%"><col style="width:13%"><col style="width:29%"><col style="width:22%"><col style="width:27%"></colgroup>`;
         h += `<thead><tr><th>설비</th><th>로스·비용</th><th>경과</th><th>원인 · 대책</th><th>사진</th></tr></thead><tbody>`;
         W3.forEach((x,i)=>{
           const p = Q ? Q.mc[x.m] : null, share = S.lossH ? x.lossH/S.lossH*100 : 0;
@@ -9346,7 +9346,7 @@ loadData();
           const ev = evOf(x.m).map(e=>`<li class="${e.red?'r':''}${e.gray?' g':''}"><b>${e.t}</b><span>${esc(e.x)}</span></li>`).join('') || '<li class="g"><b>–</b><span>기록 없음</span></li>';
           const uz = x.top.slice(0,3).map((t,j)=>j===0?`<div class="u1">UDT: ${esc(t.c)} ${f1(t.h)}h / ${t.n}건 (${f1(t.p*100,0)}%)</div>`:'').join('')
                    + (x.top.length>1 ? `<div class="u2">${x.top.slice(1,4).map(t=>`${esc(t.c)} ${f1(t.h)}h / ${t.n}건`).join(' · ')}</div>` : '');
-          const ph = [0,1].map(k=>`<div class="w3ph" tabindex="0" data-w3ph="${x.m}|${k}"><div class="e">📷 클릭 후 <b>Ctrl+V</b><br>또는 끌어놓기</div><button type="button" class="pk kw-noprint" title="파일에서 선택">📁</button><button type="button" class="dl kw-noprint" title="사진 지우기">✕</button></div>`).join('');
+          const ph = [0,1,2].map(k=>`<div class="w3ph" tabindex="0" data-w3ph="${x.m}|${k}"><div class="e">📷 클릭 후 <b>Ctrl+V</b><br>또는 끌어놓기</div><button type="button" class="pk kw-noprint" title="파일에서 선택">📁</button><button type="button" class="dl kw-noprint" title="사진 지우기">✕</button></div>`).join('');
           h += `<tr><td class="mc"><div class="rk">${i+1}위</div><div class="nm">${DC(x.m)}</div><div class="ty">${esc(ty)}</div></td>`
              + `<td class="ls"><div class="lh">${f1(x.lossH)}h ${dl}</div><div class="fc">${f0(x.cost)} THB</div>${dc}<div class="sm">고장 ${x.n}건 · MTTR ${f1(x.mttr,2)}h/건</div><div class="sm">가동률 ${f1(avl)}% · 로스 비중 ${f1(share,0)}%</div></td>`
              + `<td class="ev"><ul>${ev}</ul></td>`
@@ -9357,7 +9357,7 @@ loadData();
         { const stop = Q ? Object.values(Q.mc).filter(x=>x.active && !(S.mc[x.m]||{}).active).map(x=>DC(x.m)) : [];
           h += `<div class="w3sum">※ ${esc(P.cur.label)} 전체 고장 ${f1(S.lossH)}h / ${S.n}건` + (Q ? ` (${esc(pl)} ${f1(Q.lossH)}h / ${Q.n}건)` : '')
              + (stop.length ? ` · ${stop.join('·')} 정지(가동 기록 없음)로 집계 제외 — 지표가 좋아 보일 수 있음` : '') + `</div>`; }
-        h += `<div class="kw-note">※ 경과 = 일자별 고장(UDT) 상위 2건 + 120분 이상 기타 로스 · 빨강 = 하루 고장 180분 이상 또는 같은 고장 4회 이상 반복 · 가동률 = 가동 ÷ 계획 · F-COST = 고장시간 × 설비별 M/C Rate · 사진은 이 PC 브라우저에 저장됩니다 (다른 PC에서는 다시 넣어야 함)</div>`;
+        h += `<div class="kw-note">※ 경과 = 일자별 고장(UDT) 상위 2건 + 120분 이상 기타 로스 · 빨강 = 하루 고장 180분 이상 또는 같은 고장 4회 이상 반복 · 가동률 = 가동 ÷ 계획 · F-COST = 고장시간 × 설비별 M/C Rate · 사진은 3장까지 · 이 PC 브라우저에 저장됩니다 (다른 PC에서는 다시 넣어야 함)</div>`;
         /* --- 3-1. Worst 1 설비의 고장유형 Top 3 (로스·비용 · 경과 · 원인·대책 · 사진 은 Worst 3 와 같은 구성) --- */
         W3.forEach((x1, wi)=>{ const T1 = (x1.top||[]).slice(0,3);   /* Worst 1·2·3 설비마다 하나씩 (3-1 · 3-2 · 3-3) */
           if (T1.length){
@@ -9369,7 +9369,7 @@ loadData();
                 .map(([d,o])=>({ t:md(d), x: o.it.sort((a,b)=>b.l-a.l).map(r=>(r.sh ? r.sh+' ' : '') + Math.round(r.l)+'분').join(' · ')
                     + (o.n>1 ? `  → ${o.n}건 ${Math.round(o.m)}분` : ''), red: o.m>=180 || o.n>=4 })); };
             h += `<div class="w31"><h5>Worst ${wi+1} ${DC(x1.m)} — 고장유형 Top 3 <small>${esc(P.cur.label)} · ${DC(x1.m)} 고장 ${f1(x1.lossH)}h / ${x1.n}건 중 · 비용 = 유형 고장시간 × ${DC(x1.m)} M/C Rate</small></h5>`;
-            h += `<table class="kw-w3"><colgroup><col style="width:9%"><col style="width:13%"><col style="width:29%"><col style="width:22%"><col style="width:27%"></colgroup>`;
+            h += `<table class="kw-w3"><colgroup><col style="width:12%"><col style="width:13%"><col style="width:26%"><col style="width:22%"><col style="width:27%"></colgroup>`;
             h += `<thead><tr><th>고장유형</th><th>로스·비용</th><th>경과</th><th>원인 · 대책</th><th>사진</th></tr></thead><tbody>`;
             T1.forEach((t,j)=>{
               const pt = p1 && p1.top ? p1.top.find(z=>z.c===t.c) : null, ph0 = pt ? pt.h : 0;
@@ -9377,7 +9377,7 @@ loadData();
               const cst = t.h * rate, k = x1.m + '#' + t.c;
               const ev = evT(t.c).map(e=>`<li class="${e.red?'r':''}"><b>${e.t}</b><span>${esc(e.x)}</span></li>`).join('') || '<li class="g"><b>–</b><span>기록 없음</span></li>';
               const ph = [0,1,2].map(q=>`<div class="w3ph" tabindex="0" data-w3ph="${esc(k)}|${q}"><div class="e">📷 클릭 후 <b>Ctrl+V</b><br>또는 끌어놓기</div><button type="button" class="pk kw-noprint" title="파일에서 선택">📁</button><button type="button" class="dl kw-noprint" title="사진 지우기">✕</button></div>`).join('');
-              h += `<tr><td class="mc"><div class="rk">${j+1}위</div><div class="nm" style="font-size:16px !important;word-break:keep-all;line-height:1.3">${esc(t.c)}</div><div class="ty">${DC(x1.m)}</div></td>`
+              h += `<tr><td class="mc"><div class="rk">${j+1}위</div><div class="nm" style="word-break:keep-all">${esc(t.c)}</div><div class="ty">${DC(x1.m)}</div></td>`
                  + `<td class="ls"><div class="lh">${f1(t.h)}h ${dl}</div><div class="fc">${f0(cst)} THB</div>`
                  + (p1 ? `<div class="dc">${esc(pl)} ${f1(ph0)}h</div>` : '')
                  + `<div class="sm">고장 ${t.n}건 · MTTR ${f1(t.n ? t.h/t.n : 0,2)}h/건</div><div class="sm">${DC(x1.m)} 고장 중 비중 ${f1(t.p*100,0)}%</div></td>`
