@@ -1270,6 +1270,20 @@ header .refresh-btn{white-space:nowrap;}
 @media print{ html body #wkSheet .kw-split > .mm-jt{break-before:auto !important; page-break-before:auto !important;} }
 .kz-row{font-size:18px;font-weight:900;color:#1e3a5f;margin:10px 0 8px;padding-left:8px;border-left:4px solid #2a9d8f;}
 .kz-row + .kz-grid + .kz-row{margin-top:18px;}
+.mm-ppt{background:#c2410c !important; border-color:#c2410c !important;}
+body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none !important;}
+/* 표지 타이틀과 1. 주간 요약 사이 간격 줄이기 */
+@media screen{
+  html body #wkSheet #wkCover .mt-cover{margin-bottom:4px !important;}
+  html body #wkSheet > .wk-foot{margin:0 0 4px !important; padding:0 2px !important; min-height:0 !important; line-height:1.3;}
+}
+/* 표지 타이틀 = 1번 장 맨 위 (다른 장처럼 타이틀 바로 아래 제목) */
+@media screen{
+  html body #wkSheet > #wkCover{background:#fff; border:1px solid #cbd5e1; border-bottom:none; border-radius:10px 10px 0 0; padding:14px 18px 0;}
+  html body #wkSheet > #wkCover .mt-cover{margin:0 !important;}
+  html body #wkSheet > .wk-foot{display:none !important;}
+  html body #wkSheet > [data-unit="b0"]{border-top:none !important; border-top-left-radius:0 !important; border-top-right-radius:0 !important; padding-top:8px !important;}
+}
 </style>
 </head>
 <body>
@@ -1397,6 +1411,7 @@ header .refresh-btn{white-space:nowrap;}
       <button type="button" class="wk-aitr" id="wkAiTrBtn"
               title="⑪·⑫에 직접 입력한 한국어 문장을 AI로 태국어 번역합니다 (원인분석 탭의 AI 키 사용 · 브라우저에 저장)">AI 내용번역</button>
       <button class="wk-print" id="wkPrint">인쇄 / PDF 저장</button>
+      <button class="wk-print mm-ppt" id="wkPpt" type="button" title="화면에서 나눈 장마다 슬라이드 1장 (16:9)">PPT 저장</button>
       <label class="wk-thbar"><input type="checkbox" id="wkThOn" checked>태국어 병기 (ภาษาไทย)</label>
       <span class="wk-aitr-st" id="wkAiTrSt"></span>
       <span style="color:#5a6674;font-size:11.5px;margin-left:auto">
@@ -8320,6 +8335,79 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   document.addEventListener('input', onv); document.addEventListener('change', onv);
   render();
 })();
+/* ===== 주간보고 → PPT 저장 (장마다 슬라이드 1장)
+   화면에서 나눈 장(카드) 그대로 그림으로 찍어 16:9 슬라이드에 한 장씩 넣는다.
+   html2canvas + PptxGenJS 는 누를 때만 불러온다 (cdnjs / jsdelivr) */
+(function(){
+  const LIBS = [['html2canvas','https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+                ['PptxGenJS','https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']];
+  const load = (name, src) => window[name] ? Promise.resolve() : new Promise((ok, no)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>no(new Error(name+' 불러오기 실패')); document.head.appendChild(s); });
+  const vis = el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none' && !el.classList.contains('wk-hid');
+  /* 장 목록 : [요소들…, 숨길 요소들] */
+  function pages(){
+    const sh = document.getElementById('wkSheet'); if(!sh) return [];
+    const U = [...sh.querySelectorAll(':scope > [data-unit], :scope .kw-split > [data-unit]')].filter(vis)
+              .sort((a,b)=>a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const P = [], used = new Set(), cover = document.getElementById('wkCover');
+    U.forEach(u=>{
+      if(used.has(u)) return; used.add(u);
+      if(u.dataset.unit === 'b0'){
+        const nx = U.find(x=>x.classList.contains('mm-jt'));
+        const els = [cover, u]; if(nx){ used.add(nx); els.push(nx); }
+        P.push({ els: els.filter(vis), hide: nx ? [...nx.querySelectorAll(':scope > .w31, :scope > .wk-subw, :scope > .wk-subw ~ .kw-exp')] : [] });
+        if(nx) subPages(nx, P);
+        return;
+      }
+      const hide = [...u.querySelectorAll(':scope > .w31, :scope > .wk-subw, :scope > .wk-subw ~ .kw-exp')].filter(vis);
+      P.push({ els:[u], hide });
+      subPages(u, P);
+    });
+    return P;
+  }
+  function subPages(u, P){
+    u.querySelectorAll(':scope > .w31').forEach(w=>{ if(vis(w)) P.push({ els:[w], hide:[] }); });
+    const sw = u.querySelector(':scope > .wk-subw');
+    if(sw && vis(sw)) P.push({ els:[sw, ...u.querySelectorAll(':scope > .wk-subw ~ .kw-exp')].filter(vis), hide:[] });
+  }
+  async function shot(pg){
+    pg.hide.forEach(h=>{ h.dataset.ppth = h.style.display || ''; h.style.display = 'none'; });
+    try{
+      const cs = [];
+      for(const el of pg.els) cs.push(await html2canvas(el, { scale:1.5, backgroundColor:'#ffffff', useCORS:true, logging:false,
+        ignoreElements: n => n.tagName==='IFRAME' || n.tagName==='SCRIPT' || (n.classList && n.classList.contains('tabpane') && n.id!=='tab-weekly') }));
+      const ok = cs.filter(c=>c.width > 0 && c.height > 0); if(!ok.length) return null;
+      const W = Math.max(...ok.map(c=>c.width)), H = ok.reduce((s,c)=>s+c.height,0);
+      const out = document.createElement('canvas'); out.width = W; out.height = H;
+      const g = out.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0,0,W,H);
+      let y = 0; ok.forEach(c=>{ g.drawImage(c, 0, y); y += c.height; });
+      return { url: out.toDataURL('image/jpeg', .88), w: W, h: H };
+    } finally { pg.hide.forEach(h=>{ h.style.display = h.dataset.ppth || ''; delete h.dataset.ppth; }); }
+  }
+  async function run(btn){
+    const old = btn.textContent; btn.disabled = true;
+    const say = t => { btn.firstChild ? (btn.firstChild.nodeValue = t) : (btn.textContent = t); };
+    document.body.classList.add('mm-cap');
+    try{
+      say('PPT 준비 중…');
+      for(const [n, s] of LIBS) await load(n, s);
+      const P = pages(); if(!P.length) throw new Error('보고서 장이 없습니다');
+      const ppt = new PptxGenJS(); ppt.layout = 'LAYOUT_WIDE';     /* 13.33 × 7.5 in */
+      const wk = (document.getElementById('wkWeek')||{}).value || '';
+      ppt.title = '설비보전 주간보고 ' + wk;
+      for(let i=0;i<P.length;i++){
+        say(`PPT ${i+1}/${P.length}…`);
+        const im = await shot(P[i]); if(!im) continue;
+        const SW = 13.333, SH = 7.5, M = 0.15, k = Math.min((SW-2*M)/im.w, (SH-2*M)/im.h);
+        const w = im.w*k, h = im.h*k;
+        ppt.addSlide().addImage({ data: im.url, x:(SW-w)/2, y:(SH-h)/2, w, h });
+      }
+      await ppt.writeFile({ fileName: `설비보전_주간보고_${wk || 'report'}.pptx` });
+    }catch(e){ alert('PPT 저장 실패: ' + (e && e.message || e)); }
+    finally{ document.body.classList.remove('mm-cap'); btn.disabled = false; btn.textContent = old; }
+  }
+  window.mmPptPages = pages;
+  document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('#wkPpt'); if(b) run(b); });
+})();
 /* ===== 페이지 전체 한국어 ↔ 태국어 (머리말 · 기준 설정 줄 · 메뉴) =====
    보고서 본문은 위 applyWkLang 이 번역하고, 나머지 화면 글자는 여기서 같은 사전(TH_UI)으로 번역한다.
    한국어로 돌아갈 때는 새로고침 (입력·설정은 모두 브라우저에 저장돼 있음) */
@@ -8342,7 +8430,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 · 5S", "ความปลอดภัยและไฟฟ้า · 5S"], ["안전 및 전기", "ความปลอดภัยและไฟฟ้า"], ["개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "※ คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["개선 프로젝트", "โครงการปรับปรุง"], ["※ 측정값 · 풍량 · 진행 · 메모는 입력하면 이 PC 브라우저에 저장 (주차와 상관없이 같은 프로젝트)", "※ ค่าวัด · ปริมาณลม · สถานะ · บันทึก จะบันทึกในเบราว์เซอร์นี้เมื่อกรอก (โครงการเดียวกันทุกสัปดาห์)"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["PPT 저장", "บันทึก PPT"], ["화면에서 나눈 장마다 슬라이드 1장 (16:9)", "1 สไลด์ต่อ 1 หน้า (16:9)"], ["안전 및 전기 · 5S", "ความปลอดภัยและไฟฟ้า · 5S"], ["안전 및 전기", "ความปลอดภัยและไฟฟ้า"], ["개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "※ คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["개선 프로젝트", "โครงการปรับปรุง"], ["※ 측정값 · 풍량 · 진행 · 메모는 입력하면 이 PC 브라우저에 저장 (주차와 상관없이 같은 프로젝트)", "※ ค่าวัด · ปริมาณลม · สถานะ · บันทึก จะบันทึกในเบราว์เซอร์นี้เมื่อกรอก (โครงการเดียวกันทุกสัปดาห์)"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
