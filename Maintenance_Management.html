@@ -1259,6 +1259,15 @@ header .refresh-btn{white-space:nowrap;}
   html body #wkSheet .kw .w31 + .w31{margin-top:42px !important;}
 }
 @media print{ html body #wkSheet .kw .w31, html body #wkSheet .kw-split > [data-unit] > .wk-subw{break-before:page; page-break-before:always;} }
+/* 하나로 합치기 — ① 1번 주간 요약 + 바로 다음 장 ② 2-4 그래프 + 2-5 해설 */
+@media screen{
+  html body #wkSheet > [data-unit="b0"]{margin-bottom:0 !important; border-bottom:none !important; border-bottom-left-radius:0 !important; border-bottom-right-radius:0 !important; box-shadow:none !important; padding-bottom:6px !important;}
+  html body #wkSheet .kw-split > .mm-jt{box-shadow:0 8px 10px -6px rgba(15,23,42,.12) !important; border-top:none !important; border-top-left-radius:0 !important; border-top-right-radius:0 !important; padding-top:6px !important;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw:has(~ .kw-exp){border-bottom:none !important; border-bottom-left-radius:0 !important; border-bottom-right-radius:0 !important; padding-bottom:4px !important; box-shadow:none !important;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp{box-shadow:0 8px 10px -6px rgba(15,23,42,.12) !important; margin-top:0 !important; border-top:none !important; border-top-left-radius:0 !important; border-top-right-radius:0 !important; padding-top:8px !important;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp::before{display:none !important;}
+}
+@media print{ html body #wkSheet .kw-split > .mm-jt{break-before:auto !important; page-break-before:auto !important;} }
 </style>
 </head>
 <body>
@@ -10350,6 +10359,9 @@ loadData();
       const on = visible(el);
       hs.forEach((h, j)=>{ numSpan(h).textContent = on ? (++n) + '. ' : ''; if(j===0) ctl(h, id); });
     });
+    /* 설비보전 매니지먼트: 1번(주간 요약) 장 바로 다음 장은 한 장으로 붙임 (mm-jt) */
+    { const ks = U.filter(u=>u.parentElement && u.parentElement.classList.contains('kw-split') && visible(u)).sort((a,b)=>(+a.style.order||0)-(+b.style.order||0));
+      U.forEach(u=>u.classList.remove('mm-jt')); if(ks[0]) ks[0].classList.add('mm-jt'); }
     /* 하위 항목(그래프 · 표 · 해설) — 번호 N-1. N-2. · ▲▼ 같은 줄 안에서 이동 · ✕ 숨김 (상위 항목과 같은 방식) */
     const SO = getSubOrd(), SH = getSubHide();
     U.forEach(u=>{ const on = visible(u) && !u.classList.contains('wk-hid'), id = u.dataset.unit;
