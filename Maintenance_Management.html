@@ -1411,7 +1411,7 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
       <button type="button" class="wk-aitr" id="wkAiTrBtn"
               title="⑪·⑫에 직접 입력한 한국어 문장을 AI로 태국어 번역합니다 (원인분석 탭의 AI 키 사용 · 브라우저에 저장)">AI 내용번역</button>
       <button class="wk-print" id="wkPrint">인쇄 / PDF 저장</button>
-      <button class="wk-print mm-ppt" id="wkPpt" type="button" title="화면에서 나눈 장마다 슬라이드 1장 (16:9)">PPT 저장</button>
+      <button class="wk-print mm-ppt" id="wkPpt" type="button" title="화면에서 나눈 장마다 슬라이드 (16:9) · 긴 장은 표 줄 경계에서 나눠 여러 장">PPT 저장</button>
       <label class="wk-thbar"><input type="checkbox" id="wkThOn" checked>태국어 병기 (ภาษาไทย)</label>
       <span class="wk-aitr-st" id="wkAiTrSt"></span>
       <span style="color:#5a6674;font-size:11.5px;margin-left:auto">
@@ -8369,18 +8369,48 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
     const sw = u.querySelector(':scope > .wk-subw');
     if(sw && vis(sw)) P.push({ els:[sw, ...u.querySelectorAll(':scope > .wk-subw ~ .kw-exp')].filter(vis), hide:[] });
   }
+  /* 슬라이드에 맞추기 — 16:9 보다 많이 긴 장은 표 줄 · 칸 경계에서 잘라 여러 슬라이드로 나누고,
+     이어지는 슬라이드 맨 위에는 그 장의 남색 타이틀을 다시 붙인다 */
+  const RATIO = (7.5 - 0.3) / (13.333 - 0.3);       /* 슬라이드 안쪽 높이 ÷ 너비 */
   async function shot(pg){
     pg.hide.forEach(h=>{ h.dataset.ppth = h.style.display || ''; h.style.display = 'none'; });
     try{
-      const cs = [];
-      for(const el of pg.els) cs.push(await html2canvas(el, { scale:1.5, backgroundColor:'#ffffff', useCORS:true, logging:false,
-        ignoreElements: n => n.tagName==='IFRAME' || n.tagName==='SCRIPT' || (n.classList && n.classList.contains('tabpane') && n.id!=='tab-weekly') }));
-      const ok = cs.filter(c=>c.width > 0 && c.height > 0); if(!ok.length) return null;
-      const W = Math.max(...ok.map(c=>c.width)), H = ok.reduce((s,c)=>s+c.height,0);
-      const out = document.createElement('canvas'); out.width = W; out.height = H;
-      const g = out.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0,0,W,H);
-      let y = 0; ok.forEach(c=>{ g.drawImage(c, 0, y); y += c.height; });
-      return { url: out.toDataURL('image/jpeg', .88), w: W, h: H };
+      const parts = [];
+      for(const el of pg.els){
+        const r0 = el.getBoundingClientRect();
+        /* 자를 수 있는 자리 (요소 기준 CSS px) : 블록 · 표 줄 · 카드의 아래 끝 */
+        const cuts = [...el.querySelectorAll(':scope > *, tr, .kz-card, .fk-card, .kp-blk, .kw-note, .kz-grid, .kz-row + .kz-grid')]
+          .filter(n=>n.offsetParent && !/^H[1-6]$/.test(n.tagName) && !n.matches('.wk-subt, .w3ban, .mt-cover, .kz-row, .wk-ord, thead tr, tr:first-child')).map(n=>n.getBoundingClientRect().bottom - r0.top).filter(v=>v>4 && v<r0.height-4);
+        const bn = el.querySelector('.w3ban, .mt-cover'); const br = bn && bn.offsetParent ? bn.getBoundingClientRect() : null;
+        const c = await html2canvas(el, { scale:1.5, backgroundColor:'#ffffff', useCORS:true, logging:false,
+          ignoreElements: n => n.tagName==='IFRAME' || n.tagName==='SCRIPT' || (n.classList && n.classList.contains('tabpane') && n.id!=='tab-weekly') });
+        if(!c.width || !c.height) continue;
+        const k = c.height / (r0.height || 1);
+        parts.push({ c, cuts: cuts.map(v=>v*k), ban: br ? [ (br.top - r0.top)*k, (br.bottom - r0.top + 6)*k ] : null });
+      }
+      if(!parts.length) return [];
+      const W = Math.max(...parts.map(p=>p.c.width)), H = parts.reduce((s,p)=>s+p.c.height,0);
+      const all = document.createElement('canvas'); all.width = W; all.height = H;
+      const g = all.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0,0,W,H);
+      let y = 0, cuts = [], ban = null;
+      parts.forEach(p=>{ g.drawImage(p.c, 0, y); cuts.push(...p.cuts.map(v=>v+y), y + p.c.height); if(!ban && p.ban) ban = [p.ban[0]+y, p.ban[1]+y]; y += p.c.height; });
+      cuts = [...new Set(cuts.map(Math.round))].sort((a,b)=>a-b);
+      const maxH = W * RATIO;
+      const jpg = (sy, sh, head) => { const hh = head ? head[1]-head[0] : 0, o = document.createElement('canvas'); o.width = W; o.height = sh + hh;
+        const q = o.getContext('2d'); q.fillStyle = '#ffffff'; q.fillRect(0,0,W,o.height);
+        if(head) q.drawImage(all, 0, head[0], W, hh, 0, 0, W, hh);
+        q.drawImage(all, 0, sy, W, sh, 0, hh, W, sh); return { url: o.toDataURL('image/jpeg', .88), w: W, h: o.height }; };
+      if(H <= maxH * 1.35) return [ jpg(0, H, null) ];        /* 조금 길면 한 장으로 줄여서 */
+      const out = []; let s0 = 0;
+      while(s0 < H - 2){
+        const head = out.length && ban && ban[1] <= s0 ? ban : null, room = maxH - (head ? head[1]-head[0] : 0);
+        let e = s0 + room;
+        if(H - s0 <= room*1.3) e = H;                           /* 남은 게 조금이면 마지막 장에 같이 (자투리 장 방지) */
+        if(e < H){ const ok = cuts.filter(v=>v > s0 + room*0.45 && v <= s0 + room); e = ok.length ? ok[ok.length-1] : s0 + room; }
+        e = Math.min(H, e);
+        out.push(jpg(s0, e - s0, head)); s0 = e;
+      }
+      return out;
     } finally { pg.hide.forEach(h=>{ h.style.display = h.dataset.ppth || ''; delete h.dataset.ppth; }); }
   }
   async function run(btn){
@@ -8396,10 +8426,11 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
       ppt.title = '설비보전 주간보고 ' + wk;
       for(let i=0;i<P.length;i++){
         say(`PPT ${i+1}/${P.length}…`);
-        const im = await shot(P[i]); if(!im) continue;
-        const SW = 13.333, SH = 7.5, M = 0.15, k = Math.min((SW-2*M)/im.w, (SH-2*M)/im.h);
-        const w = im.w*k, h = im.h*k;
-        ppt.addSlide().addImage({ data: im.url, x:(SW-w)/2, y:(SH-h)/2, w, h });
+        for(const im of await shot(P[i])){
+          const SW = 13.333, SH = 7.5, M = 0.15, k = Math.min((SW-2*M)/im.w, (SH-2*M)/im.h);
+          const w = im.w*k, h = im.h*k;
+          ppt.addSlide().addImage({ data: im.url, x:(SW-w)/2, y:M, w, h });     /* 위쪽 맞춤 */
+        }
       }
       await ppt.writeFile({ fileName: `설비보전_주간보고_${wk || 'report'}.pptx` });
     }catch(e){ alert('PPT 저장 실패: ' + (e && e.message || e)); }
