@@ -710,6 +710,32 @@ header .refresh-btn{white-space:nowrap;}
 .mt-ev.reg{background:var(--c);color:#fff;} .mt-ev.reg.done{opacity:.6;} .mt-ev.reg.cancel{background:#e5e7eb;color:#6b7280;text-decoration:line-through;}
 .mt-ev.ad{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
 .mt-note{font-size:12.5px;color:#64748b;margin-top:8px;}
+/* 5. 개선 및 5S */
+#tab-kaizen{background:#fff;border:1px solid #d8dfe7;border-radius:10px;padding:14px 16px;}
+.kz-bar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding-left:8px;border-left:4px solid #e8a33d;}
+.kz-bar b{font-size:23px;font-weight:900;color:#14284b;} .kz-bar span{font-size:13px;color:#64748b;}
+.kz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+@media (max-width:1100px){ .kz-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+.kz-card{border:1px solid #d9dde3;border-radius:10px;overflow:hidden;background:#fff;}
+.kz-hd{display:flex;align-items:center;gap:6px;background:#2a9d8f;padding:8px 10px;}
+.kz-hd .no{flex:0 0 26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#fff;color:#2a9d8f;font-weight:900;font-size:15px;}
+.kz-hd .it{flex:1 1 auto;min-width:0;font-size:15px;font-weight:800;}
+.kz-hd select{font-size:13px;font-weight:700;} .kz-hd .kz-in{border:0;border-radius:6px;padding:5px 7px;background:#fff;}
+.kz-clr{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-weight:800;}
+.kz-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px;background:#f8fafc;border-bottom:1px solid #e2e8f0;}
+.kz-meta label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;font-weight:700;color:#64748b;}
+.kz-meta .kz-in{border:1px solid #d8dfe7;border-radius:6px;padding:4px 6px;font-size:13px;min-width:0;width:100%;box-sizing:border-box;}
+.kz-t{width:100%;border-collapse:collapse;table-layout:fixed;}
+.kz-t th{padding:6px;font-size:14px;color:#fff;} .kz-t th.b{background:#b91c1c;} .kz-t th.a{background:#15803d;}
+.kz-t td{border:1px solid #e2e8f0;padding:6px;vertical-align:top;}
+.kz-ph{position:relative;aspect-ratio:4/3;border:1.5px dashed #cbd5e1;border-radius:6px;background:#f4f5f7;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;}
+.kz-ph:focus{outline:2px solid #2a9d8f;} .kz-ph.drag{background:#ecfdf5;}
+.kz-ph .e{font-size:12px;color:#94a3b8;text-align:center;} .kz-ph.has .e{display:none;}
+.kz-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.kz-ph button{position:absolute;bottom:4px;border:0;border-radius:5px;background:rgba(255,255,255,.9);font-size:12px;padding:2px 6px;cursor:pointer;z-index:2;}
+.kz-ph .pk{left:4px;} .kz-ph .dl{right:4px;display:none;} .kz-ph.has .dl{display:block;}
+.kz-dl{font-size:13px;font-weight:800;color:#1e3a5f;margin-bottom:4px;}
+.kz-t textarea{width:100%;box-sizing:border-box;border:1px dashed #cbd5e1;border-radius:6px;padding:6px;font:inherit;font-size:14px;background:#fffdf7;resize:vertical;}
 </style>
 
 <style>
@@ -1269,6 +1295,7 @@ header .refresh-btn{white-space:nowrap;}
     <button class="tabbtn" data-tab="tab-line"><span class="no">L</span><span class="tx">LINE 수집기 (로스 달력)</span></button>
     <button class="tabbtn" data-tab="tab-comp"><span class="no">C</span><span class="tx">컴프레샤</span></button>
     <button class="tabbtn" data-tab="tab-meet"><span class="no">4</span><span class="tx">회의 일정</span></button>
+    <button class="tabbtn" data-tab="tab-kaizen"><span class="no">5</span><span class="tx">개선 및 5S</span></button>
     <!-- 다음 메뉴는 여기에 추가 (MTTR & MTBF 대시보드와 같은 데이터·설정 사용) -->
   </nav>
 
@@ -2154,6 +2181,12 @@ header .refresh-btn{white-space:nowrap;}
     </div>
     <div class="mt-cal" id="mtCal"></div>
     <div class="mt-note" id="mtNote"></div>
+  </section>
+  <!-- ===== 5. 개선 및 5S (6칸 — 개선 전/후 사진 + 개선 내용) ===== -->
+  <section id="tab-kaizen" class="tabpane">
+    <div class="kz-bar"><b id="kzTitle"></b><span id="kzHint"></span></div>
+    <div class="kz-grid" id="kzGrid"></div>
+    <input type="file" accept="image/*" id="kzFile" style="display:none">
   </section>
   <!-- ===== 컴프레샤 (Compressor_History.html) ===== -->
   <section id="tab-comp" class="tabpane">
@@ -8101,6 +8134,70 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   });
   render();
 })();
+/* ===== 5. 개선 및 5S — 6칸 표 (항목 · 구분 · 위치 · 담당 · 날짜 · 개선 전/후 사진 · 개선 내용)
+   글 = localStorage · 사진 = IndexedDB (이 PC 브라우저) · 사진 넣기 = 칸 클릭 후 Ctrl+V / 📁 / 끌어놓기 */
+(function(){
+  const KEY = 'stc_mm_kaizen_v1', N = 6;
+  const TX = { ko:{ title:'개선 및 5S', hint:'사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 — 글·사진은 이 PC 브라우저에 자동 저장', item:'항목', kind:'구분', kinds:['개선','5S','안전'], loc:'위치/설비', who:'담당', date:'날짜',
+                    before:'개선 전', after:'개선 후', desc:'개선 내용', ph:'📷 클릭 후 Ctrl+V<br>또는 끌어놓기', descPh:'문제 → 조치 → 효과 (간단히)', itemPh:'예: DC13 취출기 배선 정리', clr:'이 칸 비우기', clrQ:'이 칸의 글과 사진을 모두 지울까요?', st:['진행중','완료'] },
+              th:{ title:'การปรับปรุงและ 5S', hint:'คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง — บันทึกอัตโนมัติในเบราว์เซอร์นี้', item:'หัวข้อ', kind:'ประเภท', kinds:['ปรับปรุง','5S','ความปลอดภัย'], loc:'ตำแหน่ง/เครื่อง', who:'ผู้รับผิดชอบ', date:'วันที่',
+                    before:'ก่อนปรับปรุง', after:'หลังปรับปรุง', desc:'รายละเอียดการปรับปรุง', ph:'📷 คลิกแล้ว Ctrl+V<br>หรือ ลากมาวาง', descPh:'ปัญหา → การแก้ไข → ผลลัพธ์ (สั้นๆ)', itemPh:'เช่น จัดสายไฟเครื่องดึงชิ้นงาน DC13', clr:'ล้างช่องนี้', clrQ:'ลบข้อความและรูปทั้งหมดในช่องนี้?', st:['กำลังทำ','เสร็จ'] } };
+  const L = () => TX[(typeof WK_LANG!=='undefined' && WK_LANG==='th') ? 'th' : 'ko'];
+  const ld = () => { try{ const a = JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } };
+  const sv = a => { try{ localStorage.setItem(KEY, JSON.stringify(a)); }catch(e){} };
+  const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const db = (op, k, v) => new Promise((res, rej)=>{ let rq; try{ rq = indexedDB.open('stc_mm_kaizen', 1); }catch(e){ return rej(e); }
+    rq.onupgradeneeded = () => rq.result.createObjectStore('p'); rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => { const d = rq.result, tx = d.transaction('p', op==='get'?'readonly':'readwrite'), st = tx.objectStore('p');
+      const r = op==='get' ? st.get(k) : op==='put' ? st.put(v, k) : st.delete(k); r.onsuccess = () => res(op==='get' ? r.result : true); r.onerror = () => rej(r.error); tx.oncomplete = () => d.close(); }; });
+  const shrink = file => new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 1400/Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .85)); }; im.onerror = rej; im.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
+  const show = (el, url) => { let im = el.querySelector('img'); if(url){ if(!im){ im = document.createElement('img'); el.insertBefore(im, el.firstChild); } im.src = url; el.classList.add('has'); } else { if(im) im.remove(); el.classList.remove('has'); } };
+  let pick = null;
+  function render(){
+    const g = document.getElementById('kzGrid'); if(!g) return;
+    const T = L(), A = ld();
+    document.getElementById('kzTitle').textContent = '5. ' + T.title;
+    document.getElementById('kzHint').textContent = T.hint;
+    let h = '';
+    for(let i=0;i<N;i++){ const o = A[i] || {};
+      const slot = s => `<div class="kz-ph" tabindex="0" data-k="${i}|${s}"><div class="e">${T.ph}</div><button type="button" class="pk" title="📁">📁</button><button type="button" class="dl" title="✕">✕</button></div>`;
+      h += `<div class="kz-card" data-i="${i}">
+        <div class="kz-hd"><span class="no">${i+1}</span>
+          <input class="kz-in it" data-f="item" value="${esc(o.item)}" placeholder="${esc(T.item)}" title="${esc(T.itemPh)}">
+          <select class="kz-in" data-f="kind">${T.kinds.map((k,j)=>`<option value="${j}"${String(o.kind||0)===String(j)?' selected':''}>${esc(k)}</option>`).join('')}</select>
+          <select class="kz-in" data-f="st">${T.st.map((k,j)=>`<option value="${j}"${String(o.st||0)===String(j)?' selected':''}>${esc(k)}</option>`).join('')}</select>
+          <button type="button" class="kz-clr" title="${esc(T.clr)}">✕</button></div>
+        <div class="kz-meta"><label>${esc(T.loc)}<input class="kz-in" data-f="loc" value="${esc(o.loc)}"></label><label>${esc(T.who)}<input class="kz-in" data-f="who" value="${esc(o.who)}"></label><label>${esc(T.date)}<input class="kz-in" type="date" data-f="date" value="${esc(o.date)}"></label></div>
+        <table class="kz-t"><thead><tr><th class="b">${esc(T.before)}</th><th class="a">${esc(T.after)}</th></tr></thead>
+          <tbody><tr><td>${slot('b')}</td><td>${slot('a')}</td></tr>
+          <tr><td colspan="2"><div class="kz-dl">${esc(T.desc)}</div><textarea class="kz-in" data-f="desc" rows="3" placeholder="${esc(T.descPh)}">${esc(o.desc)}</textarea></td></tr></tbody></table>
+      </div>`; }
+    g.innerHTML = h;
+    g.querySelectorAll('.kz-ph').forEach(el=>{ db('get', el.dataset.k).then(u=>{ if(u) show(el, u); }).catch(()=>{}); });
+  }
+  const put = async (el, file) => { if(!file || !/^image\//.test(file.type)) return; const u = await shrink(file); await db('put', el.dataset.k, u); show(el, u); };
+  window.kzRender = render;
+  document.addEventListener('input', e=>{ const t = e.target; if(!t.closest || !t.closest('#kzGrid') || !t.dataset.f) return;
+    const i = +t.closest('.kz-card').dataset.i, A = ld(); A[i] = A[i] || {}; A[i][t.dataset.f] = t.value; sv(A); });
+  document.addEventListener('change', e=>{ const t = e.target; if(t.id==='kzFile'){ if(pick && t.files[0]) put(pick, t.files[0]); return; }
+    if(!t.closest || !t.closest('#kzGrid') || !t.dataset.f) return; const i = +t.closest('.kz-card').dataset.i, A = ld(); A[i] = A[i] || {}; A[i][t.dataset.f] = t.value; sv(A); });
+  document.addEventListener('click', e=>{ const el = e.target.closest && e.target.closest('#kzGrid .kz-ph, #kzGrid .kz-clr'); if(!el) return;
+    if(el.classList.contains('kz-clr')){ const c = el.closest('.kz-card'), i = +c.dataset.i; if(!confirm(L().clrQ)) return;
+      const A = ld(); A[i] = {}; sv(A); Promise.all(['b','a'].map(s=>db('del', i+'|'+s).catch(()=>{}))).then(render); return; }
+    const b = e.target.closest('button');
+    if(b && b.classList.contains('dl')){ db('del', el.dataset.k).then(()=>show(el, null)); return; }
+    if(b && b.classList.contains('pk')){ pick = el; const f = document.getElementById('kzFile'); f.value = ''; f.click(); return; }
+    el.focus(); });
+  document.addEventListener('dragover', e=>{ const el = e.target.closest && e.target.closest('#kzGrid .kz-ph'); if(el){ e.preventDefault(); el.classList.add('drag'); } });
+  document.addEventListener('dragleave', e=>{ const el = e.target.closest && e.target.closest('#kzGrid .kz-ph'); if(el) el.classList.remove('drag'); });
+  document.addEventListener('drop', e=>{ const el = e.target.closest && e.target.closest('#kzGrid .kz-ph'); if(!el) return; e.preventDefault(); el.classList.remove('drag');
+    const fl = e.dataTransfer && e.dataTransfer.files; if(fl && fl[0]) put(el, fl[0]); });
+  document.addEventListener('paste', e=>{ const a = document.activeElement; if(!a || !a.matches || !a.matches('#kzGrid .kz-ph')) return;
+    const it = [...((e.clipboardData||{}).items||[])].find(x=>x.type && x.type.startsWith('image/')); if(!it) return; e.preventDefault(); put(a, it.getAsFile()); }, true);
+  render();
+})();
 /* ===== 페이지 전체 한국어 ↔ 태국어 (머리말 · 기준 설정 줄 · 메뉴) =====
    보고서 본문은 위 applyWkLang 이 번역하고, 나머지 화면 글자는 여기서 같은 사전(TH_UI)으로 번역한다.
    한국어로 돌아갈 때는 새로고침 (입력·설정은 모두 브라우저에 저장돼 있음) */
@@ -8123,7 +8220,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["개선 및 5S", "การปรับปรุงและ 5S"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
@@ -8142,7 +8239,7 @@ function mmSetLang(l){
   document.documentElement.lang = l;
   document.querySelectorAll('#mmLang button').forEach(b=>b.classList.toggle('on', b.dataset.l===l));
   if(l === 'ko'){ location.reload(); return; }      /* 한국어 = 원래 화면 그대로 */
-  mmTrPage(); try{ renderWeekly(); }catch(e){} try{ meetRender(); }catch(e){}
+  mmTrPage(); try{ renderWeekly(); }catch(e){} try{ meetRender(); }catch(e){} try{ kzRender(); }catch(e){}
 }
 document.querySelectorAll('#mmLang button').forEach(b=>b.addEventListener('click', ()=>{ if(b.dataset.l !== WK_LANG) mmSetLang(b.dataset.l); }));
 document.querySelectorAll('#mmLang button').forEach(b=>b.classList.toggle('on', b.dataset.l===WK_LANG));
