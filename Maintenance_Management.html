@@ -736,6 +736,7 @@ header .refresh-btn{white-space:nowrap;}
 .kz-ph .pk{left:4px;} .kz-ph .dl{right:4px;display:none;} .kz-ph.has .dl{display:block;}
 .kz-dl{font-size:13px;font-weight:800;color:#1e3a5f;margin-bottom:4px;}
 .kz-t textarea{width:100%;box-sizing:border-box;border:1px dashed #cbd5e1;border-radius:6px;padding:6px;font:inherit;font-size:14px;background:#fffdf7;resize:vertical;}
+.kw .w31 > .w3ban{border-radius:6px;margin:0 0 8px;} .kw .kp-box{min-height:8px;}
 </style>
 
 <style>
@@ -8214,7 +8215,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 · 개선 · 5S", "ความปลอดภัยและไฟฟ้า · ปรับปรุง · 5S"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 · 개선 · 5S", "ความปลอดภัยและไฟฟ้า · ปรับปรุง · 5S"], ["개선 프로젝트", "โครงการปรับปรุง"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
@@ -9568,7 +9569,7 @@ loadData();
               return Object.entries(byD).sort((a,b)=>b[1].m-a[1].m).slice(0,7).sort((a,b)=>a[0]<b[0]?-1:1)
                 .map(([d,o])=>({ t:md(d), x: o.it.sort((a,b)=>b.l-a.l).map(r=>(r.sh ? r.sh+' ' : '') + Math.round(r.l)+'분').join(' · ')
                     + (o.n>1 ? `  → ${o.n}건 ${Math.round(o.m)}분` : ''), red: o.m>=180 || o.n>=4 })); };
-            h += `<div class="w31"><h5>Worst ${wi+1} ${DC(x1.m)} — 고장유형 Top 3 <small>${esc(P.cur.label)} · ${DC(x1.m)} 고장 ${f1(x1.lossH)}h / ${x1.n}건 중 · 비용 = 유형 고장시간 × ${DC(x1.m)} M/C Rate</small></h5>`;
+            h += `<div class="w31">${w3Banner(`다이캐스팅 ${DC(x1.m)} · 공무팀`, 'w31ban')}<h5>Worst ${wi+1} ${DC(x1.m)} — 고장유형 Top 3 <small>${esc(P.cur.label)} · ${DC(x1.m)} 고장 ${f1(x1.lossH)}h / ${x1.n}건 중 · 비용 = 유형 고장시간 × ${DC(x1.m)} M/C Rate</small></h5>`;
             h += `<table class="kw-w3"><colgroup><col style="width:12%"><col style="width:13%"><col style="width:26%"><col style="width:22%"><col style="width:27%"></colgroup>`;
             h += `<thead><tr><th>고장유형</th><th>로스·비용</th><th>경과</th><th>원인 · 대책</th><th>사진</th></tr></thead><tbody>`;
             T1.forEach((t,j)=>{
@@ -9594,6 +9595,10 @@ loadData();
       h += `<h4 class="kw-h">안전 및 전기 · 개선 · 5S <small>${esc(P.cur.label)} · 6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)</small></h4>`;
       h += w3Banner('다이캐스팅 DC1~DC23 · 공무팀');
       h += `<div class="kz-grid" id="kzGrid"></div><div class="kw-note">※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장</div>`;
+      /* --- 개선 프로젝트 (타이틀만 — 내용은 다음에) --- */
+      h += `<h4 class="kw-h">개선 프로젝트</h4>`;
+      h += w3Banner('다이캐스팅 DC1~DC23 · 공무팀');
+      h += `<div id="kpBox" class="kp-box"></div>`;
     }
     h += `</div>`;
     return { html:h, key:P.cur.key };
@@ -10177,7 +10182,10 @@ loadData();
     def.forEach(x=>{ if(ids.includes(x) && !order.includes(x)){ const i = def.indexOf(x), prev = def.slice(0,i).reverse().find(p=>order.includes(p)); order.splice(prev ? order.indexOf(prev)+1 : 0, 0, x); } });
     /* 안전 및 전기 · 개선 · 5S (새 항목) — 처음엔 FAC별 종합 성과 바로 아래 */
     { const kz = U.find(u=>u.querySelector('#kzGrid')), fk = U.find(u=>u.querySelector('.fk-grid'));
-      if(kz && (!saved.includes(kz.dataset.unit))){ order = order.filter(x=>x!==kz.dataset.unit); const j = fk ? order.indexOf(fk.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, kz.dataset.unit); else order.push(kz.dataset.unit); } }
+      if(kz && (!saved.includes(kz.dataset.unit))){ order = order.filter(x=>x!==kz.dataset.unit); const j = fk ? order.indexOf(fk.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, kz.dataset.unit); else order.push(kz.dataset.unit); }
+      /* 개선 프로젝트 — 안전 및 전기 · 개선 · 5S 바로 아래 */
+      const kp = U.find(u=>u.querySelector('#kpBox'));
+      if(kp && !saved.includes(kp.dataset.unit)){ order = order.filter(x=>x!==kp.dataset.unit); const j = kz ? order.indexOf(kz.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, kp.dataset.unit); else order.push(kp.dataset.unit); } }
     /* 숨김 — 처음 한 번: 그때 화면 기준 10번 이후 항목을 모두 숨긴다 (요청: 10번부터 아래 삭제) */
     let H = getHide();
     /* 전체 표 보이기 — 예전 자동 숨김(10번 이후) · ✕ 로 숨긴 표를 한 번 모두 되살리고, 자동 숨김은 더 이상 하지 않는다 */
