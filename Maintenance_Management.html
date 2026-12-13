@@ -672,6 +672,8 @@ header .refresh-btn{white-space:nowrap;}
   #tab-weekly .kw .fk-bars em{font-size:11px !important;}
   #tab-weekly .kw .fk-tri{padding:16px 0 6px !important;} #tab-weekly .kw .fk-tri .vl{font-size:30px !important; margin-top:4px;}
 }
+.kw .w31{margin-top:16px;} .kw .w31 > h5{font-size:16px;font-weight:800;color:#1f2937;margin:0 0 8px;} .kw .w31 > h5 small{font-size:12px;font-weight:500;color:#64748b;margin-left:6px;}
+.kw .w31 .w3phs{grid-template-columns:repeat(3,1fr) !important;}
 </style>
 
 <style>
@@ -7968,7 +7970,7 @@ TH_UI.push(...[
   ["다음 주 수~화 7일로 되돌립니다", "คืนเป็นสัปดาห์หน้า พุธ~อังคาร 7 วัน"], ["직접 바꾼 PM 일정·일수를 지우고 기본 배정으로 되돌립니다", "ล้างตาราง PM·จำนวนวันที่แก้เอง กลับเป็นค่าเริ่มต้น"],
   ["설비별 주간 F-COST 관리 기준 (기본 60,000 · 비우면 기본값)", "เกณฑ์ F-COST รายสัปดาห์ต่อเครื่อง (เริ่มต้น 60,000 · เว้นว่าง = ค่าเริ่มต้น)"],
   ["상위", "อันดับต้น"], ["하락", "ลดลง"], ["양쪽", "ทั้งสองด้าน"], ["순", "ลำดับ"], ["별", " แยกตาม"], ["주당", "ต่อสัปดาห์"], ["당", "ต่อ"],
-  ["한국어", "เกาหลี"], ["이론의 여지 없는 최우선", "สำคัญที่สุดอย่างชัดเจน"], ["표 보기", "ดูตาราง"], ["값 및", "ค่าและ"], ["분해", "แยก"], ["저조", "ต่ำ"], ["시트를 불러오지 못했습니다", "โหลดชีตไม่ได้"], ["직접 입력한", "ที่กรอกเอง"], ["효과", "ผล"], ["시간", "เวลา"], ["계산", "คำนวณ"], ["호기", "เครื่อง"], ["구분", "ประเภท"], ["외", "อื่น"], ["회", "ครั้ง"], ["보고", "รายงาน"]
+  ["한국어", "เกาหลี"], ["고장유형 Top 3", "ประเภทการเสีย Top 3"], ["고장 중 비중", " สัดส่วนในการเสีย"], ["비용 = 유형 고장시간 ×", "ค่าใช้จ่าย = เวลาเสียของประเภท ×"], ["이 고장유형의 일자별 세부", "รายละเอียดรายวันของประเภทการเสียนี้"], ["교대·정지분 → 하루 건수·합계, 합계 큰 7일", "กะ·นาทีที่หยุด → จำนวนครั้ง·รวมต่อวัน, 7 วันที่มากสุด"], ["사진 3장까지", "รูปได้ถึง 3 รูป"], ["원인·대책·사진은 유형별로 따로 저장", "สาเหตุ·มาตรการ·รูป บันทึกแยกตามประเภท"], ["주간", "กะกลางวัน"], ["야간", "กะกลางคืน"], ["이론의 여지 없는 최우선", "สำคัญที่สุดอย่างชัดเจน"], ["표 보기", "ดูตาราง"], ["값 및", "ค่าและ"], ["분해", "แยก"], ["저조", "ต่ำ"], ["시트를 불러오지 못했습니다", "โหลดชีตไม่ได้"], ["직접 입력한", "ที่กรอกเอง"], ["효과", "ผล"], ["시간", "เวลา"], ["계산", "คำนวณ"], ["호기", "เครื่อง"], ["구분", "ประเภท"], ["외", "อื่น"], ["회", "ครั้ง"], ["보고", "รายงาน"]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 /* 보고 주차를 바꾸면 분석 기간·주차도 같은 주 수만큼 그 주로 옮긴다 (위·아래 주차가 항상 같게) */
@@ -9348,6 +9350,35 @@ loadData();
           h += `<div class="w3sum">※ ${esc(P.cur.label)} 전체 고장 ${f1(S.lossH)}h / ${S.n}건` + (Q ? ` (${esc(pl)} ${f1(Q.lossH)}h / ${Q.n}건)` : '')
              + (stop.length ? ` · ${stop.join('·')} 정지(가동 기록 없음)로 집계 제외 — 지표가 좋아 보일 수 있음` : '') + `</div>`; }
         h += `<div class="kw-note">※ 경과 = 일자별 고장(UDT) 상위 2건 + 120분 이상 기타 로스 · 빨강 = 하루 고장 180분 이상 또는 같은 고장 4회 이상 반복 · 가동률 = 가동 ÷ 계획 · F-COST = 고장시간 × 설비별 M/C Rate · 사진은 이 PC 브라우저에 저장됩니다 (다른 PC에서는 다시 넣어야 함)</div>`;
+        /* --- 3-1. Worst 1 설비의 고장유형 Top 3 (로스·비용 · 경과 · 원인·대책 · 사진 은 Worst 3 와 같은 구성) --- */
+        { const x1 = W3[0], T1 = (x1.top||[]).slice(0,3);
+          if (T1.length){
+            const p1 = Q ? Q.mc[x1.m] : null, rate = x1.lossH ? x1.cost / x1.lossH : 0;
+            const LL1 = data.loss.filter(P.cur.f).filter(r=>r.m===x1.m && failF(r));
+            /* 경과 = 그 고장유형의 일자별 세부 (교대별 정지분 · 건수 · 하루 합계) — 많으면 합계 큰 7일 */
+            const evT = c => { const byD = {}; LL1.filter(r=>r.i===c).forEach(r=>{ const o = byD[r.d] = byD[r.d] || {m:0, n:0, it:[]}; o.m += r.l; o.n++; o.it.push(r); });
+              return Object.entries(byD).sort((a,b)=>b[1].m-a[1].m).slice(0,7).sort((a,b)=>a[0]<b[0]?-1:1)
+                .map(([d,o])=>({ t:md(d), x: o.it.sort((a,b)=>b.l-a.l).map(r=>(r.sh ? r.sh+' ' : '') + Math.round(r.l)+'분').join(' · ')
+                    + (o.n>1 ? `  → ${o.n}건 ${Math.round(o.m)}분` : ''), red: o.m>=180 || o.n>=4 })); };
+            h += `<div class="w31"><h5>Worst 1 ${DC(x1.m)} — 고장유형 Top 3 <small>${esc(P.cur.label)} · ${DC(x1.m)} 고장 ${f1(x1.lossH)}h / ${x1.n}건 중 · 비용 = 유형 고장시간 × ${DC(x1.m)} M/C Rate</small></h5>`;
+            h += `<table class="kw-w3"><colgroup><col style="width:9%"><col style="width:13%"><col style="width:29%"><col style="width:22%"><col style="width:27%"></colgroup>`;
+            h += `<thead><tr><th>고장유형</th><th>로스·비용</th><th>경과</th><th>원인 · 대책</th><th>사진</th></tr></thead><tbody>`;
+            T1.forEach((t,j)=>{
+              const pt = p1 && p1.top ? p1.top.find(z=>z.c===t.c) : null, ph0 = pt ? pt.h : 0;
+              const dl = p1 ? `<span class="dh">${sgn(t.h-ph0,1)}h</span>` : '';
+              const cst = t.h * rate, k = x1.m + '#' + t.c;
+              const ev = evT(t.c).map(e=>`<li class="${e.red?'r':''}"><b>${e.t}</b><span>${esc(e.x)}</span></li>`).join('') || '<li class="g"><b>–</b><span>기록 없음</span></li>';
+              const ph = [0,1,2].map(q=>`<div class="w3ph" tabindex="0" data-w3ph="${esc(k)}|${q}"><div class="e">📷 클릭 후 <b>Ctrl+V</b><br>또는 끌어놓기</div><button type="button" class="pk kw-noprint" title="파일에서 선택">📁</button><button type="button" class="dl kw-noprint" title="사진 지우기">✕</button></div>`).join('');
+              h += `<tr><td class="mc"><div class="rk">${j+1}위</div><div class="nm" style="font-size:16px !important;word-break:keep-all;line-height:1.3">${esc(t.c)}</div><div class="ty">${DC(x1.m)}</div></td>`
+                 + `<td class="ls"><div class="lh">${f1(t.h)}h ${dl}</div><div class="fc">${f0(cst)} THB</div>`
+                 + (p1 ? `<div class="dc">${esc(pl)} ${f1(ph0)}h</div>` : '')
+                 + `<div class="sm">고장 ${t.n}건 · MTTR ${f1(t.n ? t.h/t.n : 0,2)}h/건</div><div class="sm">${DC(x1.m)} 고장 중 비중 ${f1(t.p*100,0)}%</div></td>`
+                 + `<td class="ev"><ul>${ev}</ul></td>`
+                 + `<td class="cz"><div class="u1">UDT: ${esc(t.c)} ${f1(t.h)}h / ${t.n}건</div><textarea data-kww3="${esc(k)}" placeholder="원인 → 대책 입력 (LINE 수리·아침조회 기준)">${esc(W3N[k]||'')}</textarea></td>`
+                 + `<td class="ph"><div class="w3phs">${ph}</div></td></tr>`;
+            });
+            h += `</tbody></table><div class="kw-note">※ 경과 = 이 고장유형의 일자별 세부 (교대·정지분 → 하루 건수·합계, 합계 큰 7일) · 사진 3장까지 · 빨강 = 하루 180분 이상 또는 4건 이상 · 원인·대책·사진은 유형별로 따로 저장</div></div>`;
+          } }
       }
     }
     h += `</div>`;
