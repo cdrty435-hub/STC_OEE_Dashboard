@@ -682,6 +682,13 @@ header .refresh-btn{white-space:nowrap;}
   #wkSheet .kw .w31 > h5 small{font-size:13px !important;}
   html body #wkSheet .wk-canv h5, html body #wkSheet h5.wk-canv, html body #wkSheet .kw-exp .ec h5{font-size:15.5px !important;}
 }
+.mm-ctl{background:#fff;border:1px solid #d8dfe7;border-left:4px solid #e8a33d;border-radius:10px;padding:12px 16px;margin:0 0 14px;}
+.mm-ctl-h{font-size:16px;font-weight:900;color:#1e3a5f;margin-bottom:8px;}
+.mm-ctl-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;}
+.mm-ctl-g > div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:4px;}
+.mm-ctl-g b{font-size:14px;color:#1f2937;} .mm-ctl-g span{font-size:12.5px;color:#475569;line-height:1.45;}
+@media (max-width:1100px){ .mm-ctl-g{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media print{ .mm-ctl{display:none !important;} }
 </style>
 
 <style>
@@ -1173,6 +1180,18 @@ header .refresh-btn{white-space:nowrap;}
       </div>
     </div>
   </header>
+
+  <!-- MTN 업무 컨트롤 (설비보전 매니지먼트 운영 체크리스트) -->
+  <section class="mm-ctl">
+    <div class="mm-ctl-h">MTN 업무 컨트롤</div>
+    <div class="mm-ctl-g">
+      <div><b>1. 매일 체크사항</b><span>1) 설비이슈 체크 — 생산일보 · 라인이슈 · 전기기술자</span></div>
+      <div><b>2. 라인 수집기 업데이트</b></div>
+      <div><b>3. 캐스트넷 업데이트</b><span>라인 수집기 안정화 후</span></div>
+      <div><b>4. MTTR &amp; MTBF</b><span>1) 매주 주차별 확인 · 생산 Raw Data 확인</span><span>2) 워스트 3 확인 — 워스트 1·2·3 내용을 확인하고 이슈 기록</span></div>
+      <div><b>5. 회의 진행</b><span>1) MTTR 회의 — 매주 목요일</span><span>2) 안전 &amp; 전기 프로젝트 회의 — 매주 금요일</span></div>
+    </div>
+  </section>
 
   <div id="errorBanner"></div>
 
@@ -7978,7 +7997,7 @@ TH_UI.push(...[
   ["다음 주 수~화 7일로 되돌립니다", "คืนเป็นสัปดาห์หน้า พุธ~อังคาร 7 วัน"], ["직접 바꾼 PM 일정·일수를 지우고 기본 배정으로 되돌립니다", "ล้างตาราง PM·จำนวนวันที่แก้เอง กลับเป็นค่าเริ่มต้น"],
   ["설비별 주간 F-COST 관리 기준 (기본 60,000 · 비우면 기본값)", "เกณฑ์ F-COST รายสัปดาห์ต่อเครื่อง (เริ่มต้น 60,000 · เว้นว่าง = ค่าเริ่มต้น)"],
   ["상위", "อันดับต้น"], ["하락", "ลดลง"], ["양쪽", "ทั้งสองด้าน"], ["순", "ลำดับ"], ["별", " แยกตาม"], ["주당", "ต่อสัปดาห์"], ["당", "ต่อ"],
-  ["한국어", "เกาหลี"], ["고장유형 Top 3", "ประเภทการเสีย Top 3"], ["고장 중 비중", " สัดส่วนในการเสีย"], ["비용 = 유형 고장시간 ×", "ค่าใช้จ่าย = เวลาเสียของประเภท ×"], ["이 고장유형의 일자별 세부", "รายละเอียดรายวันของประเภทการเสียนี้"], ["교대·정지분 → 하루 건수·합계, 합계 큰 7일", "กะ·นาทีที่หยุด → จำนวนครั้ง·รวมต่อวัน, 7 วันที่มากสุด"], ["사진 3장까지", "รูปได้ถึง 3 รูป"], ["원인·대책·사진은 유형별로 따로 저장", "สาเหตุ·มาตรการ·รูป บันทึกแยกตามประเภท"], ["주간", "กะกลางวัน"], ["야간", "กะกลางคืน"], ["이론의 여지 없는 최우선", "สำคัญที่สุดอย่างชัดเจน"], ["표 보기", "ดูตาราง"], ["값 및", "ค่าและ"], ["분해", "แยก"], ["저조", "ต่ำ"], ["시트를 불러오지 못했습니다", "โหลดชีตไม่ได้"], ["직접 입력한", "ที่กรอกเอง"], ["효과", "ผล"], ["시간", "เวลา"], ["계산", "คำนวณ"], ["호기", "เครื่อง"], ["구분", "ประเภท"], ["외", "อื่น"], ["회", "ครั้ง"], ["보고", "รายงาน"]
+  ["한국어", "เกาหลี"], ["MTN 업무 컨트롤", "การควบคุมงาน MTN"], ["1. 매일 체크사항", "1. สิ่งที่ต้องตรวจทุกวัน"], ["1) 설비이슈 체크 — 생산일보 · 라인이슈 · 전기기술자", "1) ตรวจปัญหาเครื่องจักร — รายงานผลิตประจำวัน · ปัญหาในไลน์ · ช่างไฟฟ้า"], ["2. 라인 수집기 업데이트", "2. อัปเดต LINE Collector"], ["3. 캐스트넷 업데이트", "3. อัปเดต CastNet"], ["라인 수집기 안정화 후", "หลัง LINE Collector เสถียรแล้ว"], ["1) 매주 주차별 확인 · 생산 Raw Data 확인", "1) ตรวจทุกสัปดาห์ · ตรวจข้อมูลดิบการผลิต (Raw Data)"], ["2) 워스트 3 확인 — 워스트 1·2·3 내용을 확인하고 이슈 기록", "2) ตรวจ Worst 3 — ดูรายละเอียด Worst 1·2·3 และบันทึกปัญหา"], ["5. 회의 진행", "5. การประชุม"], ["1) MTTR 회의 — 매주 목요일", "1) ประชุม MTTR — ทุกวันพฤหัสบดี"], ["2) 안전 &amp; 전기 프로젝트 회의 — 매주 금요일", "2) ประชุมโครงการความปลอดภัย & ไฟฟ้า — ทุกวันศุกร์"], ["2) 안전 & 전기 프로젝트 회의 — 매주 금요일", "2) ประชุมโครงการความปลอดภัย & ไฟฟ้า — ทุกวันศุกร์"], ["고장유형 Top 3", "ประเภทการเสีย Top 3"], ["고장 중 비중", " สัดส่วนในการเสีย"], ["비용 = 유형 고장시간 ×", "ค่าใช้จ่าย = เวลาเสียของประเภท ×"], ["이 고장유형의 일자별 세부", "รายละเอียดรายวันของประเภทการเสียนี้"], ["교대·정지분 → 하루 건수·합계, 합계 큰 7일", "กะ·นาทีที่หยุด → จำนวนครั้ง·รวมต่อวัน, 7 วันที่มากสุด"], ["사진 3장까지", "รูปได้ถึง 3 รูป"], ["원인·대책·사진은 유형별로 따로 저장", "สาเหตุ·มาตรการ·รูป บันทึกแยกตามประเภท"], ["주간", "กะกลางวัน"], ["야간", "กะกลางคืน"], ["이론의 여지 없는 최우선", "สำคัญที่สุดอย่างชัดเจน"], ["표 보기", "ดูตาราง"], ["값 및", "ค่าและ"], ["분해", "แยก"], ["저조", "ต่ำ"], ["시트를 불러오지 못했습니다", "โหลดชีตไม่ได้"], ["직접 입력한", "ที่กรอกเอง"], ["효과", "ผล"], ["시간", "เวลา"], ["계산", "คำนวณ"], ["호기", "เครื่อง"], ["구분", "ประเภท"], ["외", "อื่น"], ["회", "ครั้ง"], ["보고", "รายงาน"]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 /* 보고 주차를 바꾸면 분석 기간·주차도 같은 주 수만큼 그 주로 옮긴다 (위·아래 주차가 항상 같게) */
@@ -8019,7 +8038,7 @@ TH_UI.push(...[
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
   if(WK_LANG !== 'th') return;
-  const roots = [document.querySelector('header'), document.getElementById('loadingMsg'), ...document.querySelectorAll('.status-strip,.stdbar,.udt-panel,#tabBar,#errorBanner,#tab-weekly')].filter(Boolean);
+  const roots = [document.querySelector('header'), document.querySelector('.mm-ctl'), document.getElementById('loadingMsg'), ...document.querySelectorAll('.status-strip,.stdbar,.udt-panel,#tabBar,#errorBanner,#tab-weekly')].filter(Boolean);
   roots.forEach(root=>{
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), L = [];
     while(w.nextNode()) L.push(w.currentNode);
