@@ -689,6 +689,27 @@ header .refresh-btn{white-space:nowrap;}
 .mm-ctl-g b{font-size:14px;color:#1f2937;} .mm-ctl-g span{font-size:12.5px;color:#475569;line-height:1.45;}
 @media (max-width:1100px){ .mm-ctl-g{grid-template-columns:repeat(2,minmax(0,1fr));} }
 @media print{ .mm-ctl{display:none !important;} }
+/* 회의 일정 달력 */
+#tab-meet{background:#fff;border:1px solid #d8dfe7;border-radius:10px;padding:14px 16px;}
+.mt-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.mt-bar b{font-size:22px;font-weight:900;color:#1e3a5f;min-width:150px;text-align:center;}
+.mt-bar button{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:700;cursor:pointer;}
+.mt-bar button:hover{background:#f1f5f9;}
+.mt-lg{margin-left:auto;display:flex;gap:14px;font-size:13.5px;color:#334155;flex-wrap:wrap;}
+.mt-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;}
+.mt-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #e2e8f0;border-left:1px solid #e2e8f0;}
+.mt-dh{padding:8px;text-align:center;font-weight:800;font-size:14px;background:#1e3a5f;color:#fff;border-right:1px solid #2c4a70;}
+.mt-dh.su{background:#b91c1c;} .mt-dh.sa{background:#1d4ed8;}
+.mt-c{min-height:118px;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:6px 7px;display:flex;flex-direction:column;gap:4px;}
+.mt-c.out{background:#f8fafc;} .mt-c.out .mt-n span{color:#cbd5e1 !important;}
+.mt-c.td{background:#fffbeb;box-shadow:inset 0 0 0 2px #f59e0b;}
+.mt-n{display:flex;justify-content:space-between;align-items:center;} .mt-n span{font-weight:800;font-size:15px;color:#1f2937;}
+.mt-c.su .mt-n span{color:#b91c1c;} .mt-c.sa .mt-n span{color:#1d4ed8;}
+.mt-add{border:0;background:transparent;color:#94a3b8;font-size:16px;cursor:pointer;padding:0 4px;line-height:1;} .mt-add:hover{color:#1e3a5f;}
+.mt-ev{font-size:13px;font-weight:700;border-radius:6px;padding:4px 7px;cursor:pointer;line-height:1.3;}
+.mt-ev.reg{background:var(--c);color:#fff;} .mt-ev.reg.done{opacity:.6;} .mt-ev.reg.cancel{background:#e5e7eb;color:#6b7280;text-decoration:line-through;}
+.mt-ev.ad{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+.mt-note{font-size:12.5px;color:#64748b;margin-top:8px;}
 </style>
 
 <style>
@@ -1247,6 +1268,7 @@ header .refresh-btn{white-space:nowrap;}
     <button class="tabbtn active" data-tab="tab-weekly"><span class="no">★</span><span class="tx">주간보고 (1장)</span></button>
     <button class="tabbtn" data-tab="tab-line"><span class="no">L</span><span class="tx">LINE 수집기 (로스 달력)</span></button>
     <button class="tabbtn" data-tab="tab-comp"><span class="no">C</span><span class="tx">컴프레샤</span></button>
+    <button class="tabbtn" data-tab="tab-meet"><span class="no">4</span><span class="tx">회의 일정</span></button>
     <!-- 다음 메뉴는 여기에 추가 (MTTR & MTBF 대시보드와 같은 데이터·설정 사용) -->
   </nav>
 
@@ -2120,6 +2142,18 @@ header .refresh-btn{white-space:nowrap;}
   <section id="tab-repair" class="tabpane">
     <iframe id="repairFrame" title="DC·TP 수리이력" data-src="STC_Repair_History.html?embed=1"
       style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>
+  </section>
+  <!-- ===== 회의 일정 달력 (MTTR 회의 매주 목 · 안전&전기 프로젝트 회의 매주 금 + 직접 추가) ===== -->
+  <section id="tab-meet" class="tabpane">
+    <div class="mt-bar">
+      <button type="button" id="mtPrev">‹</button>
+      <b id="mtTitle"></b>
+      <button type="button" id="mtNext">›</button>
+      <button type="button" id="mtToday" class="mt-t"></button>
+      <span class="mt-lg" id="mtLegend"></span>
+    </div>
+    <div class="mt-cal" id="mtCal"></div>
+    <div class="mt-note" id="mtNote"></div>
   </section>
   <!-- ===== 컴프레샤 (Compressor_History.html) ===== -->
   <section id="tab-comp" class="tabpane">
@@ -8011,6 +8045,62 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
     wt.dispatchEvent(new Event('change'));
   });
 })();
+/* ===== 회의 일정 달력 =====
+   · 정기 회의 : MTTR 회의 = 매주 목요일 · 안전 & 전기 프로젝트 회의 = 매주 금요일 (자동 표시)
+   · 날짜 칸 「＋」 = 회의·일정 직접 추가 (시간·내용) · 회의 칩 클릭 = 완료 ✓ 표시 / 추가한 일정은 삭제
+   · 정기 회의를 그 날만 쉬면 칩 클릭 → 「취소」 · 저장 = 이 브라우저 (localStorage) */
+(function(){
+  const KEY = 'stc_mm_meet_v1';
+  const REG = [ { dow:4, id:'mttr', ko:'MTTR 회의', th:'ประชุม MTTR', time:'', c:'#1e3a5f' },
+                { dow:5, id:'safe', ko:'안전 & 전기 프로젝트 회의', th:'ประชุมโครงการความปลอดภัย & ไฟฟ้า', time:'', c:'#c2410c' } ];
+  const TX = { ko:{ days:['일','월','화','수','목','금','토'], today:'오늘', add:'일정 추가', ask:'일정 내용 (예: 14:00 PM 점검 회의)', del:'이 일정을 지울까요?',
+                    st:'상태를 고르세요: 1 = 완료 ✓ · 2 = 이번 주 취소 · 0 = 원래대로', done:'완료', cancel:'취소',
+                    note:'※ 정기 회의는 자동 표시 (MTTR 회의 = 매주 목요일 · 안전 & 전기 프로젝트 회의 = 매주 금요일) · 날짜 칸의 ＋ 로 일정 추가 · 회의를 누르면 완료/취소 표시 · 추가 일정을 누르면 삭제 · 이 PC 브라우저에 저장', ym:(y,m)=>`${y}년 ${m}월` },
+              th:{ days:['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'], today:'วันนี้', add:'เพิ่มนัด', ask:'รายละเอียด (เช่น 14:00 ประชุมตรวจ PM)', del:'ลบรายการนี้?',
+                    st:'เลือกสถานะ: 1 = เสร็จ ✓ · 2 = ยกเลิกสัปดาห์นี้ · 0 = ตามเดิม', done:'เสร็จ', cancel:'ยกเลิก',
+                    note:'※ ประชุมประจำแสดงอัตโนมัติ (ประชุม MTTR = ทุกวันพฤหัสบดี · ประชุมโครงการความปลอดภัย & ไฟฟ้า = ทุกวันศุกร์) · กด ＋ ในช่องวันที่เพื่อเพิ่มนัด · กดที่ประชุมเพื่อทำเครื่องหมายเสร็จ/ยกเลิก · กดนัดที่เพิ่มเองเพื่อลบ · บันทึกในเบราว์เซอร์นี้', ym:(y,m)=>{ const M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; return `${M[m-1]} ${y}`; } } };
+  const L = () => TX[(typeof WK_LANG!=='undefined' && WK_LANG==='th') ? 'th' : 'ko'];
+  const ld = () => { try{ return JSON.parse(localStorage.getItem(KEY)||'{}') || {}; }catch(e){ return {}; } };
+  const sv = o => { try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} };
+  const pad = n => String(n).padStart(2,'0'), iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  let cur = new Date(); cur.setDate(1);
+  function render(){
+    const host = document.getElementById('mtCal'); if(!host) return;
+    const T = L(), D = ld(), y = cur.getFullYear(), m = cur.getMonth(), today = iso(new Date());
+    document.getElementById('mtTitle').textContent = T.ym(y, m+1);
+    document.getElementById('mtToday').textContent = T.today;
+    document.getElementById('mtLegend').innerHTML = REG.map(r=>`<span><i style="background:${r.c}"></i>${esc(r[WK_LANG==='th'?'th':'ko'])} (${T.days[r.dow]})</span>`).join('');
+    document.getElementById('mtNote').textContent = T.note;
+    const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+    let h = T.days.map((d,i)=>`<div class="mt-dh${i===0?' su':i===6?' sa':''}">${d}</div>`).join('');
+    for(let k=0;k<42;k++){
+      const d = new Date(start); d.setDate(start.getDate()+k); const ds = iso(d), dow = d.getDay(), o = D[ds] || {};
+      if(k>=35 && d.getMonth()!==m) break;
+      let ev = '';
+      REG.filter(r=>r.dow===dow).forEach(r=>{ const st = (o.st||{})[r.id] || '';
+        ev += `<div class="mt-ev reg ${st}" data-d="${ds}" data-r="${r.id}" style="--c:${r.c}">${st==='done'?'✓ ':''}${esc(r[WK_LANG==='th'?'th':'ko'])}${st==='cancel'?' ('+T.cancel+')':''}</div>`; });
+      (o.ad||[]).forEach((a,i)=>{ ev += `<div class="mt-ev ad" data-d="${ds}" data-i="${i}">${esc(a)}</div>`; });
+      h += `<div class="mt-c${d.getMonth()!==m?' out':''}${ds===today?' td':''}${dow===0?' su':dow===6?' sa':''}"><div class="mt-n"><span>${d.getDate()}</span><button type="button" class="mt-add" data-d="${ds}" title="${esc(T.add)}">＋</button></div>${ev}</div>`;
+    }
+    host.innerHTML = h;
+  }
+  window.meetRender = render;
+  document.addEventListener('click', e=>{
+    const t = e.target.closest('#tab-meet button, #tab-meet .mt-ev'); if(!t) return;
+    const T = L(), D = ld();
+    if(t.id==='mtPrev'){ cur.setMonth(cur.getMonth()-1); return render(); }
+    if(t.id==='mtNext'){ cur.setMonth(cur.getMonth()+1); return render(); }
+    if(t.id==='mtToday'){ cur = new Date(); cur.setDate(1); return render(); }
+    const ds = t.dataset.d; if(!ds) return; const o = D[ds] = D[ds] || {};
+    if(t.classList.contains('mt-add')){ const v = prompt(ds + ' — ' + T.ask, ''); if(v && v.trim()){ (o.ad = o.ad || []).push(v.trim()); sv(D); render(); } return; }
+    if(t.classList.contains('ad')){ if(confirm(T.del + '\n' + (o.ad||[])[+t.dataset.i])){ o.ad.splice(+t.dataset.i,1); sv(D); render(); } return; }
+    if(t.classList.contains('reg')){ const v = prompt(T.st, ''); if(v===null) return; o.st = o.st || {};
+      if(v.trim()==='1') o.st[t.dataset.r] = 'done'; else if(v.trim()==='2') o.st[t.dataset.r] = 'cancel'; else delete o.st[t.dataset.r];
+      sv(D); render(); }
+  });
+  render();
+})();
 /* ===== 페이지 전체 한국어 ↔ 태국어 (머리말 · 기준 설정 줄 · 메뉴) =====
    보고서 본문은 위 applyWkLang 이 번역하고, 나머지 화면 글자는 여기서 같은 사전(TH_UI)으로 번역한다.
    한국어로 돌아갈 때는 새로고침 (입력·설정은 모두 브라우저에 저장돼 있음) */
@@ -8033,7 +8123,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
@@ -8052,7 +8142,7 @@ function mmSetLang(l){
   document.documentElement.lang = l;
   document.querySelectorAll('#mmLang button').forEach(b=>b.classList.toggle('on', b.dataset.l===l));
   if(l === 'ko'){ location.reload(); return; }      /* 한국어 = 원래 화면 그대로 */
-  mmTrPage(); try{ renderWeekly(); }catch(e){}
+  mmTrPage(); try{ renderWeekly(); }catch(e){} try{ meetRender(); }catch(e){}
 }
 document.querySelectorAll('#mmLang button').forEach(b=>b.addEventListener('click', ()=>{ if(b.dataset.l !== WK_LANG) mmSetLang(b.dataset.l); }));
 document.querySelectorAll('#mmLang button').forEach(b=>b.classList.toggle('on', b.dataset.l===WK_LANG));
@@ -9313,7 +9403,7 @@ loadData();
       const brkCats = c => (!T3 || T3.has(c)) ? FCAT[c].length : 0;
       const bars = (g, f) => Object.keys(FCAT).map(c=>{ const v = (g.cat[c]||{})[f]||0, tot = Object.values(g.cat).reduce((a,z)=>a+(z[f]||0),0), nb = brkCats(c);
         return `<span class="fk-n"><i style="background:${CCOL[c]}"></i>${c}${nb?`<em>${nb===FCAT[c].length?'고장':'고장 '+nb+'종'}</em>`:''}</span><span class="fk-b"><i style="width:${(v/mx(f)*100).toFixed(1)}%;background:${CCOL[c]}"></i></span><b>${v ? (f==='n' ? v : f1(v/60,1)) : '·'}<small>${v&&tot?Math.round(v/tot*100)+'%':''}</small></b>`; }).join('');
-      h += `<h4 class="kw-h">FAC별 종합 성과 <small>${esc(P.cur.label)} · FAC-C DC1~10 · FAC-D DC20~23 · FAC-E DC11~19 · 가용률 = 가동 ÷ (가동 + 고장) · 고장 기준 ${esc(KLBL)} · 누적 1위 ${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} ${nW}주 <span style="color:#1d4ed8">(지표 산출 기준 › 항목별 고장유형)</span></small></h4><div class="fk-grid">`;
+      h += `<h4 class="kw-h">FAC별 종합 성과 <small>${esc(P.cur.label)} · FAC-C DC1~10 · FAC-D DC20~23 · FAC-E DC11~19 · 가용률 = 가동 ÷ (가동 + 고장) · 고장 기준 ${esc(KLBL)} · 누적 1위 ${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} ${nW}주 <span style="color:#1d4ed8">(지표 산출 기준 › 항목별 고장유형)</span></small></h4>` + (typeof w3Banner==='function' ? w3Banner('다이캐스팅 FAC-C · FAC-D · FAC-E · 공무팀') : '') + `<div class="fk-grid">`;
       FK.forEach(k=>{ const g = FS[k], col = FCOL[k], rk = rank[k], c3 = cum[k];
         h += `<div class="fk-card"><div class="fk-head" style="background:${col}"><span class="nm">FAC-${k}<small>${esc(opt.week)}</small></span><span class="av"><small>가용률</small><b>${f1(g.a,1)}<i>%</i></b></span><span class="rk${rk===1?' top':''}">${['🥇','🥈','🥉'][rk-1]||''} ${rk}위<small>/${FK.length}</small></span></div>
           <div class="fk-body"><div class="fk-cum"><div><b>🥇 누적 1위</b><small>${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} · ${nW}주</small></div><div class="c"><span class="g1"><b>${c3[0]}</b>회</span><span class="p">1위율 <b>${nW?Math.round(c3[0]/nW*100):0}%</b></span></div>
