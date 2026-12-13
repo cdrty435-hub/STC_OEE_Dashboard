@@ -1162,6 +1162,8 @@ header .refresh-btn{white-space:nowrap;}
   <nav class="tabbar" id="tabBar">
     <div style="font-size:11px;color:#64748b;font-weight:700;padding:4px 10px 6px;letter-spacing:.3px">설비보전 매니지먼트</div>
     <button class="tabbtn active" data-tab="tab-weekly"><span class="no">★</span><span class="tx">주간보고 (1장)</span></button>
+    <button class="tabbtn" data-tab="tab-line"><span class="no">L</span><span class="tx">LINE 수집기 (로스 달력)</span></button>
+    <button class="tabbtn" data-tab="tab-comp"><span class="no">C</span><span class="tx">컴프레샤</span></button>
     <!-- 다음 메뉴는 여기에 추가 (MTTR & MTBF 대시보드와 같은 데이터·설정 사용) -->
   </nav>
 
@@ -2036,6 +2038,13 @@ header .refresh-btn{white-space:nowrap;}
     <iframe id="repairFrame" title="DC·TP 수리이력" data-src="STC_Repair_History.html?embed=1"
       style="display:block;width:100%;height:900px;border:0;background:transparent"></iframe>
   </section>
+  <!-- ===== 컴프레샤 (Compressor_History.html) ===== -->
+  <section id="tab-comp" class="tabpane">
+    <div style="display:flex;justify-content:flex-end;margin:0 0 6px"><a href="Compressor_History.html" target="_blank" rel="noopener"
+      style="font-size:12px;color:#475569;text-decoration:none;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px">↗ 새 창으로 크게 보기</a></div>
+    <iframe id="compFrame" title="컴프레샤" data-src="Compressor_History.html?embed=1"
+      style="display:block;width:100%;height:calc(100vh - 70px);min-height:760px;border:0;border-radius:10px;background:#fff"></iframe>
+  </section>
   <!-- ===== 10. LINE 수집기 — 로스 달력 (OEE 로스 × LINE 기록 × 아침조회, 6_loss_calendar.html) ===== -->
   <section id="tab-line" class="tabpane">
     <div style="display:flex;justify-content:flex-end;margin:0 0 6px"><a href="6_loss_calendar.html" target="_blank" rel="noopener"
@@ -2589,7 +2598,8 @@ function gpApply(init){
       if(wf.dataset.h !== opt){ wf.innerHTML = opt; wt.innerHTML = opt.replace(/\((\d\d\/\d\d)~\)/g,'(~$1)'); wf.dataset.h = opt; }
       ks.forEach(k=>{ const o = wt.querySelector('option[value="'+k+'"]'); if(o) o.textContent = `${k} (~${W[k][1].slice(5).replace('-','/')})`; });
       const kA = ks.find(k=>W[k][1] >= a) || ks[0], kB = ks.slice().reverse().find(k=>W[k][0] <= b) || ks[ks.length-1];
-      wf.value = kA; wt.value = kB; } }
+      wf.value = kA; wt.value = kB;
+      if(init){ const s = document.getElementById('wkWeek'); if(s && [...s.options].some(o=>o.value===kB)) s.value = kB; } } }
   const n = Math.round((new Date(b+'T00:00:00Z') - new Date(a+'T00:00:00Z'))/864e5) + 1;
   document.getElementById('gpNote').textContent = (a===mn && b===mx ? '전체 기간' : `${n}일 · ${wks.size}개 주차`) + ' — 분석 탭 기간·주차에 적용 · 주간보고 보고 주차 = 끝 주차 ('+(document.getElementById('gpWt')||{}).value+')';
   const tag = document.getElementById('dataRangeTag');
@@ -4815,6 +4825,8 @@ function wkFillWeeks(){
   const sel = document.getElementById('wkWeek'); if(!sel) return;
   sel.innerHTML = allWeeks.map(w=>`<option value="${w}">${w}</option>`).join('');
   sel.value = allWeeks[allWeeks.length-1];
+  /* 설비보전 매니지먼트: 보고 주차 = 분석 기간의 끝 주차 (처음 열 때도 맞춤) */
+  const gt = document.getElementById('gpWt'); if(gt && gt.value && allWeeks.includes(gt.value)) sel.value = gt.value;
 }
 function wkKey(wk){ return 'stc_wk_note_' + wk; }
 function wkLoadNotes(wk){
@@ -6217,6 +6229,7 @@ function renderWeekly(){
 /* ---------- 탭 전환 ---------- */
 function showTab(id){
   if(id==='tab-repair'){ const f=document.getElementById('repairFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
+  if(id==='tab-comp'){ const f=document.getElementById('compFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   if(id==='tab-line'){ const f=document.getElementById('lineFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('show', p.id===id));
   document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
@@ -7904,6 +7917,17 @@ TH_UI.push(...[
   ["한국어", "เกาหลี"], ["이론의 여지 없는 최우선", "สำคัญที่สุดอย่างชัดเจน"], ["표 보기", "ดูตาราง"], ["값 및", "ค่าและ"], ["분해", "แยก"], ["저조", "ต่ำ"], ["시트를 불러오지 못했습니다", "โหลดชีตไม่ได้"], ["직접 입력한", "ที่กรอกเอง"], ["효과", "ผล"], ["시간", "เวลา"], ["계산", "คำนวณ"], ["호기", "เครื่อง"], ["구분", "ประเภท"], ["외", "อื่น"], ["회", "ครั้ง"], ["보고", "รายงาน"]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
+/* 보고 주차를 바꾸면 분석 기간·주차도 같은 주 수만큼 그 주로 옮긴다 (위·아래 주차가 항상 같게) */
+(function(){
+  const sel = document.getElementById('wkWeek'); if(!sel) return;
+  sel.addEventListener('change', ()=>{
+    const wf = document.getElementById('gpWf'), wt = document.getElementById('gpWt'); if(!wf || !wt || wt.value === sel.value) return;
+    const ks = [...wt.options].map(o=>o.value), b = ks.indexOf(sel.value); if(b < 0) return;
+    const n = Math.max(1, Math.abs(ks.indexOf(wt.value) - ks.indexOf(wf.value)) + 1);
+    wf.value = ks[Math.max(0, b-n+1)]; wt.value = sel.value;
+    wt.dispatchEvent(new Event('change'));
+  });
+})();
 /* ===== 페이지 전체 한국어 ↔ 태국어 (머리말 · 기준 설정 줄 · 메뉴) =====
    보고서 본문은 위 applyWkLang 이 번역하고, 나머지 화면 글자는 여기서 같은 사전(TH_UI)으로 번역한다.
    한국어로 돌아갈 때는 새로고침 (입력·설정은 모두 브라우저에 저장돼 있음) */
@@ -7926,7 +7950,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
