@@ -1247,13 +1247,18 @@ header .refresh-btn{white-space:nowrap;}
 .kz-one .kz-ph{aspect-ratio:16/9;} .kz-one .kz-hd .it{font-size:18px;} .kz-one .kz-t textarea{font-size:16px;min-height:90px;}
 /* Worst 3 아래 3-1 · 3-2 · 3-3 도 한 장씩 (같은 항목 안이지만 카드처럼 분리) */
 @media screen{
-  html body #wkSheet .kw-split > [data-unit]:has(.w31){padding-bottom:0 !important;}
+  html body #wkSheet .kw-split > [data-unit]:has(.w31), html body #wkSheet .kw-split > [data-unit]:has(> .wk-subw){padding-bottom:0 !important;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw, html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp,
   html body #wkSheet .kw .w31{position:relative; background:#fff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 2px 10px rgba(15,23,42,.10);
     margin:42px -19px -1px !important; padding:14px 18px 18px;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw::before, html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp::before,
   html body #wkSheet .kw .w31::before{content:''; position:absolute; left:-12px; right:-12px; top:-43px; height:42px; background:#e9edf2;}
+  html body #wkSheet .kw-split > [data-unit] > .wk-subw::after, html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp::after,
+  html body #wkSheet .kw .w31::after{content:''; position:absolute; left:-1px; right:-1px; top:-43px; height:18px; background:#fff; border:1px solid #cbd5e1; border-top:none; border-radius:0 0 10px 10px; box-shadow:0 4px 8px -4px rgba(15,23,42,.12);}
+  html body #wkSheet .kw .w31 + .w31::after, html body #wkSheet .kw-split > [data-unit] > .wk-subw ~ .kw-exp::after{display:none;}
   html body #wkSheet .kw .w31 + .w31{margin-top:42px !important;}
 }
-@media print{ html body #wkSheet .kw .w31{break-before:page; page-break-before:always;} }
+@media print{ html body #wkSheet .kw .w31, html body #wkSheet .kw-split > [data-unit] > .wk-subw{break-before:page; page-break-before:always;} }
 </style>
 </head>
 <body>
@@ -10234,7 +10239,8 @@ loadData();
     /* 지표별 작은 그래프 묶음 — 제목 줄을 붙여 한 덩어리로 */
     u.querySelectorAll('.kw-tcs').forEach(e=>{ if(e.parentElement.classList.contains('wk-subw')) return;
       const w = document.createElement('div'); w.className = 'wk-subw'; const t = document.createElement('div'); t.className = 'wk-subt'; t.textContent = '지표별 주차 그래프';
-      e.before(w); const bn = w.previousElementSibling; if(bn && bn.classList.contains('kw-tcban')) w.appendChild(bn); w.appendChild(t); w.appendChild(e); });
+      e.before(w); const bn = w.previousElementSibling; if(bn && bn.classList.contains('kw-tcban')) w.appendChild(bn); w.appendChild(t); w.appendChild(e);
+      if(w.nextElementSibling && w.nextElementSibling.classList.contains('kw-note')) w.appendChild(w.nextElementSibling); });   /* 그래프 설명 줄도 같은 장 안으로 */
     u.querySelectorAll('.wk-subw').forEach(w=>push(w, w.querySelector(':scope > .wk-subt')));
     return out.sort((a,b)=>a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
   }
