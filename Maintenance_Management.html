@@ -711,7 +711,7 @@ header .refresh-btn{white-space:nowrap;}
 .mt-ev.ad{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
 .mt-note{font-size:12.5px;color:#64748b;margin-top:8px;}
 /* 5. 개선 및 5S */
-#tab-kaizen{background:#fff;border:1px solid #d8dfe7;border-radius:10px;padding:14px 16px;}
+
 .kz-bar{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding-left:8px;border-left:4px solid #e8a33d;}
 .kz-bar b{font-size:23px;font-weight:900;color:#14284b;} .kz-bar span{font-size:13px;color:#64748b;}
 .kz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
@@ -1295,7 +1295,6 @@ header .refresh-btn{white-space:nowrap;}
     <button class="tabbtn" data-tab="tab-line"><span class="no">L</span><span class="tx">LINE 수집기 (로스 달력)</span></button>
     <button class="tabbtn" data-tab="tab-comp"><span class="no">C</span><span class="tx">컴프레샤</span></button>
     <button class="tabbtn" data-tab="tab-meet"><span class="no">4</span><span class="tx">회의 일정</span></button>
-    <button class="tabbtn" data-tab="tab-kaizen"><span class="no">5</span><span class="tx">개선 및 5S</span></button>
     <!-- 다음 메뉴는 여기에 추가 (MTTR & MTBF 대시보드와 같은 데이터·설정 사용) -->
   </nav>
 
@@ -2183,11 +2182,7 @@ header .refresh-btn{white-space:nowrap;}
     <div class="mt-note" id="mtNote"></div>
   </section>
   <!-- ===== 5. 개선 및 5S (6칸 — 개선 전/후 사진 + 개선 내용) ===== -->
-  <section id="tab-kaizen" class="tabpane">
-    <div class="kz-bar"><b id="kzTitle"></b><span id="kzHint"></span></div>
-    <div class="kz-grid" id="kzGrid"></div>
-    <input type="file" accept="image/*" id="kzFile" style="display:none">
-  </section>
+  <input type="file" accept="image/*" id="kzFile" style="display:none">
   <!-- ===== 컴프레샤 (Compressor_History.html) ===== -->
   <section id="tab-comp" class="tabpane">
     <div style="display:flex;justify-content:flex-end;margin:0 0 6px"><a href="Compressor_History.html" target="_blank" rel="noopener"
@@ -8137,14 +8132,15 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
 /* ===== 5. 개선 및 5S — 6칸 표 (항목 · 구분 · 위치 · 담당 · 날짜 · 개선 전/후 사진 · 개선 내용)
    글 = localStorage · 사진 = IndexedDB (이 PC 브라우저) · 사진 넣기 = 칸 클릭 후 Ctrl+V / 📁 / 끌어놓기 */
 (function(){
-  const KEY = 'stc_mm_kaizen_v1', N = 6;
-  const TX = { ko:{ title:'개선 및 5S', hint:'사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 — 글·사진은 이 PC 브라우저에 자동 저장', item:'항목', kind:'구분', kinds:['개선','5S','안전'], loc:'위치/설비', who:'담당', date:'날짜',
+  const N = 6, WKK = () => { const s = document.getElementById('wkWeek'); return (typeof WK_BLOCK!=='undefined' && WK_BLOCK && WK_BLOCK.label) || (s && s.value) || 'all'; };
+  const KEY_ = () => 'stc_mm_kaizen_v1_' + WKK();
+  const TX = { ko:{ title:'개선 및 5S', hint:'사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 — 글·사진은 이 PC 브라우저에 자동 저장', item:'항목', kind:'구분', kinds:['안전 및 전기','개선','5S'], loc:'위치/설비', who:'담당', date:'날짜',
                     before:'개선 전', after:'개선 후', desc:'개선 내용', ph:'📷 클릭 후 Ctrl+V<br>또는 끌어놓기', descPh:'문제 → 조치 → 효과 (간단히)', itemPh:'예: DC13 취출기 배선 정리', clr:'이 칸 비우기', clrQ:'이 칸의 글과 사진을 모두 지울까요?', st:['진행중','완료'] },
-              th:{ title:'การปรับปรุงและ 5S', hint:'คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง — บันทึกอัตโนมัติในเบราว์เซอร์นี้', item:'หัวข้อ', kind:'ประเภท', kinds:['ปรับปรุง','5S','ความปลอดภัย'], loc:'ตำแหน่ง/เครื่อง', who:'ผู้รับผิดชอบ', date:'วันที่',
+              th:{ title:'การปรับปรุงและ 5S', hint:'คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง — บันทึกอัตโนมัติในเบราว์เซอร์นี้', item:'หัวข้อ', kind:'ประเภท', kinds:['ความปลอดภัยและไฟฟ้า','ปรับปรุง','5S'], loc:'ตำแหน่ง/เครื่อง', who:'ผู้รับผิดชอบ', date:'วันที่',
                     before:'ก่อนปรับปรุง', after:'หลังปรับปรุง', desc:'รายละเอียดการปรับปรุง', ph:'📷 คลิกแล้ว Ctrl+V<br>หรือ ลากมาวาง', descPh:'ปัญหา → การแก้ไข → ผลลัพธ์ (สั้นๆ)', itemPh:'เช่น จัดสายไฟเครื่องดึงชิ้นงาน DC13', clr:'ล้างช่องนี้', clrQ:'ลบข้อความและรูปทั้งหมดในช่องนี้?', st:['กำลังทำ','เสร็จ'] } };
   const L = () => TX[(typeof WK_LANG!=='undefined' && WK_LANG==='th') ? 'th' : 'ko'];
-  const ld = () => { try{ const a = JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } };
-  const sv = a => { try{ localStorage.setItem(KEY, JSON.stringify(a)); }catch(e){} };
+  const ld = () => { try{ const a = JSON.parse(localStorage.getItem(KEY_())||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } };
+  const sv = a => { try{ localStorage.setItem(KEY_(), JSON.stringify(a)); }catch(e){} };
   const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const db = (op, k, v) => new Promise((res, rej)=>{ let rq; try{ rq = indexedDB.open('stc_mm_kaizen', 1); }catch(e){ return rej(e); }
     rq.onupgradeneeded = () => rq.result.createObjectStore('p'); rq.onerror = () => rej(rq.error);
@@ -8158,11 +8154,9 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   function render(){
     const g = document.getElementById('kzGrid'); if(!g) return;
     const T = L(), A = ld();
-    document.getElementById('kzTitle').textContent = '5. ' + T.title;
-    document.getElementById('kzHint').textContent = T.hint;
     let h = '';
     for(let i=0;i<N;i++){ const o = A[i] || {};
-      const slot = s => `<div class="kz-ph" tabindex="0" data-k="${i}|${s}"><div class="e">${T.ph}</div><button type="button" class="pk" title="📁">📁</button><button type="button" class="dl" title="✕">✕</button></div>`;
+      const slot = s => `<div class="kz-ph" tabindex="0" data-k="${WKK()}|${i}|${s}"><div class="e">${T.ph}</div><button type="button" class="pk" title="📁">📁</button><button type="button" class="dl" title="✕">✕</button></div>`;
       h += `<div class="kz-card" data-i="${i}">
         <div class="kz-hd"><span class="no">${i+1}</span>
           <input class="kz-in it" data-f="item" value="${esc(o.item)}" placeholder="${esc(T.item)}" title="${esc(T.itemPh)}">
@@ -8185,7 +8179,7 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
     if(!t.closest || !t.closest('#kzGrid') || !t.dataset.f) return; const i = +t.closest('.kz-card').dataset.i, A = ld(); A[i] = A[i] || {}; A[i][t.dataset.f] = t.value; sv(A); });
   document.addEventListener('click', e=>{ const el = e.target.closest && e.target.closest('#kzGrid .kz-ph, #kzGrid .kz-clr'); if(!el) return;
     if(el.classList.contains('kz-clr')){ const c = el.closest('.kz-card'), i = +c.dataset.i; if(!confirm(L().clrQ)) return;
-      const A = ld(); A[i] = {}; sv(A); Promise.all(['b','a'].map(s=>db('del', i+'|'+s).catch(()=>{}))).then(render); return; }
+      const A = ld(); A[i] = {}; sv(A); Promise.all(['b','a'].map(s=>db('del', WKK()+'|'+i+'|'+s).catch(()=>{}))).then(render); return; }
     const b = e.target.closest('button');
     if(b && b.classList.contains('dl')){ db('del', el.dataset.k).then(()=>show(el, null)); return; }
     if(b && b.classList.contains('pk')){ pick = el; const f = document.getElementById('kzFile'); f.value = ''; f.click(); return; }
@@ -8220,7 +8214,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["개선 및 5S", "การปรับปรุงและ 5S"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 · 개선 · 5S", "ความปลอดภัยและไฟฟ้า · ปรับปรุง · 5S"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
@@ -9595,6 +9589,12 @@ loadData();
           } });
       }
     }
+    /* --- 안전 및 전기 · 개선 · 5S (주간보고 · 주차별 6칸 — 개선 전/후 사진 · 개선 내용, kzRender 가 채움) --- */
+    if (opt.mode === 'week'){
+      h += `<h4 class="kw-h">안전 및 전기 · 개선 · 5S <small>${esc(P.cur.label)} · 6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)</small></h4>`;
+      h += w3Banner('다이캐스팅 DC1~DC23 · 공무팀');
+      h += `<div class="kz-grid" id="kzGrid"></div><div class="kw-note">※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장</div>`;
+    }
     h += `</div>`;
     return { html:h, key:P.cur.key };
   }
@@ -9788,7 +9788,7 @@ loadData();
       if (host._kwSeq !== my) return;          // 그사이 다른 기간으로 다시 그렸으면 버린다
       const r = buildAny(opt, data);
       if (typeof r === 'string'){ host.innerHTML = r; return; }
-      host.innerHTML = r.html; wire(host, r.key);
+      host.innerHTML = r.html; wire(host, r.key); try{ if (window.kzRender && host.querySelector('#kzGrid')) window.kzRender(); }catch(e){}
       if (opt.mode === 'mon1' && window.km1Sub) try{ window.km1Sub(); }catch(e){}
       /* 설비별 손실금액 표(⑧)를 지표 요약 아래로 합친다 */
       const slot = host.querySelector('#kwMtxSlot'), box = document.getElementById('wkMtxBox');
@@ -10173,7 +10173,11 @@ loadData();
     const saved = getOrder(), ids = U.map(u=>u.dataset.unit);
     /* 저장된 순서 + 새로 생긴 섹션은 원래 위치 뒤에 */
     const def = ['b0','k0','k3','k5','k4','k1','k2'].concat(ids.filter(x=>x!=='b0' && !/^k/.test(x)));
-    let order = saved.filter(x=>ids.includes(x)); def.forEach(x=>{ if(ids.includes(x) && !order.includes(x)){ const i = def.indexOf(x), prev = def.slice(0,i).reverse().find(p=>order.includes(p)); order.splice(prev ? order.indexOf(prev)+1 : 0, 0, x); } });
+    let order = saved.filter(x=>ids.includes(x));
+    def.forEach(x=>{ if(ids.includes(x) && !order.includes(x)){ const i = def.indexOf(x), prev = def.slice(0,i).reverse().find(p=>order.includes(p)); order.splice(prev ? order.indexOf(prev)+1 : 0, 0, x); } });
+    /* 안전 및 전기 · 개선 · 5S (새 항목) — 처음엔 FAC별 종합 성과 바로 아래 */
+    { const kz = U.find(u=>u.querySelector('#kzGrid')), fk = U.find(u=>u.querySelector('.fk-grid'));
+      if(kz && (!saved.includes(kz.dataset.unit))){ order = order.filter(x=>x!==kz.dataset.unit); const j = fk ? order.indexOf(fk.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, kz.dataset.unit); else order.push(kz.dataset.unit); } }
     /* 숨김 — 처음 한 번: 그때 화면 기준 10번 이후 항목을 모두 숨긴다 (요청: 10번부터 아래 삭제) */
     let H = getHide();
     /* 전체 표 보이기 — 예전 자동 숨김(10번 이후) · ✕ 로 숨긴 표를 한 번 모두 되살리고, 자동 숨김은 더 이상 하지 않는다 */
