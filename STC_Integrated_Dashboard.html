@@ -356,11 +356,11 @@ td.lkp-gc{padding:6px 0!important;} .lkp-g{position:relative;height:22px;backgro
 .f2-fac-map{flex-basis:100%;font-size:11.5px;color:#475569;margin-top:2px;} .f2-fac-map summary{cursor:pointer;color:#64748b;}
 .f2-fac-map div{margin:4px 0;line-height:1.9;} .f2-fac-map b{display:inline-block;min-width:38px;padding:0 6px;border-radius:4px;color:#fff;margin-right:6px;text-align:center;} .f2-fac-map b.fac1{background:#b45309;} .f2-fac-map b.fac2{background:#7c3aed;}
 .f2-fac-map span{display:inline-block;border:1px solid #e2e8f0;border-radius:10px;padding:0 8px;margin:0 3px 3px 0;background:#f8fafc;} .f2-fac-map span.g{border-style:dashed;color:#92400e;}
-.qt-rng{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11.5px;color:#475569;margin:0 0 4px 12px;}
-.qt-rng button{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:2px 9px;font:inherit;font-size:11px;font-weight:600;cursor:pointer;color:#334155;}
+.qt-rng{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:#475569;margin:0 0 4px 12px;}
+.qt-rng button{appearance:none;border:1px solid #cbd5e1;background:#fff;border-radius:14px;padding:5px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#334155;}
 .qt-rng button:hover{background:#eef3fb;} .qt-rng button.on{background:#1e3c72;border-color:#1e3c72;color:#fff;}
-.qt-rng input[type=date]{font:inherit;font-size:11px;padding:1px 4px;border:1px solid #cbd5e1;border-radius:5px;}
-.qt-rng .sep{width:1px;height:14px;background:#cbd5e1;margin:0 4px;}
+.qt-rng input[type=date]{font:inherit;font-size:15px;font-weight:600;padding:6px 10px;min-width:150px;border:1.5px solid #94a3b8;border-radius:7px;cursor:pointer;color:#0f172a;background:#fff;} .qt-rng input[type=date]:hover{border-color:#1e3c72;background:#f1f5fb;} .qt-rng input[type=date]::-webkit-calendar-picker-indicator{width:20px;height:20px;cursor:pointer;}
+.qt-rng .sep{width:1px;height:22px;background:#cbd5e1;margin:0 4px;}
 @media print{ .qt-rng{display:none;} }
 .qt-tip{display:none;position:absolute;pointer-events:none;min-width:170px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 14px rgba(15,23,42,.15);padding:6px 9px;font-size:11.5px;color:#111827;line-height:1.55;z-index:5;}
 .qt-tip i{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px;}
@@ -2275,7 +2275,9 @@ const f2pPc  = (v,dp) => v==null ? '–' : v.toFixed(dp==null?2:dp)+'%';
 const f2pAvC = v => v==null ? 'var(--ink-muted)' : v>=85 ? 'var(--good)' : v>=70 ? '#b45309' : 'var(--critical)';
 const f2pH   = m => fmt(m/60, 1);
 function f2pRange(){ try{ return JSON.parse(localStorage.getItem('stc_f2p_drange')||'null') || {}; }catch(e){ return {}; } }
+function f2pClearCustom(){ window.F2P_CUSTOM = null; renderF2(); }
 function f2pSetRange(from, to){
+  window.F2P_CUSTOM = null;
   /* 한쪽 날짜만 바꿔도 다른 쪽은 지금 화면에 보이는 값 그대로 (전에는 빈 쪽이 바꾼 날짜로 따라가 기간이 하루로 줄었음) */
   const ds = f2pDates(), last = ds[ds.length-1], sh = window.F2P_SHOWN || {};
   const r = { from: sh.from || f2pRange().from || last, to: sh.to || f2pRange().to || last };
@@ -2291,7 +2293,7 @@ function f2pQuick(q){
   else if(q==='wk'){ const w = (F2.pm.find(r=>r.d===last)||{}).w; from = ds.find(d=>F2.pm.some(r=>r.d===d && r.w===w)) || last; }
   else if(q==='mo') from = last.slice(0,8)+'01';
   try{ localStorage.setItem('stc_f2p_drange', JSON.stringify({from, to:last})); }catch(e){}
-  renderF2();
+  window.F2P_CUSTOM = null; renderF2();
 }
 function f2pStatus(){
   const X = f2pTx();
@@ -3217,13 +3219,30 @@ function f2pReport(kind, topWeek){
     const ds = dates.filter(d=>d.slice(0,7)===cur); dFrom = ds[0] || cur+'-01'; dTo = ds[ds.length-1] || cur+'-31';
     cvPer = cur; cvNote = `${dFrom} ~ ${dTo} · ${X.work.replace('{n}', ds.length)}`;
   }
+  /* 그래프에서 고른 기간 (일별 보기) → 보고서 전체 기간으로 */
+  const CU = window.F2P_CUSTOM; let cuTag = '';
+  if (CU && qtUnitGet('qtF2p') !== 'week'){
+    let cf, ct;
+    if (CU.n){ const upto = dates.filter(d => d <= (dTo || dates[dates.length-1])); const ds = upto.slice(-CU.n); cf = ds[0]; ct = ds[ds.length-1]; }
+    else { cf = CU.from; ct = CU.to; }
+    if (cf && ct){
+      dFrom = cf; dTo = ct; const n = f2DayDiff(cf, ct) + 1;
+      cur = cf===ct ? cf : `${cf}~${ct}`;
+      pred = r => r.d>=cf && r.d<=ct;
+      const pf = f2AddDays(cf,-n), pt = f2AddDays(cf,-1); prevKey = `${pf} ~ ${pt}`; prevPred = r => r.d>=pf && r.d<=pt;
+      cvPer = cf===ct ? cf : `${cf} ~ ${ct}`;
+      cvNote = `${X.days.replace('{n}',n)} (${X.work.replace('{n}', dates.filter(d=>d>=cf && d<=ct).length)}) · 그래프 기간`;
+      if (kind==='daily') window.F2P_SHOWN = { from:cf, to:ct };
+      cuTag = `<span class="f2p-cu">📅 그래프 기간 적용 <b>${cf} ~ ${ct}</b> <button type="button" onclick="f2pClearCustom()" title="원래 보고 기간으로">✕</button></span>`;
+    }
+  }
   const selKey = kind==='week' ? 'pweek' : 'pmonth';
   const periodCtl = kind==='daily'
     ? `<label>${X.period} <input type="date" class="f2-date" value="${dFrom}" min="${dates[0]}" max="${dates[dates.length-1]}" onchange="f2pSetRange(this.value, null)"></label>
        <span>~</span><input type="date" class="f2-date" value="${dTo}" min="${dates[0]}" max="${dates[dates.length-1]}" onchange="f2pSetRange(null, this.value)">
        <span class="f2-quick">${['d1','d3','d7','wk','mo'].map(q=>`<button onclick="f2pQuick('${q}')">${T('f2.q.'+q)}</button>`).join('')}</span>`
     : `<label>${X.period} <select onchange="f2SetSel('${selKey}', this.value)">${opts.map(o=>`<option${o===cur?' selected':''}>${o}</option>`).join('')}</select></label>`;
-  const bar = `<div class="f2-rbar f2-noprint">${periodCtl}
+  const bar = `<div class="f2-rbar f2-noprint">${periodCtl}${cuTag}
       <span class="f2-cmp">${X.vs} <b>${esc2(prevKey||'–')}</b> · ${X.tg} %NG ${f2Target()}%</span>
       <button class="btn-f2" onclick="window.print()">${X.print}</button></div>`;
   const S = f2pSum(pred), P = prevKey ? f2pSum(prevPred) : null;
@@ -3395,7 +3414,7 @@ const F2_SRC_TIP = { QC:'품질 데이터 — F2_MCT_Q · F2_OQC_Q · F2_품번�
 let F2_VIEW = (()=>{ try{ return localStorage.getItem('stc_f2_view') || 'dash'; }catch(e){ return 'dash'; } })();
 const F2_SEL = { daily:'', week:'', month:'', part:'' };
 function f2SetView(v){ F2_VIEW = v; try{ localStorage.setItem('stc_f2_view', v); }catch(e){} renderF2(); }
-function f2SetSel(k, v){ F2_SEL[k] = v; renderF2(); }
+function f2SetSel(k, v){ F2_SEL[k] = v; if (k==='pweek' || k==='pmonth') window.F2P_CUSTOM = null; renderF2(); }
 const f2AddDays = (s,n) => { const d = new Date(s+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
 const f2DayDiff = (a,b) => Math.round((new Date(b+'T00:00:00Z') - new Date(a+'T00:00:00Z'))/86400000);
 const f2RangeKey = () => F2_PQ ? 'stc_f2_pqc_range' : 'stc_f2_drange';
@@ -5430,7 +5449,8 @@ function f2IqcpView(){
     .iqp .btn{background:#14284b;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
     .iqp .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.iqp .hd h4{margin:0;font-size:15px;color:#14284b}
     @media (max-width:760px){.iqp-gs,.iqp-k{grid-template-columns:1fr}.iqp-r{grid-template-columns:1fr}}
-  </style><div class="iqp" data-no-tr>
+  .f2p-cu{display:inline-flex;align-items:center;gap:6px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;} .f2p-cu button{border:0;background:#fed7aa;color:#9a3412;border-radius:50%;width:20px;height:20px;cursor:pointer;font-weight:800;}
+</style><div class="iqp" data-no-tr>
    <div class="cd"><h3>🧪 ${X.h}</h3><div class="sb">${X.sub}</div></div>
    <div class="iqp-gs">${gate(X.g1,'#c2410c')}${gate(X.g2,'#f5b301')}</div>
    <div class="cd"><div class="hd"><h4>${X.rule}</h4></div><div class="iqp-r">${X.rules.map(([c,a,col])=>`<div class="c" style="background:${col}">${c}</div><div class="a">${a}</div>`).join('')}</div><div class="vl">${X.val}</div></div>
@@ -5499,8 +5519,11 @@ function qtRangeGet(id){ try{ const v = JSON.parse(localStorage.getItem('stc_qt_
 function qtRangeSet(id, v){
   if (v && v.from && v.to && v.from > v.to){ const x = v.from; v.from = v.to; v.to = x; }
   try{ localStorage.setItem('stc_qt_rng_'+id, JSON.stringify(v)); }catch(e){}
+  /* FAC2 생산실적(일일·주간·월간) : 그래프 기간을 바꾸면 아래 설비별 실적 · 요약도 같은 기간으로 */
+  if (id === 'qtF2p' && v) window.F2P_CUSTOM = v.n ? { n:v.n } : { from:v.from, to:v.to };
   const f = (window.__qtRe || {})[id]; if (f) setTimeout(f, 0);
 }
+function qtPk(el){ try{ el.showPicker && el.showPicker(); }catch(e){} }
 function qtRangeApply(id){
   const a = document.getElementById(id+'-f'), b = document.getElementById(id+'-t');
   if (a && b && a.value && b.value) qtRangeSet(id, { from:a.value, to:b.value });
@@ -5509,15 +5532,17 @@ function qtRangeApply(id){
 function qtRangePick(id, all, end){
   let r = qtRangeGet(id);
   /* 직접 지정한 기간이 보고 종료일을 포함하지 않으면 보고 종료일까지 늘림 (종료일이 시작일보다 앞이면 최근 30일) */
-  if (!r.n && end){ if (end < r.from) r = { n:30 }; else if (end > r.to) r = { from:r.from, to:end }; }
+  /* FAC2 생산실적: 보고서가 그래프 기간을 따르는 중이면 직접 지정한 기간을 그대로 (5일~5일 → 5일만) */
+  const keep = id === 'qtF2p' && window.F2P_CUSTOM;
+  if (!r.n && end && !keep){ if (end < r.from) r = { n:30 }; else if (end > r.to) r = { from:r.from, to:end }; }
   const dates = r.n ? all.filter(d => d <= end).slice(-r.n) : all.filter(d => d >= r.from && d <= r.to);
   const f0 = r.n ? (dates[0] || all[0] || '') : r.from, t0 = r.n ? (dates[dates.length-1] || end) : r.to;
   const mn = all[0] || '', mx = all[all.length-1] || '';
   const ctl = '<div class="qt-rng">기간 ' +
     [7,14,30,60,90].map(n => `<button type="button" class="${r.n===n?'on':''}" onclick="qtRangeSet('${id}',{n:${n}})">${n}일</button>`).join('') +
     `<button type="button" class="${r.n>=100000?'on':''}" onclick="qtRangeSet('${id}',{n:100000})" title="데이터 전체 기간">전체</button>` +
-    `<span class="sep"></span><input type="date" id="${id}-f" value="${f0}" min="${mn}" max="${mx}">` +
-    `<span>~</span><input type="date" id="${id}-t" value="${t0}" min="${mn}" max="${mx}">` +
+    `<span class="sep"></span><input type="date" id="${id}-f" value="${f0}" min="${mn}" max="${mx}" onclick="qtPk(this)" onchange="qtRangeApply('${id}')">` +
+    `<span>~</span><input type="date" id="${id}-t" value="${t0}" min="${mn}" max="${mx}" onclick="qtPk(this)" onchange="qtRangeApply('${id}')">` +
     `<button type="button" class="ap${r.n?'':' on'}" onclick="qtRangeApply('${id}')">적용</button></div>`;
   return { dates, ctl, custom: !r.n };
 }
