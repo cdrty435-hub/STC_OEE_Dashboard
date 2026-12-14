@@ -71,7 +71,7 @@
   #sideBody .it .th { color:var(--ink2); font-size:12px; } #sideBody .it .st { float:right; font-size:11px; }
   #sideBody .dcg { margin-bottom:10px; } #sideBody .dcg h4 { margin:0 0 4px; font-size:13px; } #sideBody .dcg div { font-size:12px; color:var(--ink2); padding:2px 0 2px 8px; border-left:2px solid var(--line2); cursor:pointer; }
   #memo { width:100%; height:calc(100% - 30px); min-height:200px; font-size:14px; resize:none; }
-  @media (max-width:900px) { #vBody { grid-template-columns:1fr; } #side { display:none; } #stTr { font-size:22px; } }
+  @media screen and (max-width:900px) { #vBody { grid-template-columns:1fr; } #side { display:none; } #stTr { font-size:22px; } }
   body.big #side, body.disp #side { display:none !important; } body.big #vBody, body.disp #vBody { grid-template-columns:1fr; }
   #toBottom { position:absolute; right:22px; top:10px; background:var(--ko); color:#fff; border-color:var(--ko); border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
   .ln { background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--ko); border-radius:0 10px 10px 0; padding:8px 12px; cursor:pointer; }
@@ -102,7 +102,7 @@
   .home-btn { background:var(--ink); color:#fff; border-color:var(--ink); text-decoration:none; padding:7px 14px; border-radius:8px; font-size:13px; white-space:nowrap; }
   .mode { display:inline-flex; border:1px solid var(--line2); border-radius:10px; overflow:hidden; margin:14px 0 4px; }
   .mode button { border:0; border-radius:0; padding:8px 16px; } .mode button.on { background:var(--ko); color:#fff; }
-  @media (max-width:640px) {
+  @media screen and (max-width:640px) {
     header.top { padding:8px 10px; gap:8px; } header.top .sub { display:none; } header.top h1 { font-size:15px; }
     .wrap { padding:10px; } .ln .tr { font-size:17px; }
     table.mt, table.mt tbody, table.mt tr, table.mt td { display:block; width:100%; } table.mt colgroup, table.mt tr.hd { display:none; }
@@ -158,8 +158,29 @@
   table.rp-tb tr.hd th { background:#f1f5f9; color:#334155; font-weight:700; padding:8px 6px; border-bottom:1px solid #cbd5e1; }
   table.rp-tb td { padding:6px 4px; }
   .rp-foot { font-size:11px; color:#94a3b8; margin-top:8px; text-align:right; }
-  @media (max-width:760px) { .rp-head { grid-template-columns:1fr; } .rp-head .c, .rp-head .z { text-align:left; } .rp-kpis, .rp-grid { grid-template-columns:1fr 1fr; } .rp-grid { grid-template-columns:1fr; } }
+  @media screen and (max-width:760px) { .rp-head { grid-template-columns:1fr; } .rp-head .c, .rp-head .z { text-align:left; } .rp-kpis, .rp-grid { grid-template-columns:1fr 1fr; } .rp-grid { grid-template-columns:1fr; } }
   @media print { .rp-head, .rp-kpi, .rp-card, .rp-sec, .rp-head .tg { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .rp-card, .rp-kpi { break-inside:avoid; } }
+
+  /* 인쇄 설정 · 장 나누기 */
+  .rp-pbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:8px 12px; margin:0 0 8px; font-size:13px; }
+  .rp-pbar .seg button { padding:3px 10px; font-size:12px; }
+  .rp-cut { margin:10px 0 -6px; text-align:center; cursor:pointer; position:relative; height:18px; }
+  .rp-cut::before { content:''; position:absolute; left:0; right:0; top:9px; border-top:1px dashed transparent; }
+  .rp-cut span { position:relative; background:#fff; padding:1px 10px; font-size:11.5px; color:transparent; border-radius:999px; }
+  .rp-cut:hover::before { border-top-color:#94a3b8; } .rp-cut:hover span { color:#475569; background:#f1f5f9; }
+  .rp-cut.on { height:26px; } .rp-cut.on::before { border-top:2px dashed #ef4444; top:12px; } .rp-cut.on span { color:#b91c1c; background:#fee2e2; font-weight:700; padding:3px 12px; }
+  .rp-cut.on b { margin-left:6px; }
+  .rp-info { display:none; grid-template-columns:1fr 2fr 1fr 1fr; gap:10px; margin-top:8px; }
+  .rp-info div { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px; font-size:12.5px; } .rp-info span { display:block; font-size:11px; color:#64748b; font-weight:700; }
+  @media print {
+    .rp-pbar, .rp-cut, #minTitle, #minMeta, #minBadge, #spkBox, .rp-foot, #minMsg, #minLang, .delrow { display:none !important; }
+    #vMin > .card:first-child > div:first-of-type { display:none !important; }
+    .rp-info { display:grid; }
+    .rp-sec.pb, .rp-grid.pb { break-before:page; page-break-before:always; margin-top:0; }
+    .rp-sec { break-after:avoid; page-break-after:avoid; }
+    table.rp-tb tr { break-inside:avoid; }
+    body { font-size:12px; } .rp-head { margin-top:0; }
+  }
   @media print {
     .meta-f input { border:none; padding:0; }
     header.top, #vHome, #vLive, .row-btn, #btnRemake, #btnAddRow, #btnPrint, #btnPpt, #audioLink, #btnDelMtg, .delrow, #minLang, #modal { display:none !important; }
@@ -230,11 +251,11 @@
   .meta-f { display:grid; grid-template-columns:1fr 2fr 1fr 1fr; gap:8px; margin-bottom:12px; padding:10px 12px; background:#f8fafc; border-radius:10px; }
   .meta-f label { display:flex; flex-direction:column; font-size:12px; color:#475569; gap:3px; }
   .meta-f input { padding:6px 8px; font-size:14px; }
-  @media (max-width:700px) { .meta-f { grid-template-columns:1fr 1fr; } }
+  @media screen and (max-width:700px) { .meta-f { grid-template-columns:1fr 1fr; } }
   .slides { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
   .sl { display:grid; grid-template-columns:220px 1fr; gap:12px; align-items:start; padding:8px; border:1px solid #e2e8f0; border-radius:10px; }
   .sl img { width:100%; border-radius:6px; background:#f1f5f9; min-height:60px; } .sl ul { margin:4px 0 0; padding-left:18px; font-size:14px; }
-  @media (max-width:700px) { .sl { grid-template-columns:1fr; } }
+  @media screen and (max-width:700px) { .sl { grid-template-columns:1fr; } }
   body.reconly .lv { display:none !important; }
   .docl { display:inline-flex; gap:6px; } .docl a { padding:3px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; text-decoration:none; color:#1e3a8a; background:#eff6ff; }
   /* 휴대폰 자막 */
@@ -1489,10 +1510,18 @@ function drawMinutes() {
   const typ = (L === 'th' && MIN.meeting_type_th) || MIN.meeting_type || '';
   const md = String(S.date || '').slice(5).replace('-', '/');
   const wd = S.date ? ' (' + (L === 'th' ? 'อา จ อ พ พฤ ศ ส'.split(' ') : '일월화수목금토'.split(''))[new Date(S.date + 'T00:00:00').getDay()] + ')' : '';
-  const sec = (n, t, sub) => '<div class="rp-sec"><span>' + n + '.</span> ' + t + (sub ? ' <small>' + sub + '</small>' : '') + '</div>';
+  const PB = MIN.pb = MIN.pb || [];   // 이 칸 앞에서 새 장 (인쇄)
+  let page = 1;
+  const cut = key => { const on = PB.indexOf(key) >= 0; if (on) page++;
+    return '<div class="rp-cut' + (on ? ' on' : '') + '" data-pb="' + key + '"><span>' + (on ? '✂ ' + page + (L === 'th' ? ' หน้า — เริ่มหน้าใหม่ตรงนี้' : '장 시작 — 여기서 새 장') + ' <b>✕</b>' : (L === 'th' ? '＋ แบ่งหน้าตรงนี้' : '＋ 여기서 장 나누기')) + '</span></div>'; };
+  const sec = (n, t, sub, key) => (key ? cut(key) : '') + '<div class="rp-sec' + (key && PB.indexOf(key) >= 0 ? ' pb' : '') + '"><span>' + n + '.</span> ' + t + (sub ? ' <small>' + sub + '</small>' : '') + '</div>';
   const kpi = (lab, val, sub) => '<div class="rp-kpi"><div class="l">' + lab + '</div><div class="v">' + val + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
   let n = 0;
+  const pv = ls('mtPrintOri') || 'land', pl = ls('mtPrintLines') === '1';
   $('minBody').innerHTML =
+    // 인쇄 설정 (화면에서만 보임)
+    '<div class="rp-pbar"><b>🖨 인쇄 설정</b><span class="seg" id="pOri"><button data-o="land" class="' + (pv === 'land' ? 'on' : '') + '">가로 A4</button><button data-o="port" class="' + (pv === 'port' ? 'on' : '') + '">세로 A4</button></span>' +
+      '<label><input type="checkbox" id="pLines"' + (pl ? ' checked' : '') + '> 대화 기록도 인쇄</label><span class="muted">칸 사이 「＋ 여기서 장 나누기」를 누르면 그 칸부터 다음 장으로 넘어갑니다 · 지금 <b id="pCnt"></b>장으로 나눔 (내용이 넘치면 자동으로 다음 장)</span></div>' +
     // 머리 띠 (MTTR 주간 보고서와 같은 남색 띠)
     '<div class="rp-head"><div class="a"><div class="lab">' + T.lab + '</div><div class="t">' + T.h + ' <span class="d">' + esc(S.date || '') + '</span></div>' +
       '<div class="sub"><b contenteditable="true" data-top="title_' + L + '" title="회의 제목 (눌러서 수정)">' + esc(MIN['title_' + L] || MIN.title_ko || '') + '</b> · ' + esc(S.start || '') + (S.end ? ' ~ ' + esc(S.end) : '') + '</div></div>' +
@@ -1505,28 +1534,46 @@ function drawMinutes() {
       kpi(T.type, esc(typ || '-'), '') +
       kpi(T.act, it.length + '<small>' + T.n + '</small>', T.done + ' ' + nDone + ' · ' + T.left + ' ' + (it.length - nDone)) +
       kpi(T.dec + ' / ' + T.open, dec.length + '<small>' + T.n + '</small> / ' + opn.length + '<small>' + T.n + '</small>', '') +
-    '</div>' +
+    '</div><div class="rp-info" id="rpInfo"></div>' +
     // 2. 요약
-    sec(++n, T.s2) + '<div class="rp-card rp-sum">' + esc(MIN['summary_' + L] || MIN.summary_ko || '') + '</div>' +
+    sec(++n, T.s2, '', 's2') + '<div class="rp-card rp-sum">' + esc(MIN['summary_' + L] || MIN.summary_ko || '') + '</div>' +
     // 3. 주제별 논의
-    (tp.length ? sec(++n, T.s3, tp.length + T.n) + '<div class="rp-grid">' + tp.map((t, i) => '<div class="rp-card"><div class="rp-ct"><i>' + (i + 1) + '</i>' + esc(t['topic_' + L] || t.topic_ko || '') + '</div><ul>' +
+    (tp.length ? sec(++n, T.s3, tp.length + T.n, 's3') + '<div class="rp-grid">' + tp.map((t, i) => (i && i % 2 === 0 ? '</div>' + cut('t' + i) + '<div class="rp-grid' + (PB.indexOf('t' + i) >= 0 ? ' pb' : '') + '">' : '') + '<div class="rp-card"><div class="rp-ct"><i>' + (i + 1) + '</i>' + esc(t['topic_' + L] || t.topic_ko || '') + '</div><ul>' +
       (t['points_' + L] || t.points_ko || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' : '') +
     // 4. 할 일 · 조치
-    sec(++n, T.s4, it.length + T.n + ' · ' + T.edit) +
+    sec(++n, T.s4, it.length + T.n + ' · ' + T.edit, 's4') +
     '<div class="rp-card" style="padding:0;overflow:hidden"><table class="mt rp-tb"><colgroup><col style="width:70px"><col style="width:70px"><col><col><col style="width:90px"><col style="width:70px"><col style="width:100px"><col style="width:30px"></colgroup>' +
     '<tr class="hd">' + T.cols.map(c => '<th>' + c + '</th>').join('') + '<th></th></tr>' +
     (it.length ? '' : '<tr><td colspan="8" class="muted" style="padding:10px">' + T.none + '</td></tr>') +
     it.map((x, i) => '<tr data-i="' + i + '"><td data-l="분류">' + ce('topic', x.topic) + '</td><td data-l="설비">' + ce('dc', x.dc) + '</td><td data-l="내용">' + ce('content_' + L, x['content_' + L]) + '</td><td data-l="조치">' + ce('action_' + L, x['action_' + L]) + '</td><td data-l="담당">' + ce('owner', x.owner) + '</td><td data-l="기한">' + ce('due', x.due) + '</td>' +
       '<td data-l="상태"><select data-k="status" class="st-' + esc(x.status) + '">' + STS.map(s => '<option' + (s === x.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td><td class="x"><button class="delrow" title="줄 삭제" style="padding:2px 6px">✕</button></td></tr>').join('') + '</table></div>' +
     // 5. 결정 · 미결
-    sec(++n, T.s5) + '<div class="rp-grid">' +
+    sec(++n, T.s5, '', 's5') + '<div class="rp-grid">' +
       '<div class="rp-card"><div class="rp-ct">' + T.decH + '</div><div contenteditable="true" data-list="decisions_' + L + '" class="rp-ed">' + esc(dec.join(' / ')) + '</div></div>' +
       '<div class="rp-card"><div class="rp-ct">' + T.openH + '</div><div contenteditable="true" data-list="open_' + L + '" class="rp-ed">' + esc(opn.join(' / ')) + '</div></div></div>' +
     // 6. 발표 자료
-    ((MIN.slides || []).length ? sec(++n, T.s6) + '<div class="rp-card"><div class="slides">' + MIN.slides.map(x => '<div class="sl">' + (x.fid ? '<a target="_blank" href="https://drive.google.com/file/d/' + esc(x.fid) + '/view"><img loading="lazy" src="https://drive.google.com/thumbnail?id=' + esc(x.fid) + '&sz=w400" alt=""></a>' : '') +
+    ((MIN.slides || []).length ? sec(++n, T.s6, '', 's6') + '<div class="rp-card"><div class="slides">' + MIN.slides.map(x => '<div class="sl">' + (x.fid ? '<a target="_blank" href="https://drive.google.com/file/d/' + esc(x.fid) + '/view"><img loading="lazy" src="https://drive.google.com/thumbnail?id=' + esc(x.fid) + '&sz=w400" alt=""></a>' : '') +
       '<div><b>' + esc(x['title_' + L] || x.title_ko || '') + '</b> <span class="muted">' + esc(x.t || '') + '</span><ul>' + (x['points_' + L] || x.points_ko || []).map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></div></div>').join('') + '</div></div>' : '') +
     '<div class="rp-foot">' + (L === 'th' ? 'แก้ภาษาไทยจะเปลี่ยนเฉพาะภาษาไทย · ' : '결정·미결은 「 / 」로 나눠 적으면 항목이 나뉩니다 · ') + 'STC ' + (L === 'th' ? 'ระบบล่ามประชุม' : '통역 회의 시스템') + '</div>';
+  $('pCnt').textContent = page; rpInfo(); rpPrintCss();
 }
+function rpInfo() {
+  const b = $('rpInfo'); if (!b || !MIN) return; const m = MIN.meta || {}, th = MLANG === 'th';
+  const f = [[th ? 'สถานที่' : '장소', m.place], [th ? 'ผู้เข้าร่วม' : '참석자', m.attendees], [th ? 'ผู้บันทึก' : '작성자', m.writer], [th ? 'ประชุมครั้งถัดไป' : '다음 회의', m.next]];
+  b.innerHTML = f.map(x => '<div><span>' + x[0] + '</span>' + esc(x[1] || '-') + '</div>').join('');
+}
+function rpPrintCss() {
+  let st = $('rpPageCss'); if (!st) { st = document.createElement('style'); st.id = 'rpPageCss'; document.head.appendChild(st); }
+  const land = (ls('mtPrintOri') || 'land') === 'land';
+  st.textContent = '@media print { @page { size: A4 ' + (land ? 'landscape' : 'portrait') + '; margin: 8mm; } ' + (ls('mtPrintLines') === '1' ? '' : '#vMin > .card:nth-of-type(2) { display:none !important; }') + ' }';
+}
+$('minMeta').addEventListener('input', () => setTimeout(rpInfo, 0));
+$('minBody').addEventListener('click', e => {
+  const c = e.target.closest('.rp-cut'); if (c && MIN) { const k = c.dataset.pb, a = MIN.pb = MIN.pb || []; const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); DIRTY = true; drawMinutes(); return; }
+  const o = e.target.closest('#pOri button'); if (o) { ls('mtPrintOri', o.dataset.o); drawMinutes(); return; }
+});
+$('minBody').addEventListener('change', e => { if (e.target.id === 'pLines') { ls('mtPrintLines', e.target.checked ? '1' : '0'); rpPrintCss(); } });
+window.addEventListener('beforeprint', () => { rpInfo(); rpPrintCss(); });
 $('minBody').addEventListener('input', e => {
   if (!MIN) return;
   const lst = e.target.closest('[data-list]'); if (lst) { MIN[lst.dataset.list] = lst.textContent.split(/\s*\/\s*/).filter(Boolean); return; }
