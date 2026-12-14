@@ -1284,6 +1284,8 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
   html body #wkSheet > .wk-foot{display:none !important;}
   html body #wkSheet > [data-unit="b0"]{border-top:none !important; border-top-left-radius:0 !important; border-top-right-radius:0 !important; padding-top:8px !important;}
 }
+.mm-sync{border:1px solid rgba(255,255,255,.35);background:transparent;color:#e2e8f0;border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;max-width:330px;overflow:hidden;text-overflow:ellipsis;}
+.mm-sync.on{border-color:#34d399;color:#a7f3d0;} .mm-sync.busy{border-color:#fbbf24;color:#fde68a;} .mm-sync.err{border-color:#f87171;color:#fecaca;} .mm-sync.off{color:#cbd5e1;}
 </style>
 </head>
 <body>
@@ -1302,7 +1304,7 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
       <div class="sub">DC1&ndash;DC23 (DC14 결번) &middot; 금형 / 설비 / 관리 로스 기준 고장 지표 &middot; 구글시트 실시간 연동</div>
     </div>
     <div class="header-right">
-      <div class="mm-lang" id="mmLang"><button type="button" data-l="ko">한국어</button><button type="button" data-l="th">ไทย</button></div>
+      <button type="button" class="mm-sync off" id="mmSync">☁</button><div class="mm-lang" id="mmLang"><button type="button" data-l="ko">한국어</button><button type="button" data-l="th">ไทย</button></div>
       <div class="range-tag">
         <span class="live-dot"></span>
         <span id="dataRangeTag">로딩중…</span>
@@ -8344,6 +8346,138 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   document.addEventListener('input', onv); document.addEventListener('change', onv);
   render();
 })();
+/* ===== ☁ 공유 저장 — 구글시트(글) + 구글드라이브(사진) =====
+   직원 누구 PC에서 입력해도 모두 같은 내용이 보이도록 한다.
+   · 글 : 주차별 메모·Worst 3 원인/대책(stc_kw_notes_*) · 안전/5S/개선 칸 · 개선 프로젝트 · 회의 일정 → DATA 시트
+   · 사진 : Worst 3 · 고장유형 · 안전/5S/개선 사진 → 드라이브 폴더 (시트에는 파일 ID)
+   · 이 PC 에도 그대로 저장 (연결이 끊겨도 입력 가능, 다시 연결되면 올라감)
+   연결 주소 = Apps Script 웹 앱 URL (…/exec) — 「☁」 버튼에서 넣거나 아래 MM_SYNC_DEFAULT 에 넣어 모든 PC 공통으로 */
+const MM_SYNC_DEFAULT = '';
+(function(){
+  const PREFIX = ['stc_kw_notes_', 'stc_mm_kaizen_v2_', 'stc_mm_kp_comp_v1', 'stc_mm_meet_v1'];
+  const PHDB = new Set(['stc_kw_photos', 'stc_mm_kaizen']);
+  const synced = k => typeof k === 'string' && PREFIX.some(p => k === p || k.startsWith(p));
+  const oSet = Storage.prototype.setItem, oGet = Storage.prototype.getItem;
+  const URL_ = () => { try{ return oGet.call(localStorage, 'stc_mm_sync_url') || MM_SYNC_DEFAULT; }catch(e){ return MM_SYNC_DEFAULT; } };
+  const WHO = () => { try{ return oGet.call(localStorage, 'stc_mm_user') || ''; }catch(e){ return ''; } };
+  const thumb = id => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600';
+  let PULLING = false, pend = {}, timers = {}, busy = 0, lastOk = 0, err = '';
+  /* 상태 표시 */
+  function badge(){
+    const b = document.getElementById('mmSync'); if(!b) return;
+    const u = URL_(), th = (typeof WK_LANG !== 'undefined' && WK_LANG === 'th');
+    let t, c;
+    if(!u){ t = th ? '☁ ยังไม่เชื่อมต่อ (บันทึกเฉพาะเครื่องนี้)' : '☁ 공유 저장 미연결 (이 PC에만 저장)'; c = 'off'; }
+    else if(err){ t = (th ? '☁ เชื่อมต่อผิดพลาด' : '☁ 연결 오류') + ' — ' + err; c = 'err'; }
+    else if(busy || Object.keys(pend).length){ t = th ? '☁ กำลังบันทึก…' : '☁ 저장 중…'; c = 'busy'; }
+    else { t = (th ? '☁ บันทึกร่วมกันแล้ว' : '☁ 공유 저장 연결됨') + (lastOk ? ' · ' + new Date(lastOk).toTimeString().slice(0,5) : ''); c = 'on'; }
+    b.textContent = t; b.className = 'mm-sync ' + c;
+  }
+  async function post(o){
+    const u = URL_(); if(!u) return null;
+    busy++; badge();
+    try{
+      const r = await fetch(u, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ by: WHO() }, o)) });
+      const j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); return j;
+    } catch(e){ err = String(e.message || e).slice(0, 40); throw e; }
+    finally{ busy--; badge(); }
+  }
+  /* 글 : localStorage 저장을 가로채 1.2초 뒤 올림 (같은 칸 연속 입력은 한 번만) */
+  Storage.prototype.setItem = function(k, v){
+    oSet.call(this, k, v);
+    if(this === localStorage && !PULLING && synced(k) && URL_()){
+      pend[k] = v; clearTimeout(timers[k]);
+      timers[k] = setTimeout(()=>{ const val = pend[k]; post({ a:'kv', k, v: val }).then(()=>{ if(pend[k] === val) delete pend[k]; badge(); }).catch(()=>{ badge(); }); }, 1200);
+      badge();
+    }
+  };
+  /* 사진 : IndexedDB 저장 · 삭제를 가로채 드라이브로 */
+  const oPut = IDBObjectStore.prototype.put, oDel = IDBObjectStore.prototype.delete;
+  const dbName = st => { try{ return st.transaction.db.name; }catch(e){ return ''; } };
+  IDBObjectStore.prototype.put = function(v, k){
+    const r = oPut.call(this, v, k), n = dbName(this);
+    if(!PULLING && PHDB.has(n) && typeof v === 'string' && v.startsWith('data:') && URL_()){
+      const key = n + '|' + k; pend['ph:'+key] = 1; badge();
+      post({ a:'ph', k:key, d:v }).then(()=>{ delete pend['ph:'+key]; badge(); }).catch(()=>{ delete pend['ph:'+key]; badge(); });
+    }
+    return r;
+  };
+  IDBObjectStore.prototype.delete = function(k){
+    const r = oDel.call(this, k), n = dbName(this);
+    if(!PULLING && PHDB.has(n) && URL_()) post({ a:'phdel', k: n + '|' + k }).catch(()=>{});
+    return r;
+  };
+  const idb = (name, op, k, v) => new Promise((res, rej)=>{ let rq; try{ rq = indexedDB.open(name, 1); }catch(e){ return rej(e); }
+    rq.onupgradeneeded = () => rq.result.createObjectStore('p'); rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => { const d = rq.result, tx = d.transaction('p', op==='get'||op==='all' ? 'readonly' : 'readwrite'), st = tx.objectStore('p');
+      if(op === 'all'){ const out = {}; const c = st.openCursor(); c.onsuccess = () => { const cu = c.result; if(cu){ out[cu.key] = cu.value; cu.continue(); } else res(out); }; c.onerror = () => rej(c.error); }
+      else { const r = op==='get' ? st.get(k) : op==='put' ? st.put(v, k) : st.delete(k); r.onsuccess = () => res(op==='get' ? r.result : true); r.onerror = () => rej(r.error); }
+      tx.oncomplete = () => d.close(); }; });
+  /* 내려받기 : 다른 사람이 적은 글 · 사진을 이 PC 에 반영 → 다시 그림 */
+  let redrawWait = false;
+  function redraw(){
+    const a = document.activeElement;
+    if(a && a.closest && a.closest('#tab-weekly, #tab-meet') && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)){ redrawWait = true; return; }   /* 입력 중이면 나중에 */
+    redrawWait = false;
+    try{ renderWeekly(); }catch(e){} try{ kzRender(); }catch(e){} try{ kpRender(); }catch(e){} try{ meetRender(); }catch(e){}
+  }
+  document.addEventListener('focusout', ()=>{ if(redrawWait) setTimeout(redraw, 300); });
+  async function pull(){
+    const u = URL_(); if(!u) return;
+    let j; busy++; badge();
+    try{ const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now()); j = await r.json(); if(!j.ok) throw new Error(j.err||'error'); err = ''; lastOk = Date.now(); }
+    catch(e){ err = String(e.message || e).slice(0, 40); busy--; badge(); return; }
+    busy--;
+    let changed = false;
+    PULLING = true;
+    try{
+      Object.keys(j.kv || {}).forEach(k=>{ if(!synced(k) || pend[k] !== undefined) return; const v = j.kv[k]; if(oGet.call(localStorage, k) !== v){ oSet.call(localStorage, k, v); changed = true; } });
+      for(const key of Object.keys(j.ph || {})){
+        const i = key.indexOf('|'), n = key.slice(0, i), k = key.slice(i+1); if(!PHDB.has(n)) continue;
+        const id = j.ph[key], cur = await idb(n, 'get', k).catch(()=>undefined);
+        if(id){ const t = thumb(id); if(cur !== t && !(typeof cur === 'string' && cur.startsWith('data:') && pend['ph:'+key])){ await idb(n, 'put', k, t).catch(()=>{}); changed = true; } }
+        else if(cur && !String(cur).startsWith('data:')){ await idb(n, 'del', k).catch(()=>{}); changed = true; }
+      }
+    } finally { PULLING = false; }
+    /* 처음 연결한 PC : 이 PC 에만 있던 글 · 사진을 올림 */
+    const seedKey = 'stc_mm_sync_seeded_' + u.slice(-24);
+    if(!oGet.call(localStorage, seedKey)){
+      oSet.call(localStorage, seedKey, '1');
+      for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(synced(k) && !(k in (j.kv||{}))) post({ a:'kv', k, v: oGet.call(localStorage, k) }).catch(()=>{}); }
+      for(const n of PHDB){ const all = await idb(n, 'all').catch(()=>({})); Object.keys(all).forEach(k=>{ const v = all[k]; if(typeof v === 'string' && v.startsWith('data:') && !((n+'|'+k) in (j.ph||{}))) post({ a:'ph', k: n+'|'+k, d: v }).catch(()=>{}); }); }
+    }
+    badge();
+    if(changed) redraw();
+  }
+  /* PPT 저장용 : 드라이브 사진을 같은 출처 그림으로 받아 둠 */
+  const phCache = {};
+  window.mmSyncInlineImgs = async root => {
+    const imgs = [...root.querySelectorAll('img')].filter(im => im.src.startsWith('https://drive.google.com/thumbnail'));
+    const back = [];
+    for(const im of imgs){
+      const id = new URL(im.src).searchParams.get('id'); if(!id) continue;
+      try{ if(!phCache[id]){ const r = await post({ a:'phget', id }); phCache[id] = r && r.d; }
+           if(phCache[id]){ back.push([im, im.src]); im.src = phCache[id]; await (im.decode ? im.decode().catch(()=>{}) : 0); } }catch(e){}
+    }
+    return () => back.forEach(([im, s]) => im.src = s);
+  };
+  window.mmSyncPull = pull;
+  /* ☁ 버튼 : 연결 주소 · 이름 */
+  document.addEventListener('click', e=>{
+    const b = e.target.closest && e.target.closest('#mmSync'); if(!b) return;
+    const th = (typeof WK_LANG !== 'undefined' && WK_LANG === 'th');
+    const u = prompt(th ? 'URL ของ Apps Script เว็บแอป (…/exec) — เว้นว่าง = บันทึกเฉพาะเครื่องนี้' : 'Apps Script 웹 앱 주소 (…/exec) — 비우면 이 PC에만 저장', URL_());
+    if(u === null) return;
+    oSet.call(localStorage, 'stc_mm_sync_url', u.trim());
+    const w = prompt(th ? 'ชื่อผู้บันทึก (แสดงในชีต)' : '입력자 이름 (시트에 기록)', WHO());
+    if(w !== null) oSet.call(localStorage, 'stc_mm_user', w.trim());
+    err = ''; badge(); pull();
+  });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') pull(); });
+  setInterval(()=>{ if(document.visibilityState === 'visible') pull(); }, 90000);
+  window.addEventListener('load', ()=>{ badge(); setTimeout(pull, 2500); });
+  badge();
+})();
 /* ===== 주간보고 → PPT 저장 (장마다 슬라이드 1장)
    화면에서 나눈 장(카드) 그대로 그림으로 찍어 16:9 슬라이드에 한 장씩 넣는다.
    html2canvas + PptxGenJS 는 누를 때만 불러온다 (cdnjs / jsdelivr) */
@@ -8391,8 +8525,10 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
         const cuts = [...el.querySelectorAll(':scope > *, tr, .kz-card, .fk-card, .kp-blk, .kw-note, .kz-grid, .kz-row + .kz-grid')]
           .filter(n=>n.offsetParent && !/^H[1-6]$/.test(n.tagName) && !n.matches('.wk-subt, .w3ban, .mt-cover, .kz-row, .wk-ord, thead tr, tr:first-child')).map(n=>n.getBoundingClientRect().bottom - r0.top).filter(v=>v>4 && v<r0.height-4);
         const bn = el.querySelector('.w3ban, .mt-cover'); const br = bn && bn.offsetParent ? bn.getBoundingClientRect() : null;
+        const undo = window.mmSyncInlineImgs ? await window.mmSyncInlineImgs(el) : null;
         const c = await html2canvas(el, { scale:1.5, backgroundColor:'#ffffff', useCORS:true, logging:false,
           ignoreElements: n => n.tagName==='IFRAME' || n.tagName==='SCRIPT' || (n.classList && n.classList.contains('tabpane') && n.id!=='tab-weekly') });
+        if(undo) undo();
         if(!c.width || !c.height) continue;
         const k = c.height / (r0.height || 1);
         parts.push({ c, cuts: cuts.map(v=>v*k), ban: br ? [ (br.top - r0.top)*k, (br.bottom - r0.top + 6)*k ] : null });
