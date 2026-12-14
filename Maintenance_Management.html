@@ -1286,6 +1286,15 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
 }
 .mm-sync{border:1px solid rgba(255,255,255,.35);background:transparent;color:#e2e8f0;border-radius:8px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;max-width:330px;overflow:hidden;text-overflow:ellipsis;}
 .mm-sync.on{border-color:#34d399;color:#a7f3d0;} .mm-sync.busy{border-color:#fbbf24;color:#fde68a;} .mm-sync.err{border-color:#f87171;color:#fecaca;} .mm-sync.off{color:#cbd5e1;}
+.mt-ev.ad{border:1px solid;}
+.mt-pop{position:fixed;z-index:9999;width:300px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.25);padding:12px;display:flex;flex-direction:column;gap:9px;}
+.mt-pop-h{font-size:13px;font-weight:800;color:#1e3a5f;}
+.mt-pop-in{border:1px solid #cbd5e1;border-radius:7px;padding:8px 9px;font:inherit;font-size:14px;font-weight:700;}
+.mt-pop-c{display:flex;gap:7px;} .mt-pop-c button{width:28px;height:28px;border-radius:50%;border:2px solid;cursor:pointer;padding:0;}
+.mt-pop-c button.on{box-shadow:0 0 0 2px #fff, 0 0 0 4px #1e3a5f;}
+.mt-pop-b{display:flex;gap:6px;align-items:center;} .mt-pop-b span{flex:1;}
+.mt-pop-b button{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.mt-pop-b .ok{background:#1e3a5f;color:#fff;border-color:#1e3a5f;} .mt-pop-b .del{color:#b91c1c;border-color:#fca5a5;}
 </style>
 </head>
 <body>
@@ -8176,18 +8185,46 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   const KEY = 'stc_mm_meet_v1';
   const REG = [ { dow:4, id:'mttr', ko:'MTTR 회의', th:'ประชุม MTTR', time:'', c:'#1e3a5f' },
                 { dow:5, id:'safe', ko:'안전 & 전기 프로젝트 회의', th:'ประชุมโครงการความปลอดภัย & ไฟฟ้า', time:'', c:'#c2410c' } ];
-  const TX = { ko:{ days:['일','월','화','수','목','금','토'], today:'오늘', add:'일정 추가', ask:'일정 내용 (예: 14:00 PM 점검 회의)', del:'이 일정을 지울까요?',
+  const TX = { ko:{ days:['일','월','화','수','목','금','토'], today:'오늘', add:'일정 추가', ask:'일정 내용 (예: 14:00 PM 점검 회의)', del:'이 일정을 지울까요?', edit:'일정 수정 · 바탕색', saveB:'저장', cancelB:'닫기', delB:'삭제',
                     st:'상태를 고르세요: 1 = 완료 ✓ · 2 = 이번 주 취소 · 0 = 원래대로', done:'완료', cancel:'취소',
-                    note:'※ 정기 회의는 자동 표시 (MTTR 회의 = 매주 목요일 · 안전 & 전기 프로젝트 회의 = 매주 금요일) · 날짜 칸의 ＋ 로 일정 추가 · 회의를 누르면 완료/취소 표시 · 추가 일정을 누르면 삭제 · 이 PC 브라우저에 저장', ym:(y,m)=>`${y}년 ${m}월` },
-              th:{ days:['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'], today:'วันนี้', add:'เพิ่มนัด', ask:'รายละเอียด (เช่น 14:00 ประชุมตรวจ PM)', del:'ลบรายการนี้?',
+                    note:'※ 정기 회의는 자동 표시 (MTTR 회의 = 매주 목요일 · 안전 & 전기 프로젝트 회의 = 매주 금요일) · 날짜 칸의 ＋ 로 일정 추가 · 회의를 누르면 완료/취소 표시 · 추가 일정을 누르면 수정 · 바탕색 · 삭제 · 설비보전 데이터(구글시트 「회의일정」 탭)에 저장 — 모든 PC 공유', ym:(y,m)=>`${y}년 ${m}월` },
+              th:{ days:['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'], today:'วันนี้', add:'เพิ่มนัด', edit:'แก้ไขนัด · สีพื้น', saveB:'บันทึก', cancelB:'ปิด', delB:'ลบ', ask:'รายละเอียด (เช่น 14:00 ประชุมตรวจ PM)', del:'ลบรายการนี้?',
                     st:'เลือกสถานะ: 1 = เสร็จ ✓ · 2 = ยกเลิกสัปดาห์นี้ · 0 = ตามเดิม', done:'เสร็จ', cancel:'ยกเลิก',
-                    note:'※ ประชุมประจำแสดงอัตโนมัติ (ประชุม MTTR = ทุกวันพฤหัสบดี · ประชุมโครงการความปลอดภัย & ไฟฟ้า = ทุกวันศุกร์) · กด ＋ ในช่องวันที่เพื่อเพิ่มนัด · กดที่ประชุมเพื่อทำเครื่องหมายเสร็จ/ยกเลิก · กดนัดที่เพิ่มเองเพื่อลบ · บันทึกในเบราว์เซอร์นี้', ym:(y,m)=>{ const M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; return `${M[m-1]} ${y}`; } } };
+                    note:'※ ประชุมประจำแสดงอัตโนมัติ (ประชุม MTTR = ทุกวันพฤหัสบดี · ประชุมโครงการความปลอดภัย & ไฟฟ้า = ทุกวันศุกร์) · กด ＋ ในช่องวันที่เพื่อเพิ่มนัด · กดที่ประชุมเพื่อทำเครื่องหมายเสร็จ/ยกเลิก · กดนัดที่เพิ่มเองเพื่อแก้ไข · เปลี่ยนสี · ลบ · บันทึกในชีตข้อมูลซ่อมบำรุง (แท็บ 「회의일정」) — ใช้ร่วมกันทุกเครื่อง', ym:(y,m)=>{ const M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.']; return `${M[m-1]} ${y}`; } } };
   const L = () => TX[(typeof WK_LANG!=='undefined' && WK_LANG==='th') ? 'th' : 'ko'];
   const ld = () => { try{ return JSON.parse(localStorage.getItem(KEY)||'{}') || {}; }catch(e){ return {}; } };
   const sv = o => { try{ localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){} };
   const pad = n => String(n).padStart(2,'0'), iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   let cur = new Date(); cur.setDate(1);
+  /* 추가 일정 : 글자 + 바탕색 ({t, c}) — 예전 글자만 저장된 것도 그대로 읽음 */
+  const MCOL = { g:['#ecfdf5','#065f46','#a7f3d0'], b:['#dbeafe','#1e3a8a','#93c5fd'], y:['#fef3c7','#92400e','#fcd34d'],
+                 r:['#fee2e2','#991b1b','#fca5a5'], p:['#ede9fe','#5b21b6','#c4b5fd'], k:['#e5e7eb','#374151','#d1d5db'], n:['#1e3a5f','#ffffff','#1e3a5f'] };
+  const adv = a => (a && typeof a === 'object') ? { t: a.t || '', c: a.c || 'g' } : { t: String(a||''), c: 'g' };
+  function openEd(ds, idx, anchor){
+    const T = L(), D = ld(), o = D[ds] || {}, x = idx == null ? { t:'', c:'g' } : adv((o.ad||[])[idx]);
+    let pop = document.getElementById('mtPop'); if(pop) pop.remove();
+    pop = document.createElement('div'); pop.id = 'mtPop'; pop.className = 'mt-pop';
+    pop.innerHTML = `<div class="mt-pop-h">${ds} · ${idx == null ? esc(T.add) : esc(T.edit)}</div>
+      <input type="text" class="mt-pop-in" value="${esc(x.t)}" placeholder="${esc(T.ask)}">
+      <div class="mt-pop-c">${Object.keys(MCOL).map(k=>`<button type="button" data-c="${k}" class="${k===x.c?'on':''}" style="background:${MCOL[k][0]};border-color:${MCOL[k][2]}" title="${k}"></button>`).join('')}</div>
+      <div class="mt-pop-b">${idx == null ? '' : `<button type="button" class="del">${esc(T.delB)}</button>`}<span></span><button type="button" class="cc">${esc(T.cancelB)}</button><button type="button" class="ok">${esc(T.saveB)}</button></div>`;
+    document.body.appendChild(pop);
+    const r = anchor.getBoundingClientRect(), W = 300;
+    pop.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left)) + 'px';
+    pop.style.top = (r.bottom + 6 + 220 > innerHeight ? Math.max(8, r.top - 226) : r.bottom + 6) + 'px';
+    const inp = pop.querySelector('input'); let col = x.c; inp.focus(); inp.select();
+    const prev = () => { const c = MCOL[col]; inp.style.background = c[0]; inp.style.color = c[1]; inp.style.borderColor = c[2]; }; prev();
+    pop.querySelectorAll('.mt-pop-c button').forEach(b=>b.onclick = () => { col = b.dataset.c; pop.querySelectorAll('.mt-pop-c button').forEach(z=>z.classList.toggle('on', z===b)); prev(); });
+    const close = () => pop.remove();
+    const save = () => { const v = inp.value.trim(); const D2 = ld(), o2 = D2[ds] = D2[ds] || {}; o2.ad = o2.ad || [];
+      if(!v){ if(idx != null) o2.ad.splice(idx, 1); } else if(idx == null) o2.ad.push({ t:v, c:col }); else o2.ad[idx] = { t:v, c:col };
+      sv(D2); close(); render(); };
+    pop.querySelector('.ok').onclick = save; pop.querySelector('.cc').onclick = close;
+    const d = pop.querySelector('.del'); if(d) d.onclick = () => { if(!confirm(T.del + '\n' + x.t)) return; const D2 = ld(), o2 = D2[ds] || {}; (o2.ad||[]).splice(idx, 1); sv(D2); close(); render(); };
+    inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') save(); if(e.key === 'Escape') close(); });
+    setTimeout(()=>document.addEventListener('mousedown', function f(e){ if(!pop.isConnected){ document.removeEventListener('mousedown', f); return; } if(!pop.contains(e.target)){ close(); document.removeEventListener('mousedown', f); } }), 0);
+  }
   function render(){
     const host = document.getElementById('mtCal'); if(!host) return;
     const T = L(), D = ld(), y = cur.getFullYear(), m = cur.getMonth(), today = iso(new Date());
@@ -8203,7 +8240,8 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
       let ev = '';
       REG.filter(r=>r.dow===dow).forEach(r=>{ const st = (o.st||{})[r.id] || '';
         ev += `<div class="mt-ev reg ${st}" data-d="${ds}" data-r="${r.id}" style="--c:${r.c}">${st==='done'?'✓ ':''}${esc(r[WK_LANG==='th'?'th':'ko'])}${st==='cancel'?' ('+T.cancel+')':''}</div>`; });
-      (o.ad||[]).forEach((a,i)=>{ ev += `<div class="mt-ev ad" data-d="${ds}" data-i="${i}">${esc(a)}</div>`; });
+      (o.ad||[]).forEach((a,i)=>{ const x = adv(a), c = MCOL[x.c] || MCOL.g;
+        ev += `<div class="mt-ev ad" data-d="${ds}" data-i="${i}" style="background:${c[0]};color:${c[1]};border-color:${c[2]}" title="${esc(T.edit)}">${esc(x.t)}</div>`; });
       h += `<div class="mt-c${d.getMonth()!==m?' out':''}${ds===today?' td':''}${dow===0?' su':dow===6?' sa':''}"><div class="mt-n"><span>${d.getDate()}</span><button type="button" class="mt-add" data-d="${ds}" title="${esc(T.add)}">＋</button></div>${ev}</div>`;
     }
     host.innerHTML = h;
@@ -8216,8 +8254,8 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
     if(t.id==='mtNext'){ cur.setMonth(cur.getMonth()+1); return render(); }
     if(t.id==='mtToday'){ cur = new Date(); cur.setDate(1); return render(); }
     const ds = t.dataset.d; if(!ds) return; const o = D[ds] = D[ds] || {};
-    if(t.classList.contains('mt-add')){ const v = prompt(ds + ' — ' + T.ask, ''); if(v && v.trim()){ (o.ad = o.ad || []).push(v.trim()); sv(D); render(); } return; }
-    if(t.classList.contains('ad')){ if(confirm(T.del + '\n' + (o.ad||[])[+t.dataset.i])){ o.ad.splice(+t.dataset.i,1); sv(D); render(); } return; }
+    if(t.classList.contains('mt-add')){ openEd(ds, null, t); return; }
+    if(t.classList.contains('ad')){ openEd(ds, +t.dataset.i, t); return; }
     if(t.classList.contains('reg')){ const v = prompt(T.st, ''); if(v===null) return; o.st = o.st || {};
       if(v.trim()==='1') o.st[t.dataset.r] = 'done'; else if(v.trim()==='2') o.st[t.dataset.r] = 'cancel'; else delete o.st[t.dataset.r];
       sv(D); render(); }
