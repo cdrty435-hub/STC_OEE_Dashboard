@@ -132,6 +132,33 @@
   body.disp #vLive { display:flex !important; flex-direction:column; max-width:none; height:100vh; height:100dvh; padding:0; }
   #dropCard.over { border-color:var(--ko); background:#eff6ff; }
   .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:8px; } .bar i { display:block; height:100%; background:var(--ko); width:0; transition:width .2s; }
+
+  /* ===== 회의록 = MTTR 주간 보고서 양식 ===== */
+  .rp-head { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:16px; background:#1e293b; color:#fff; border-radius:12px; padding:16px 22px; margin:4px 0 6px; }
+  .rp-head .lab { font-size:10px; letter-spacing:1.5px; font-weight:800; color:#cbd5e1; }
+  .rp-head .t { font-size:22px; font-weight:800; margin-top:2px; line-height:1.3; } .rp-head .t .d { color:#f59e0b; margin-left:6px; } .rp-head .sub b { color:#fff; font-weight:700; outline:none; border-radius:4px; } .rp-head .sub b:focus { background:rgba(255,255,255,.12); } .rp-head .c .w small { font-size:15px; margin-left:3px; }
+  .rp-head .sub { font-size:12px; color:#cbd5e1; margin-top:3px; }
+  .rp-head .c { text-align:center; } .rp-head .c .lab { color:#f59e0b; } .rp-head .c .w { font-size:30px; font-weight:900; color:#f59e0b; line-height:1.1; }
+  .rp-head .z { text-align:right; font-size:12px; color:#cbd5e1; line-height:1.6; } .rp-head .z .co { font-size:15px; font-weight:800; color:#fff; }
+  .rp-head .tg { display:inline-block; background:#f59e0b; color:#1e293b; font-weight:800; border-radius:999px; padding:1px 10px; font-size:11px; }
+  .rp-sec { border-left:4px solid #f59e0b; padding:2px 0 2px 10px; margin:18px 0 8px; font-size:19px; font-weight:800; color:#0f172a; }
+  .rp-sec small { font-size:12px; font-weight:600; color:#64748b; margin-left:4px; }
+  .rp-card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; }
+  .rp-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+  .rp-kpi { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px; }
+  .rp-kpi .l { font-size:12px; font-weight:700; color:#334155; } .rp-kpi .v { font-size:24px; font-weight:900; color:#0f172a; margin-top:2px; } .rp-kpi .v small { font-size:12px; font-weight:600; color:#475569; margin-left:2px; }
+  .rp-kpi .s { font-size:12px; color:#16a34a; font-weight:600; }
+  .rp-sum { font-size:14px; line-height:1.7; color:#1e293b; }
+  .rp-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .rp-ct { font-weight:800; font-size:15px; color:#0f172a; margin-bottom:6px; display:flex; gap:8px; align-items:center; }
+  .rp-ct i { font-style:normal; background:#1e293b; color:#fff; border-radius:6px; min-width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+  .rp-card ul { margin:0; padding-left:20px; font-size:13.5px; line-height:1.7; color:#334155; }
+  .rp-ed { min-height:40px; font-size:13.5px; line-height:1.7; padding:4px; border-radius:6px; outline:none; } .rp-ed:focus { background:#eff6ff; }
+  table.rp-tb tr.hd th { background:#f1f5f9; color:#334155; font-weight:700; padding:8px 6px; border-bottom:1px solid #cbd5e1; }
+  table.rp-tb td { padding:6px 4px; }
+  .rp-foot { font-size:11px; color:#94a3b8; margin-top:8px; text-align:right; }
+  @media (max-width:760px) { .rp-head { grid-template-columns:1fr; } .rp-head .c, .rp-head .z { text-align:left; } .rp-kpis, .rp-grid { grid-template-columns:1fr 1fr; } .rp-grid { grid-template-columns:1fr; } }
+  @media print { .rp-head, .rp-kpi, .rp-card, .rp-sec, .rp-head .tg { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .rp-card, .rp-kpi { break-inside:avoid; } }
   @media print {
     .meta-f input { border:none; padding:0; }
     header.top, #vHome, #vLive, .row-btn, #btnRemake, #btnAddRow, #btnPrint, #btnPpt, #audioLink, #btnDelMtg, .delrow, #minLang, #modal { display:none !important; }
@@ -1392,7 +1419,7 @@ let MIN = null, MLANG = 'ko';
 const STS = ['진행·대기', '미해결·재발', '완료', '보고'];
 function showMinutes() {
   show('vMin');
-  $('minTitle').innerHTML = '📝 <span id="minHT" style="font-size:20px"></span> <span class="muted" style="font-size:13px;font-weight:500">회의록 · ' + esc(S.date) + ' ' + esc(S.start || '') + (S.end ? '~' + esc(S.end) : '') + '</span>' +
+  $('minTitle').innerHTML = '📝 <span id="minHT" style="font-size:20px"></span> <span class="muted" style="font-size:13px;font-weight:500">' + esc(S.start || '') + (S.end ? '~' + esc(S.end) : '') + '</span>' +
     ' <button id="btnDelMtg" style="margin-left:auto;padding:3px 10px;font-size:12px;color:var(--red)">🗑 회의 삭제</button>';
   $('minMsg').textContent = ''; $('minMsg').classList.remove('err');
   drawAudioLink(); drawMinutes(); drawMinLines();
@@ -1442,29 +1469,62 @@ function drawDocLinks() {
   return has ? '<span class="docl">' + (S.pdf ? '<a target="_blank" href="https://drive.google.com/file/d/' + esc(S.pdf) + '/view">📄 PDF</a>' : '') + (S.doc ? '<a target="_blank" href="https://docs.google.com/document/d/' + esc(S.doc) + '/edit">📝 구글 문서</a>' : '') + '</span>' : '';
 }
 function drawMinutes() {
-  if ($('minHT')) $('minHT').textContent = MIN ? (MIN['title_' + MLANG] || MIN.title_ko || '') : '';
+  if ($('minHT')) $('minHT').textContent = (MLANG === 'th' ? 'บันทึกการประชุม ' : '회의록 ') + (S.date || '');
   drawMeta();
   $('minBadge').innerHTML = (MIN && MIN.fromAudio ? '<span class="badge">🎧 녹음으로 화자 구분됨</span> ' : '') + drawDocLinks();
   if (!MIN) return;
   const L = MLANG, it = MIN.items || [];
   const ce = (k, v) => '<div contenteditable="true" data-k="' + k + '">' + esc(v || '') + '</div>';
   const tp = MIN.topics || [];
+  const T = L === 'th'
+    ? { lab: 'MEETING MINUTES', h: 'บันทึกการประชุม', s1: 'ภาพรวมการประชุม', s2: 'สรุปการประชุม', s3: 'ประเด็นที่หารือ', s4: 'รายการที่ต้องดำเนินการ', s5: 'ข้อสรุป · เรื่องค้าง', s6: 'เอกสารนำเสนอ',
+        when: 'วันที่ / เวลา', type: 'ประเภท', act: 'รายการดำเนินการ', dec: 'ข้อสรุป', done: 'เสร็จแล้ว', left: 'คงเหลือ', open: 'เรื่องค้าง', cols: ['ประเภท', 'เครื่อง', 'รายละเอียด', 'การดำเนินการ', 'ผู้รับผิดชอบ', 'กำหนด', 'สถานะ'],
+        decH: '✅ ข้อสรุป', openH: '⏳ เรื่องที่ต้องติดตาม', edit: 'คลิกเพื่อแก้ไข', team: 'แผนกซ่อมบำรุง', n: 'รายการ', none: '-' }
+    : { lab: 'MEETING MINUTES', h: '회의록', s1: '회의 개요', s2: '회의 요약', s3: '주제별 논의', s4: '할 일 · 조치', s5: '결정 · 미결', s6: '발표 자료',
+        when: '일시', type: '회의 종류', act: '할 일 · 조치', dec: '결정 사항', done: '완료', left: '남음', open: '미결 사항', cols: ['분류', '설비', '내용', '조치 · 다음 할 일', '담당', '기한', '상태'],
+        decH: '✅ 결정 사항', openH: '⏳ 미결 · 추가 확인', edit: '글자를 눌러 바로 고칠 수 있습니다', team: '설비보전팀', n: '건', none: '해당 없음' };
+  const dec = MIN['decisions_' + L] || MIN.decisions_ko || [], opn = MIN['open_' + L] || MIN.open_ko || [];
+  const nDone = it.filter(x => x.status === '완료').length;
+  const typ = (L === 'th' && MIN.meeting_type_th) || MIN.meeting_type || '';
+  const md = String(S.date || '').slice(5).replace('-', '/');
+  const wd = S.date ? ' (' + (L === 'th' ? 'อา จ อ พ พฤ ศ ส'.split(' ') : '일월화수목금토'.split(''))[new Date(S.date + 'T00:00:00').getDay()] + ')' : '';
+  const sec = (n, t, sub) => '<div class="rp-sec"><span>' + n + '.</span> ' + t + (sub ? ' <small>' + sub + '</small>' : '') + '</div>';
+  const kpi = (lab, val, sub) => '<div class="rp-kpi"><div class="l">' + lab + '</div><div class="v">' + val + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  let n = 0;
   $('minBody').innerHTML =
-    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">' + (MIN.meeting_type ? '<span class="badge" style="background:#fef3c7;color:#92400e">' + esc(MIN.meeting_type) + '</span>' : '') +
-      '<b contenteditable="true" data-top="title_' + L + '" style="font-size:16px">' + esc(MIN['title_' + L] || MIN.title_ko || '') + '</b></div>' +
-    '<div class="notice" style="margin-bottom:10px">' + esc(MIN['summary_' + L] || MIN.summary_ko || '') + '</div>' +
-    (tp.length ? '<div style="margin-bottom:12px"><b>🗂 주제별 정리</b>' + tp.map(t => '<div style="margin:6px 0 0 4px"><b style="font-weight:600">■ ' + esc(t['topic_' + L] || t.topic_ko || '') + '</b><ul style="margin:2px 0 0;padding-left:20px">' +
+    // 머리 띠 (MTTR 주간 보고서와 같은 남색 띠)
+    '<div class="rp-head"><div class="a"><div class="lab">' + T.lab + '</div><div class="t">' + T.h + ' <span class="d">' + esc(S.date || '') + '</span></div>' +
+      '<div class="sub"><b contenteditable="true" data-top="title_' + L + '" title="회의 제목 (눌러서 수정)">' + esc(MIN['title_' + L] || MIN.title_ko || '') + '</b> · ' + esc(S.start || '') + (S.end ? ' ~ ' + esc(S.end) : '') + '</div></div>' +
+      '<div class="c"><div class="lab">' + (L === 'th' ? 'DATE' : '회의 일자') + '</div><div class="w">' + esc(md) + '<small>' + wd + '</small></div></div>' +
+      '<div class="z"><div class="co">STC Co., Ltd.</div><div>' + T.team + '</div>' + (typ ? '<span class="tg">' + esc(typ) + '</span>' : '') + '</div></div>' +
+    // 1. 개요 (숫자 카드 4개)
+    sec(++n, T.s1) +
+    '<div class="rp-kpis">' +
+      kpi(T.when, esc(S.date || ''), esc(S.start || '') + (S.end ? ' ~ ' + esc(S.end) : '')) +
+      kpi(T.type, esc(typ || '-'), '') +
+      kpi(T.act, it.length + '<small>' + T.n + '</small>', T.done + ' ' + nDone + ' · ' + T.left + ' ' + (it.length - nDone)) +
+      kpi(T.dec + ' / ' + T.open, dec.length + '<small>' + T.n + '</small> / ' + opn.length + '<small>' + T.n + '</small>', '') +
+    '</div>' +
+    // 2. 요약
+    sec(++n, T.s2) + '<div class="rp-card rp-sum">' + esc(MIN['summary_' + L] || MIN.summary_ko || '') + '</div>' +
+    // 3. 주제별 논의
+    (tp.length ? sec(++n, T.s3, tp.length + T.n) + '<div class="rp-grid">' + tp.map((t, i) => '<div class="rp-card"><div class="rp-ct"><i>' + (i + 1) + '</i>' + esc(t['topic_' + L] || t.topic_ko || '') + '</div><ul>' +
       (t['points_' + L] || t.points_ko || []).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' : '') +
-    ((MIN.slides || []).length ? '<div style="margin-bottom:12px"><b>🖼 발표 자료 정리</b><div class="slides">' + MIN.slides.map(x => '<div class="sl">' + (x.fid ? '<a target="_blank" href="https://drive.google.com/file/d/' + esc(x.fid) + '/view"><img loading="lazy" src="https://drive.google.com/thumbnail?id=' + esc(x.fid) + '&sz=w400" alt=""></a>' : '') +
-      '<div><b>' + esc(x['title_' + L] || x.title_ko || '') + '</b> <span class="muted">' + esc(x.t || '') + '</span><ul>' + (x['points_' + L] || x.points_ko || []).map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></div></div>').join('') + '</div></div>' : '') +
-    '<b>📌 할 일 · 조치</b>' +
-    '<table class="mt"><colgroup><col style="width:70px"><col style="width:70px"><col><col><col style="width:80px"><col style="width:70px"><col style="width:96px"><col style="width:28px"></colgroup>' +
-    '<tr class="hd"><th>분류</th><th>설비</th><th>내용</th><th>조치 · 다음 할 일</th><th>담당</th><th>기한</th><th>상태</th><th></th></tr>' +
+    // 4. 할 일 · 조치
+    sec(++n, T.s4, it.length + T.n + ' · ' + T.edit) +
+    '<div class="rp-card" style="padding:0;overflow:hidden"><table class="mt rp-tb"><colgroup><col style="width:70px"><col style="width:70px"><col><col><col style="width:90px"><col style="width:70px"><col style="width:100px"><col style="width:30px"></colgroup>' +
+    '<tr class="hd">' + T.cols.map(c => '<th>' + c + '</th>').join('') + '<th></th></tr>' +
+    (it.length ? '' : '<tr><td colspan="8" class="muted" style="padding:10px">' + T.none + '</td></tr>') +
     it.map((x, i) => '<tr data-i="' + i + '"><td data-l="분류">' + ce('topic', x.topic) + '</td><td data-l="설비">' + ce('dc', x.dc) + '</td><td data-l="내용">' + ce('content_' + L, x['content_' + L]) + '</td><td data-l="조치">' + ce('action_' + L, x['action_' + L]) + '</td><td data-l="담당">' + ce('owner', x.owner) + '</td><td data-l="기한">' + ce('due', x.due) + '</td>' +
-      '<td data-l="상태"><select data-k="status" class="st-' + esc(x.status) + '">' + STS.map(s => '<option' + (s === x.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td><td class="x"><button class="delrow" title="줄 삭제" style="padding:2px 6px">✕</button></td></tr>').join('') + '</table>' +
-    '<div style="margin-top:10px"><b>✅ 결정</b><div contenteditable="true" data-list="decisions_' + L + '" style="padding:4px;border-radius:4px">' + esc((MIN['decisions_' + L] || []).join(' / ')) + '</div></div>' +
-    '<div style="margin-top:6px"><b>⏳ 미결</b><div contenteditable="true" data-list="open_' + L + '" style="padding:4px;border-radius:4px">' + esc((MIN['open_' + L] || []).join(' / ')) + '</div></div>' +
-    (L === 'th' ? '<div class="muted" style="margin-top:6px">태국어를 고치면 태국어 줄에만 반영됩니다. 확정 시 한국어·태국어 둘 다 저장됩니다.</div>' : '');
+      '<td data-l="상태"><select data-k="status" class="st-' + esc(x.status) + '">' + STS.map(s => '<option' + (s === x.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td><td class="x"><button class="delrow" title="줄 삭제" style="padding:2px 6px">✕</button></td></tr>').join('') + '</table></div>' +
+    // 5. 결정 · 미결
+    sec(++n, T.s5) + '<div class="rp-grid">' +
+      '<div class="rp-card"><div class="rp-ct">' + T.decH + '</div><div contenteditable="true" data-list="decisions_' + L + '" class="rp-ed">' + esc(dec.join(' / ')) + '</div></div>' +
+      '<div class="rp-card"><div class="rp-ct">' + T.openH + '</div><div contenteditable="true" data-list="open_' + L + '" class="rp-ed">' + esc(opn.join(' / ')) + '</div></div></div>' +
+    // 6. 발표 자료
+    ((MIN.slides || []).length ? sec(++n, T.s6) + '<div class="rp-card"><div class="slides">' + MIN.slides.map(x => '<div class="sl">' + (x.fid ? '<a target="_blank" href="https://drive.google.com/file/d/' + esc(x.fid) + '/view"><img loading="lazy" src="https://drive.google.com/thumbnail?id=' + esc(x.fid) + '&sz=w400" alt=""></a>' : '') +
+      '<div><b>' + esc(x['title_' + L] || x.title_ko || '') + '</b> <span class="muted">' + esc(x.t || '') + '</span><ul>' + (x['points_' + L] || x.points_ko || []).map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></div></div>').join('') + '</div></div>' : '') +
+    '<div class="rp-foot">' + (L === 'th' ? 'แก้ภาษาไทยจะเปลี่ยนเฉพาะภาษาไทย · ' : '결정·미결은 「 / 」로 나눠 적으면 항목이 나뉩니다 · ') + 'STC ' + (L === 'th' ? 'ระบบล่ามประชุม' : '통역 회의 시스템') + '</div>';
 }
 $('minBody').addEventListener('input', e => {
   if (!MIN) return;
