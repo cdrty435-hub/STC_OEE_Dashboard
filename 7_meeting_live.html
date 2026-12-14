@@ -228,7 +228,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="home-btn" href="6_loss_calendar.html">📅 로스 달력</a>
+  <a class="home-btn" href="6_loss_calendar.html">📅 로스 달력</a><script>if (/[?&]embed=1/.test(location.search)) document.write('<style>.home-btn{display:none!important}</style>');</script>
   <div><h1>🎙 통역 회의 <span style="font-weight:400;color:var(--ink3)">· ประชุมแปลสด</span></h1><div class="sub">한국어 ⇄ ไทย 자동 감지 · 녹음으로 화자 자동 구분 · 회의록 자동 정리</div></div>
   <span class="sp"></span>
   <span id="stPill" class="pill hidden"></span>
@@ -245,6 +245,7 @@
 
 <!-- 시작 화면 -->
 <div id="vHome" class="wrap home2">
+<div id="recPend" class="hidden" style="grid-column:1/-1;margin:0;padding:10px 14px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:10px;font-size:14px;line-height:2"></div>
   <aside class="hside">
     <div class="hs-t">회의 시작 · เริ่มประชุม</div>
     <button class="mode m1" id="btnStart"><span class="no">1</span><span class="mi">⚡</span><span class="mtx2"><span class="mt">실시간 통역 회의</span><span class="ms">ประชุมพร้อมล่าม</span><span class="md">말하는 동안 한국어 ⇄ 태국어 자막 · 끝나면 회의록</span></span></button>
@@ -343,8 +344,22 @@ const langOf = t => /[฀-๿]/.test(t) ? 'th' : /[가-힣]/.test(t) ? 'ko' : (/
 const clean = t => String(t || '').replace(/<[^>]*>|\{[^}]*\}/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ---------- 서버 ----------
-function postApi(body) {
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+async function postApi(body, retry) {
+  const txt = JSON.stringify(body);
+  for (let k = 0; ; k++) {
+    let t = '';
+    try {
+      const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: txt });
+      t = await r.text();
+      return JSON.parse(t);
+    } catch (e) {
+      const html = /^\s*</.test(t), big = txt.length > 4e6;
+      const why = html ? (/(maximum execution time|최대 실행 시간|timed out|시간 초과)/i.test(t) ? '서버 처리 시간(6분) 초과' : '서버 오류 화면 응답' + (/<title>([^<]*)/i.test(t) ? ' (' + RegExp.$1 + ')' : ''))
+        : (e && e.name === 'SyntaxError' ? '서버 응답을 읽을 수 없음' : '인터넷 연결 끊김 / 서버 응답 없음');
+      if (k < (retry == null ? 1 : retry) && !html) { await new Promise(r => setTimeout(r, 3000 + k * 4000)); continue; }
+      throw new Error(why + (big ? ' · 보낸 크기 ' + (txt.length / 1048576).toFixed(1) + 'MB' : '') + ' [' + (body.action || '') + ']');
+    }
+  }
 }
 async function api(body) {
   let pin = ls('photoPin') || await askPin();
@@ -668,8 +683,8 @@ async function fromFile(file) {
     Object.assign(S, { doc: '', pdf: '', id: 'M' + ymd.replace(/-/g, '') + '-' + pad(stT.getHours()) + pad(stT.getMinutes()) + pad(stT.getSeconds()),
       date: ymd, start: hm(stT), end: hm(endT), lines: [], t0: 0, lastSaved: -1, audioUrl: '' });
     msg('☁ 올리는 중… (' + (r.blob.size / 1048576).toFixed(1) + 'MB, ' + Math.round(r.sec / 60) + '분)');
-    const up = await api({ action: 'liveAudio', id: S.id, mime: 'audio/mpeg', data: await blobB64(r.blob) });
-    if (!up.ok) throw new Error(up.error);
+    await RECDB.put(S.id, { blob: r.blob, at: Date.now(), date: S.date, start: S.start });
+    const up = await upRec(S.id, r.blob);
     S.audioUrl = up.url; S.frames = []; S.mroom = realRoom(); if (S.mroom) api({ action: 'liveMove', id: S.id, room: S.mroom }).catch(() => {});
     if (isVideo(file)) {   // 발표 자료 화면 캡처 → Drive
       msg('🖼 동영상에서 발표 자료 화면 찾는 중… <div class="bar"><i id="pbar2"></i></div>');
@@ -693,6 +708,47 @@ $('audioFile').onchange = () => { const f = $('audioFile').files[0]; $('audioFil
 ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { if ($('vHome').classList.contains('hidden')) return; e.preventDefault(); $('dropCard').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { $('dropCard').classList.remove('over'); }));
 document.addEventListener('drop', e => { if ($('vHome').classList.contains('hidden')) return; e.preventDefault(); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) fromFile(f); });
+const RECDB = {
+  db() { return new Promise((res, rej) => { const q = indexedDB.open('stc_meet_rec', 1); q.onupgradeneeded = () => q.result.createObjectStore('r'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async put(id, v) { try { const d = await this.db(); await new Promise(r => { const t = d.transaction('r', 'readwrite'); t.objectStore('r').put(v, id); t.oncomplete = t.onerror = r; }); } catch (e) {} },
+  async get(id) { try { const d = await this.db(); return await new Promise(r => { const q = d.transaction('r').objectStore('r').get(id); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch (e) { return null; } },
+  async del(id) { try { const d = await this.db(); await new Promise(r => { const t = d.transaction('r', 'readwrite'); t.objectStore('r').delete(id); t.oncomplete = t.onerror = r; }); } catch (e) {} },
+  async keys() { try { const d = await this.db(); return await new Promise(r => { const q = d.transaction('r').objectStore('r').getAllKeys(); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch (e) { return []; } }
+};
+async function upRec(id, blob) {   // 녹음 올리기 (3번까지 다시 시도)
+  const data = await blobB64(blob); let last = null;
+  for (let k = 0; k < 3; k++) {
+    try { const r = await api({ action: 'liveAudio', id, mime: blob.type || 'audio/mpeg', data }); if (r.ok) { RECDB.del(id); return r; } last = new Error(r.error || '저장 실패'); if (/PIN/.test(r.error || '')) break; }
+    catch (e) { last = e; }
+    await new Promise(r => setTimeout(r, 4000 * (k + 1)));
+  }
+  throw last;
+}
+function recSaveLink(id, blob) { const u = URL.createObjectURL(blob); return '<a href="' + u + '" download="회의녹음_' + esc(id) + (/webm/.test(blob.type) ? '.webm' : '.mp3') + '">💾 녹음 파일 내려받기</a>'; }
+async function recFailUI(id, blob, err) {
+  $('minMsg').classList.add('err');
+  $('minMsg').innerHTML = '녹음 올리기 실패: ' + esc(err && err.message || err) + ' — 녹음은 이 PC에 보관되어 있습니다. <button id="recRetry" style="padding:2px 10px">↻ 녹음 다시 올리기</button> ' + recSaveLink(id, blob);
+  $('recRetry').onclick = async () => {
+    $('minMsg').classList.remove('err'); $('minMsg').textContent = '☁ 녹음 다시 올리는 중… (' + (blob.size / 1048576).toFixed(1) + 'MB)';
+    try { const r = await upRec(id, blob); if (S.id === id) { S.audioUrl = r.url; drawAudioLink(); $('minMsg').textContent = '✅ 녹음을 올렸습니다. 녹음으로 정리합니다…'; await audioPass(r.fileId); } }
+    catch (e) { recFailUI(id, blob, e); }
+  };
+}
+// 시작 화면: 올리지 못한 녹음이 남아 있으면 알려 줌
+async function recPending() {
+  const ks = (await RECDB.keys()).filter(k => !S.running); const box = $('recPend'); if (!box) return;
+  if (!ks.length) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  box.innerHTML = '⚠ 올리지 못한 녹음 <b>' + ks.length + '개</b>가 이 PC에 있습니다 · ' + ks.map(k => '<span class="rp" data-k="' + esc(k) + '">' + esc(k) + ' <button data-a="up">↻ 올리기</button> <button data-a="dl">💾 내려받기</button> <button data-a="rm">✕</button></span>').join(' ');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('#recPend button'); if (!b) return;
+  const k = b.parentNode.dataset.k, v = await RECDB.get(k); if (!v) { recPending(); return; }
+  if (b.dataset.a === 'dl') { const a = document.createElement('a'); a.href = URL.createObjectURL(v.blob); a.download = '회의녹음_' + k + (/webm/.test(v.blob.type) ? '.webm' : '.mp3'); a.click(); }
+  else if (b.dataset.a === 'rm') { if (confirm('이 PC에 보관된 녹음을 지울까요? (내려받기 먼저 권장)')) { await RECDB.del(k); recPending(); } }
+  else { b.disabled = true; b.textContent = '올리는 중…'; try { await upRec(k, v.blob); alert('녹음을 올렸습니다. 지난 회의에서 그 회의를 열고 「↻ 다시 정리」를 누르세요.'); } catch (er) { alert('실패: ' + (er.message || er)); } recPending(); }
+});
+setTimeout(recPending, 1500);
 function blobB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); }); }
 
 // ---------- 번역 음성 재생 (24kHz) ----------
@@ -1287,14 +1343,15 @@ $('btnStop').onclick = async () => {
   const d = new Date(); S.end = pad(d.getHours()) + ':' + pad(d.getMinutes());
   MIN = null; DIRTY = false; showMinutes();
   // 1) 녹음 올리기를 시작해 두고  2) 실시간 기록으로 회의록을 바로 만들고  3) 녹음으로 화자를 나눈 판이 오면 바꿔 끼움
+  let blob = null;
   const up = (async () => {
     try {
-      const blob = await stopRec();
+      blob = await stopRec();
       if (!blob || blob.size < 2000) return '';
-      const r = await api({ action: 'liveAudio', id: S.id, mime: blob.type, data: await blobB64(blob) });
-      if (!r.ok) throw new Error(r.error);
+      await RECDB.put(S.id, { blob, at: Date.now(), date: S.date, start: S.start });   // 먼저 이 PC에 보관
+      const r = await upRec(S.id, blob);
       S.audioUrl = r.url; drawAudioLink(); return r.fileId;
-    } catch (e) { note2('녹음 저장 실패: ' + (e.message || e)); return ''; }
+    } catch (e) { if (blob) recFailUI(S.id, blob, e); else note2('녹음 저장 실패: ' + (e.message || e)); return ''; }
   })();
   if (S.lines.length) await remake('', true);
   const audioId = await up;
@@ -1322,7 +1379,7 @@ async function audioPass(audioId) {
     if (!MIN || !DIRTY) { MIN = r.minutes; drawMinutes(); }
     else { AUDIO_MIN = r.minutes; $('minBadge').innerHTML = '<span class="badge">🎧 녹음 기준 회의록 준비됨</span> <button id="useAudio" style="padding:2px 8px;font-size:12px">적용 (지금 고친 내용 대신)</button>'; }
     if (r.minutes.audioErr) note2('녹음으로 정리하지 못했습니다: ' + r.minutes.audioErr);
-  } catch (e) { $('minBadge').innerHTML = ''; note2('녹음 정리 실패: ' + (e.message || e) + ' — 실시간 기록 회의록은 그대로 쓸 수 있습니다.'); }
+  } catch (e) { $('minBadge').innerHTML = ''; note2('녹음 정리 실패: ' + (e.message || e) + ' — 실시간 기록 회의록은 그대로 쓸 수 있습니다. 녹음은 저장되어 있으니 「↻ 다시 정리」 → 「📝 요약만」으로 다시 해 보세요.'); }
 }
 let DIRTY = false, AUDIO_MIN = null;
 document.addEventListener('click', e => { if (e.target.id === 'useAudio' && AUDIO_MIN) { MIN = AUDIO_MIN; AUDIO_MIN = null; DIRTY = false; drawMinutes(); } });

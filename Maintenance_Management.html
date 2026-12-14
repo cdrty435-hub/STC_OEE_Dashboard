@@ -635,7 +635,7 @@ header .refresh-btn{white-space:nowrap;}
 .tabbar .tabbtn .tx{overflow:visible;}
 /* 설비보전 매니지먼트: 3개 메뉴 화면 폭·틀을 주간보고와 같게 */
 .wrap, .wrap:has(.tabpane.show){max-width:1900px;}
-#tab-line, #tab-comp, #tab-safe{background:#fff; border:1px solid #d8dfe7; border-radius:10px; padding:14px 16px;}
+#tab-line, #tab-comp, #tab-safe, #tab-live{background:#fff; border:1px solid #d8dfe7; border-radius:10px; padding:14px 16px;}
 #tab-line > div:first-child, #tab-comp > div:first-child{margin:-4px 0 8px !important;}
 #tab-line iframe, #tab-comp iframe{border-radius:8px !important;}
 /* 설비보전 매니지먼트: 표지 배너 아래로 항목 제목 (배너 → 제목 → 표) */
@@ -1390,6 +1390,7 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
     <button class="tabbtn" data-tab="tab-comp"><span class="no">C</span><span class="tx">컴프레샤</span></button>
     <button class="tabbtn" data-tab="tab-meet"><span class="no">4</span><span class="tx">회의 일정</span></button>
     <button class="tabbtn" data-tab="tab-safe"><span class="no">5</span><span class="tx">안전 및 전기 프로젝트</span></button>
+    <button class="tabbtn" data-tab="tab-live"><span class="no">6</span><span class="tx">통역 회의</span></button>
     <!-- 다음 메뉴는 여기에 추가 (MTTR & MTBF 대시보드와 같은 데이터·설정 사용) -->
   </nav>
 
@@ -2285,6 +2286,14 @@ body.mm-cap .wk-ord, body.mm-cap .kw-noprint, body.mm-cap .wk-hidph{display:none
       style="font-size:12px;color:#475569;text-decoration:none;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px">↗ 새 창으로 크게 보기</a></div>
     <iframe id="safeFrame" title="안전 및 전기 프로젝트" data-src="Dashboard.html?embed=1"
       style="display:block;width:100%;height:calc(100vh - 70px);min-height:760px;border:0;border-radius:8px;background:#fff"></iframe>
+  </section>
+  <!-- ===== 통역 회의 (7_meeting_live.html) ===== -->
+  <section id="tab-live" class="tabpane">
+    <div style="display:flex;justify-content:flex-end;margin:0 0 6px"><a href="7_meeting_live.html" target="_blank" rel="noopener"
+      style="font-size:12px;color:#475569;text-decoration:none;border:1px solid #cbd5e1;border-radius:6px;padding:4px 10px">↗ 새 창으로 크게 보기 (회의 진행은 새 창 권장)</a></div>
+    <iframe id="liveFrame" title="통역 회의" data-src="7_meeting_live.html?embed=1"
+      allow="microphone; camera; display-capture; autoplay; clipboard-read; clipboard-write; fullscreen" allowfullscreen
+      style="display:block;width:100%;height:calc(100vh - 70px);min-height:760px;border:0;border-radius:10px;background:#fff"></iframe>
   </section>
   <!-- ===== 컴프레샤 (Compressor_History.html) ===== -->
   <section id="tab-comp" class="tabpane">
@@ -6479,6 +6488,7 @@ function showTab(id){
   if(id==='tab-repair'){ const f=document.getElementById('repairFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   if(id==='tab-safe'){ const f=document.getElementById('safeFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   if(id==='tab-comp'){ const f=document.getElementById('compFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
+  if(id==='tab-live'){ const f=document.getElementById('liveFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   if(id==='tab-line'){ const f=document.getElementById('lineFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src', f.dataset.src+'&v='+Date.now().toString(36)); }
   document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('show', p.id===id));
   document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
@@ -8644,7 +8654,7 @@ TH_UI.push(...[
   ["FAC 누적 1위", "FAC อันดับ 1 สะสม"], ["적용 대상", "ใช้กับ"], ["위 칸에서 항목 번호를 누르세요", "กดหมายเลขหัวข้อด้านบน"], ["항목", "หัวข้อ"], ["종합", "รวม"],
   ["NOF = 로스행에서 직접 카운트합니다", "NOF = นับโดยตรงจากแถวความสูญเสีย"], ["전 화면이 [계획외 고장(UDT) · 실가동시간 기준] 단일기준으로 집계됩니다", "ทุกหน้าจอรวมตามเกณฑ์เดียว [เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง]"],
   ["열은 사용하지 않습니다 (전체 합계 대조가 필요할 때만 위에서 전환하세요).", "ไม่ได้ใช้คอลัมน์นี้ (เปลี่ยนด้านบนเมื่อต้องการเทียบยอดรวม)"], ["시트", "ชีต"],
-  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 프로젝트", "โครงการความปลอดภัยและไฟฟ้า"], ["PPT 저장", "บันทึก PPT"], ["화면에서 나눈 장마다 슬라이드 1장 (16:9)", "1 สไลด์ต่อ 1 หน้า (16:9)"], ["안전 및 전기 · 5S", "ความปลอดภัยและไฟฟ้า · 5S"], ["안전 및 전기", "ความปลอดภัยและไฟฟ้า"], ["개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "※ คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["개선 프로젝트", "โครงการปรับปรุง"], ["※ 측정값 · 풍량 · 진행 · 메모는 입력하면 이 PC 브라우저에 저장 (주차와 상관없이 같은 프로젝트)", "※ ค่าวัด · ปริมาณลม · สถานะ · บันทึก จะบันทึกในเบราว์เซอร์นี้เมื่อกรอก (โครงการเดียวกันทุกสัปดาห์)"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
+  ["주간보고 (1장)", "รายงานประจำสัปดาห์ (1 หน้า)"], ["LINE 수집기 (로스 달력)", "LINE Collector"], ["컴프레샤", "คอมเพรสเซอร์"], ["회의 일정", "ตารางประชุม"], ["안전 및 전기 프로젝트", "โครงการความปลอดภัยและไฟฟ้า"], ["통역 회의", "ประชุมแปลภาษา"], ["↗ 새 창으로 크게 보기 (회의 진행은 새 창 권장)", "↗ เปิดหน้าต่างใหม่ (แนะนำสำหรับการประชุม)"], ["PPT 저장", "บันทึก PPT"], ["화면에서 나눈 장마다 슬라이드 1장 (16:9)", "1 สไลด์ต่อ 1 หน้า (16:9)"], ["안전 및 전기 · 5S", "ความปลอดภัยและไฟฟ้า · 5S"], ["안전 및 전기", "ความปลอดภัยและไฟฟ้า"], ["개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "※ คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["개선 프로젝트", "โครงการปรับปรุง"], ["※ 측정값 · 풍량 · 진행 · 메모는 입력하면 이 PC 브라우저에 저장 (주차와 상관없이 같은 프로젝트)", "※ ค่าวัด · ปริมาณลม · สถานะ · บันทึก จะบันทึกในเบราว์เซอร์นี้เมื่อกรอก (โครงการเดียวกันทุกสัปดาห์)"], ["6칸 · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)", "6 ช่อง · รูปก่อน/หลังปรับปรุง · รายละเอียด — บันทึกแยกตามสัปดาห์ (เบราว์เซอร์นี้)"], ["사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · 구분 = 안전 및 전기 / 개선 / 5S · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장", "คลิกช่องรูปแล้ว Ctrl+V · 📁 ไฟล์ · ลากมาวาง · ประเภท = ความปลอดภัยและไฟฟ้า / ปรับปรุง / 5S · ✕ = ล้างช่อง · บันทึกอัตโนมัติแยกตามสัปดาห์ในเบราว์เซอร์นี้"], ["↗ 새 창으로 크게 보기", "↗ เปิดหน้าต่างใหม่"], ["행 · ", " แถว · "], ["일 · ", " วัน · "]
 ]);
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 function mmTrPage(){
