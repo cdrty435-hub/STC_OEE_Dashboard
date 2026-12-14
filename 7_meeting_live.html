@@ -1383,7 +1383,8 @@ async function audioPass(audioId) {
 }
 let DIRTY = false, AUDIO_MIN = null;
 document.addEventListener('click', e => { if (e.target.id === 'useAudio' && AUDIO_MIN) { MIN = AUDIO_MIN; AUDIO_MIN = null; DIRTY = false; drawMinutes(); } });
-function note2(t) { $('minMsg').textContent = t; $('minMsg').classList.add('err'); }
+function geminiWhy(t) { t = String(t || ''); return /prepayment credits are depleted|credits? (are|is) depleted|RESOURCE_EXHAUSTED.*billing|\b402\b/i.test(t) ? '💳 Gemini 선불 크레딧(잔액)이 다 떨어졌습니다 — AI Studio(aistudio.google.com) → 결제(Billing)에서 충전한 뒤 「↻ 다시 정리」를 누르세요. 녹음은 저장되어 있습니다.' : /\b429\b|quota/i.test(t) ? '⏳ Gemini 사용 한도 초과 — 1~2분 뒤 「↻ 다시 정리」를 누르세요.' : ''; }
+function note2(t) { const g = geminiWhy(t); $('minMsg').textContent = g || t; $('minMsg').classList.add('err'); if (g) $('minMsg').title = t; }
 window.addEventListener('beforeunload', e => { if (S.running) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- 회의록 ----------
@@ -1426,7 +1427,7 @@ async function remake(audioId, quick, keepFrames) {
     if (r.lines && r.lines.length) { S.lines = r.lines; S.lastSaved = S.lines.length; }
     drawMinutes(); drawMinLines();
     if (MIN.audioErr) note2('녹음으로 정리하지 못해 실시간 기록으로 정리했습니다: ' + MIN.audioErr);
-  } catch (e) { $('minBody').innerHTML = '<div class="msg err">정리 실패: ' + esc(e.message || e) + ' — 「↻ 다시 정리」를 눌러 주세요. 대화와 녹음은 저장되어 있습니다.</div>'; }
+  } catch (e) { $('minBody').innerHTML = '<div class="msg err">' + (geminiWhy(e.message || e) ? esc(geminiWhy(e.message || e)) : '정리 실패: ' + esc(e.message || e) + ' — 「↻ 다시 정리」를 눌러 주세요. 대화와 녹음은 저장되어 있습니다.') + '</div>'; }
 }
 function drawMeta() {
   if (!MIN) return;
