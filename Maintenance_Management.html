@@ -9608,16 +9608,16 @@ loadData();
       /* 전주 → 금주 무엇이 줄고 늘었나 : 고장원인별 로스시간 · 설비별 F-COST 도넛 (금주 구성) + 전주 대비 표 */
       if (CUR && PREV){
         const PAL = ['#1e3c72','#3b82f6','#f59e0b','#10b981','#cbd5e1'];
-        /* Worst 설비 도넛 : 표마다 전주 대비 증가량(증감) 큰 설비 4대 + 기타 — 왼쪽 = 고장(로스시간) · 오른쪽 = F-COST */
+        /* Worst 설비 도넛 : 표마다 금주 값이 큰 설비 4대 + 기타 (3. MTTR Worst 3 와 같은 기준) — 왼쪽 = 고장(로스시간) · 오른쪽 = F-COST */
         const MS = MACHINES.filter(m=>(CUR.s.mc[m]&&CUR.s.mc[m].lossH) || (PREV.s.mc[m]&&PREV.s.mc[m].lossH));
         const val = (S, m, k) => S.mc[m] ? S.mc[m][k] : 0;
         /* 증감순 : 전주 대비 많이 늘어난 설비부터 (표마다 자기 기준 — 왼쪽 로스시간 · 오른쪽 F-COST) */
         const dOf = (m, k) => val(CUR.s,m,k) - val(PREV.s,m,k);
-        const byInc = k => MS.slice().sort((a,b)=>dOf(b,k)-dOf(a,k) || val(CUR.s,b,k)-val(CUR.s,a,k));
+        const byInc = k => MS.slice().sort((a,b)=>val(CUR.s,b,k)-val(CUR.s,a,k) || dOf(b,k)-dOf(a,k));   /* 금주 값 큰 순 (같으면 증가량 큰 순) */
         const rankOf = k => { const o = {}; byInc(k).forEach((m,i)=>o[m]=i+1); return o; };
         const RK = { lossH: rankOf('lossH'), cost: rankOf('cost') };
         const donut = (title, k, unit, dp, fmtv, withCause) => {
-          /* 뽑기 = 전주 대비 증가량 큰 4대 · 보여주는 순서(순위) = 금주 값이 큰 순 */
+          /* 뽑기 · 순위 = 금주 값이 큰 순 */
           const W4 = byInc(k).slice(0,4).sort((a,b)=>val(CUR.s,b,k)-val(CUR.s,a,k));
           const rest = MS.filter(m=>!W4.includes(m));
           const L = W4.map(m=>({ k:'DC'+m, m, c:val(CUR.s,m,k), p:val(PREV.s,m,k) }))
@@ -9684,7 +9684,7 @@ loadData();
       /* 2×2 — 윗줄 : 지표 표 | F-COST 설비별 그래프 · 아랫줄 : Worst 로스시간 | Worst F-COST (줄마다 높이 맞춤) */
       h += `<div class="kw-l2"><div class="q tb">${tblH}</div><div class="q">${fcH}</div><div class="q">${dnL}</div><div class="q">${dnC}</div></div>`;
       if (CUR && PREV){
-        h += `<div class="kw-note" style="margin-top:2px">※ Worst 4 = 전주 대비 <b>증가량(증감)</b>이 큰 설비 4대 — 왼쪽은 로스시간, 오른쪽은 F-COST 기준으로 각각 뽑음 (그래서 양쪽 설비·색이 다를 수 있음) · 순위 = 뽑은 4대 중 <b>금주 값이 큰 순</b> · 합계 = 1번 주간 요약과 같은 값</div>`;
+        h += `<div class="kw-note" style="margin-top:2px">※ Worst 4 = <b>금주 값이 큰</b> 설비 4대 (3. MTTR Worst 3 와 같은 기준) — 왼쪽은 로스시간, 오른쪽은 F-COST 금액 기준으로 각각 뽑음 (그래서 양쪽 설비가 다를 수 있음) · 합계 = 1번 주간 요약과 같은 값</div>`;
       }
       h += `<div class="kw-tr-act"><button type="button" data-kwtgsug="1">제안값을 목표으로 적용 (비어 있는 칸만)</button><button type="button" data-kwtgclr="1">로스·건수·F-COST 목표 지우기</button></div>`;
 
