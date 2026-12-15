@@ -340,6 +340,8 @@
   .rcard .ty { color: #6b7280; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rcard .tx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .rcard .memo { color: #6b7280; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rqdel { margin-top: 6px; font-size: 11px; padding: 2px 9px; border: 1px solid #fca5a5; border-radius: 6px; background: #fff; color: #b91c1c; cursor: pointer; }
+  .rqdel.armed { background: #dc2626; color: #fff; border-color: #dc2626; } @media print { .rqdel, .rqmv { display: none !important; } }
   .rqv { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; } .rqv button { border: 0 !important; border-radius: 0 !important; } .rqv button.on, #report .rbar .rqv button.on { background: #0f172a !important; color: #fff !important; }
   .rcard .ph.none { aspect-ratio: auto; height: 44px; font-size: 11px; }
   #rqLine { background: #06c755 !important; color: #fff !important; border-color: #06c755 !important; font-weight: 700; }
@@ -538,7 +540,7 @@ const I18N = {
   '오늘 수리': ['Repairs today', 'งานซ่อมวันนี้'], '이월 미결': ['Carried-over open', 'ค้างยกมา'], '미해결·미조치': ['Unresolved·not done', 'ยังไม่แก้·ยังไม่จบ'],
   '발생일': ['Date', 'วันที่เกิด'], '경과': ['Age', 'ผ่านมา'], '오늘 수리 진행 상황 — 진행 중·미결(이월 포함)과 완료 목록': ['Today’s repair progress — open (incl. carried over) and done', 'ความคืบหน้างานซ่อมวันนี้ — ค้าง (รวมยกมา) และเสร็จ'],
   '미결 없음': ['No open items', 'ไม่มีงานค้าง'], '진행': ['In progress', 'กำลังดำเนินการ'], '대기': ['Waiting', 'รอ'], '재발': ['Recurring', 'เกิดซ้ำ'],
-  '위치 지정': ['Set location', 'ระบุตำแหน่ง'], '옮길 곳 선택': ['Choose location', 'เลือกตำแหน่ง'], '이동 중': ['Moving', 'กำลังย้าย'], '→ 이동': ['→ Move', '→ ย้าย'], '옮겼습니다': ['Moved', 'ย้ายแล้ว'], '사진 없음': ['No photo', 'ไม่มีรูป'], 'LINE으로 보내기': ['Send to LINE', 'ส่งไป LINE'], '텍스트 복사': ['Copy text', 'คัดลอกข้อความ'],
+  '위치 지정': ['Set location', 'ระบุตำแหน่ง'], '🗑 삭제': ['🗑 Delete', '🗑 ลบ'], '한 번 더 누르면 삭제': ['Click again to delete', 'กดอีกครั้งเพื่อลบ'], '삭제 중': ['Deleting', 'กำลังลบ'], '옮길 곳 선택': ['Choose location', 'เลือกตำแหน่ง'], '이동 중': ['Moving', 'กำลังย้าย'], '→ 이동': ['→ Move', '→ ย้าย'], '옮겼습니다': ['Moved', 'ย้ายแล้ว'], '사진 없음': ['No photo', 'ไม่มีรูป'], 'LINE으로 보내기': ['Send to LINE', 'ส่งไป LINE'], '텍스트 복사': ['Copy text', 'คัดลอกข้อความ'],
   '사진': ['Photos', 'รูป'], '목록': ['List', 'รายการ'], '복사했습니다 — LINE 대화창에 붙여넣기 하세요': ['Copied — paste it into the LINE chat', 'คัดลอกแล้ว — วางในแชท LINE'], '사진 보기': ['View photos', 'ดูรูป'], '이후 미결만 이월': ['open items since', 'งานค้างตั้งแต่'],
   '슬라이드코어수리': ['Slide core repair', 'ซ่อมสไลด์คอร์'], '스프레이수리': ['Spray repair', 'ซ่อมสเปรย์'], '요청': ['request', 'แจ้ง'],
 };
@@ -1749,6 +1751,27 @@ function repqTranslate(root) {
       els.forEach(el => { const th = REPQ_TR[el.textContent]; if (th) { el.textContent = th; el.title = 'แปลอัตโนมัติ'; } });
     });
 }
+/* 삭제 — LINE 기록은 달력에서만 빼고 삭제함에서 복원 가능 / 직접 입력 기록은 완전히 삭제 (달력 상세의 삭제와 같은 처리) */
+const repqT = t => LANG === 'ko' ? t : trText(t);
+function repqDel(x) { return x.n.key ? '<button class="rqdel" data-key="' + esc(x.n.key) + '">🗑 삭제</button>' : ''; }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.rqdel'); if (!b) return;
+  e.stopPropagation();
+  if (!armed(b, repqT('한 번 더 누르면 삭제'))) return;
+  const key = b.dataset.key, it = repairItems(REPQ_J || []).find(x => x.n.key === key); if (!it) return;
+  const n = it.n, J = it.J;
+  b.disabled = true; b.textContent = repqT('삭제 중') + '…';
+  try {
+    const r = n.manual ? await api({ action: 'delManual', id: key })
+      : await api({ action: 'moveNote', key, date: n.origDate || n.date || it.d, dc: '삭제', eq: n.eq || (it.other ? '' : it.mc) });
+    if (!r.ok) throw new Error(r.error);
+    const L = it.other ? ((J.others || {})[it.d] || []) : (((J.notes || {})[it.mc] || {})[it.d] || []);
+    if (L.indexOf(n) >= 0) L.splice(L.indexOf(n), 1);
+    if (!n.manual) { n.deleted = true; (J.trash = J.trash || []).push(n); if (J === D) updTrashN(); }
+    repqRender();
+    setTimeout(() => { REP_CACHE = {}; load(true); }, 1500);
+  } catch (er) { b.disabled = false; b.textContent = repqT('🗑 삭제'); alert('실패: ' + (er.message || er)); }
+}, true);
 /* 설비 미기재(기타) 수리 기록 → 여기서 바로 호기·위치 지정 (LINE 수집기 moveNote 와 같은 처리) */
 function repqMove(x) {
   if (!x.other || !x.n.key || (x.n.eq && !/미기재|^기타$/.test(x.n.eq))) return '';   // 설비 이름이 이미 있으면 표시 안 함
@@ -1760,10 +1783,10 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('.rqmvgo'); if (!b) return;
   e.stopPropagation();
   const key = b.dataset.key, dc = b.parentElement.querySelector('.rqmvsel').value;
-  if (!dc) { alert(trText('옮길 곳 선택')); return; }
+  if (!dc) { alert(repqT('옮길 곳 선택')); return; }
   const it = repairItems(REPQ_J || []).find(x => x.other && x.n.key === key); if (!it) return;
   const n = it.n, J = it.J;
-  b.disabled = true; b.textContent = trText('이동 중') + '…';
+  b.disabled = true; b.textContent = repqT('이동 중') + '…';
   try {
     const r = await api({ action: 'moveNote', key, date: n.date || it.d, dc, eq: n.eq });
     if (!r.ok) throw new Error(r.error);
@@ -1773,7 +1796,7 @@ document.addEventListener('click', async e => {
     else ((J.notes[dc] = J.notes[dc] || {})[it.d] = J.notes[dc][it.d] || []).push(n);
     repqRender();
     setTimeout(() => { REP_CACHE = {}; load(true); }, 1500);   // 달력도 서버 기준으로 다시 맞춤
-  } catch (er) { b.disabled = false; b.textContent = trText('→ 이동'); alert('실패: ' + (er.message || er)); }
+  } catch (er) { b.disabled = false; b.textContent = repqT('→ 이동'); alert('실패: ' + (er.message || er)); }
 }, true);
 function repairsCalc(J, P, d) {
   const all = repairItems([J, P]).filter(x => x.d <= d);
@@ -1801,11 +1824,11 @@ function repairsHtml(J, P, d) {
       '<div class="bd"><div class="hd"><b>' + esc(x.mc) + '</b><span class="tm">' + (x.d !== d ? md(x.d) + ' ' : '') + esc(x.n.time || '') + '</span>' + stc(x.n.status) + '</div>' +
       (x.n.type ? '<div class="ty" title="' + esc(x.n.type) + '">' + esc(x.n.type) + '</div>' : '') +
       '<div class="tx noi18n" data-kt>' + esc(repqTxt(x.n)) + '</div>' +
-      ((x.n.memos || []).length ? '<div class="memo">💬 <span class="noi18n" data-kt>' + esc(repqKT(x.n.memos.map(m => m.text).join(' / '))) + '</span></div>' : '') + repqMove(x) + '</div></div>'; };
+      ((x.n.memos || []).length ? '<div class="memo">💬 <span class="noi18n" data-kt>' + esc(repqKT(x.n.memos.map(m => m.text).join(' / '))) + '</span></div>' : '') + repqMove(x) + repqDel(x) + '</div></div>'; };
   const thumbs = n => { const p = n.photos || [];
     return p.slice(0, 2).map(id => '<a href="' + view(id) + '" target="_blank"><img src="' + img(id, 'w200') + '" alt="📷"></a>').join('') + (p.length > 2 ? '<span class="more">+' + (p.length - 2) + '</span>' : ''); };
   const row = (x, withDate) => '<tr' + nk(x) + '>' + (withDate ? '<td class="nw">' + md(x.d) + '</td>' : '') + '<td class="nw">' + esc(x.n.time || '') + '</td><td class="nw"><b>' + esc(x.mc) + '</b></td>' +
-    '<td class="ty" title="' + esc(x.n.type || '') + '">' + esc(x.n.type || '') + '</td><td class="tx"><span class="noi18n cl" data-kt>' + esc(repqTxt(x.n)) + '</span>' + repqMove(x) + '</td>' +
+    '<td class="ty" title="' + esc(x.n.type || '') + '">' + esc(x.n.type || '') + '</td><td class="tx"><span class="noi18n cl" data-kt>' + esc(repqTxt(x.n)) + '</span>' + repqMove(x) + repqDel(x) + '</td>' +
     '<td class="nw">' + stc(x.n.status) + '</td>' + (withDate ? '<td class="nw age">' + (repqAge(x, d) ? 'D+' + repqAge(x, d) : '') + '</td>' : '') + '<td class="rph">' + thumbs(x.n) + '</td></tr>';
   const sec = (title, list, withDate) => '<div class="rsec wide"><h2>' + title + ' <span>' + list.length + '건</span></h2>' + (!list.length ? '<div class="rnone">' + (withDate ? '미결 없음' : '기록이 없습니다') + '</div>' :
     REPQ_VIEW === 'photo' ? '<div class="rcards">' + list.map(card).join('') + '</div>' :
@@ -1837,7 +1860,7 @@ function repairsText(d) {
 function repairsShare(d, how) {
   const txt = repairsText(d); if (!txt) { alert('불러오는 중'); return; }
   if (how === 'copy') {
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert(trText('복사했습니다 — LINE 대화창에 붙여넣기 하세요')))
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert(repqT('복사했습니다 — LINE 대화창에 붙여넣기 하세요')))
       .catch(() => { prompt('Ctrl+C', txt); });
     return;
   }
