@@ -1867,6 +1867,16 @@ function repairsShare(d, how) {
   if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(() => {}); return; }
   window.open('https://line.me/R/share?text=' + encodeURIComponent(txt), '_blank', 'noopener');
 }
+/* 달력·오른쪽 상세에서 고친 내용(이동·삭제·메모·사진·직접 입력·새로고침)을 수리현황 화면에 바로 반영 */
+function repqSync() {
+  if (REP_KIND !== 'repairs' || !REPQ_J || !D || D.view !== 'month') return;
+  if (REP_D && REP_D.slice(0, 7) === D.ym) REPQ_J[0] = D;
+  repqRender();
+}
+(function () {
+  const r0 = render; render = function (data) { r0(data); repqSync(); };
+  const d0 = drawNotes; drawNotes = function () { const v = d0.apply(this, arguments); repqSync(); return v; };
+})();
 $('btnRepairs').onclick = () => (document.body.classList.contains('rep-mode') && REP_KIND === 'repairs') ? closeReport() : openRepairs();
 (function () { const m = location.search.match(/[?&]repairs=(\d{4}-\d{2}-\d{2})/); if (m) setTimeout(() => openRepairs(m[1]), 50); })();
 
