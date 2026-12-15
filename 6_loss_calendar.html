@@ -325,6 +325,24 @@
   .rsecs label.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
   .rsecs input { display: none; }
   .rt col.c-d { width: 44px; } .rt col.c-e { width: 46px; } .rt td.age { color: #b91c1c; font-weight: 700; } .rt tr.crit td:first-child { box-shadow: inset 3px 0 0 #dc2626; } .rt tr.wait td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+  /* 당일 수리현황 — 사진 카드 */
+  .rcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .rcard { border: 1px solid #e5e7eb; border-top: 4px solid #16a34a; border-radius: 8px; overflow: hidden; background: #fff; break-inside: avoid; display: flex; flex-direction: column; }
+  .rcard[data-k] { cursor: pointer; } .rcard[data-k]:hover { box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .rcard.crit { border-top-color: #dc2626; } .rcard.wait { border-top-color: #f59e0b; }
+  .rcard .ph { position: relative; aspect-ratio: 4 / 3; background: #f3f4f6; display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 12px; }
+  .rcard .ph a, .rcard .ph img { display: block; width: 100%; height: 100%; } .rcard .ph img { object-fit: cover; }
+  .rcard .ph .n { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 9px; }
+  .rcard .ph .age { position: absolute; left: 6px; top: 6px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 9px; }
+  .rcard .mini { display: flex; gap: 3px; padding: 6px 9px 0; } .rcard .mini img { width: 44px; height: 33px; object-fit: cover; border-radius: 3px; display: block; }
+  .rcard .bd { padding: 7px 9px 9px; font-size: 11.5px; line-height: 1.45; }
+  .rcard .hd { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; } .rcard .hd b { font-size: 13.5px; } .rcard .hd .tm { color: #6b7280; } .rcard .hd .st { margin-left: auto; }
+  .rcard .ty { color: #6b7280; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcard .tx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .rcard .memo { color: #6b7280; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rqv { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; } .rqv button { border: 0 !important; border-radius: 0 !important; } .rqv button.on, #report .rbar .rqv button.on { background: #0f172a !important; color: #fff !important; }
+  .rcard .ph.none { aspect-ratio: auto; height: 44px; font-size: 11px; }
+  #rqLine { background: #06c755 !important; color: #fff !important; border-color: #06c755 !important; font-weight: 700; }
   .rt tr[data-k] { cursor: pointer; } .rt tr[data-k]:hover td { background: #f8fafc; }
   @media print {
     @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; }
@@ -519,7 +537,9 @@ const I18N = {
   '진행 중 · 미결 (오늘 + 이월)': ['In progress · open (today + carried over)', 'กำลังดำเนินการ · ค้าง (วันนี้ + ยกมา)'], '오늘 완료': ['Done today', 'เสร็จวันนี้'],
   '오늘 수리': ['Repairs today', 'งานซ่อมวันนี้'], '이월 미결': ['Carried-over open', 'ค้างยกมา'], '미해결·미조치': ['Unresolved·not done', 'ยังไม่แก้·ยังไม่จบ'],
   '발생일': ['Date', 'วันที่เกิด'], '경과': ['Age', 'ผ่านมา'], '오늘 수리 진행 상황 — 진행 중·미결(이월 포함)과 완료 목록': ['Today’s repair progress — open (incl. carried over) and done', 'ความคืบหน้างานซ่อมวันนี้ — ค้าง (รวมยกมา) และเสร็จ'],
-  '미결 없음': ['No open items', 'ไม่มีงานค้าง'], '이후 미결만 이월': ['open items since', 'งานค้างตั้งแต่'],
+  '미결 없음': ['No open items', 'ไม่มีงานค้าง'], '진행': ['In progress', 'กำลังดำเนินการ'], '대기': ['Waiting', 'รอ'], '재발': ['Recurring', 'เกิดซ้ำ'],
+  '위치 지정': ['Set location', 'ระบุตำแหน่ง'], '옮길 곳 선택': ['Choose location', 'เลือกตำแหน่ง'], '이동 중': ['Moving', 'กำลังย้าย'], '→ 이동': ['→ Move', '→ ย้าย'], '옮겼습니다': ['Moved', 'ย้ายแล้ว'], '사진 없음': ['No photo', 'ไม่มีรูป'], 'LINE으로 보내기': ['Send to LINE', 'ส่งไป LINE'], '텍스트 복사': ['Copy text', 'คัดลอกข้อความ'],
+  '사진': ['Photos', 'รูป'], '목록': ['List', 'รายการ'], '복사했습니다 — LINE 대화창에 붙여넣기 하세요': ['Copied — paste it into the LINE chat', 'คัดลอกแล้ว — วางในแชท LINE'], '사진 보기': ['View photos', 'ดูรูป'], '이후 미결만 이월': ['open items since', 'งานค้างตั้งแต่'],
   '슬라이드코어수리': ['Slide core repair', 'ซ่อมสไลด์คอร์'], '스프레이수리': ['Spray repair', 'ซ่อมสเปรย์'], '요청': ['request', 'แจ้ง'],
 };
 const I18N_KEYS = Object.keys(I18N).sort((a, b) => b.length - a.length);
@@ -1611,7 +1631,8 @@ function closeReport() {
 }
 // 보고서 줄을 누르면 오른쪽에 그 칸 상세 (사진·메모·이동)
 repBox.addEventListener('click', e => {
-  const tr = e.target.closest('tr[data-k]'); if (!tr) return;
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-k],.rcard[data-k]'); if (!tr) return;
   const td = document.querySelector('#cal td.c[data-k="' + tr.dataset.k + '"]');
   if (td) td.click();
 });
@@ -1675,10 +1696,11 @@ $('btnReport').onclick = () => (document.body.classList.contains('rep-mode') && 
 function prevYm(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1); }
 function repairItems(Js) {
   const out = [], seen = {}, isRep = n => /^(LINE 수리|직접 입력)$/.test(grp(n));
-  const add = (mc, dt, n) => { const k = n.key || (mc + dt + (n.time || '') + (n.text || '')); if (seen[k] || !isRep(n)) return; seen[k] = 1; out.push({ mc, d: dt, n }); };
-  Js.forEach(J => { if (!J) return;
+  const add = (mc, dt, n, other) => { const k = n.key || (mc + dt + (n.time || '') + (n.text || '')); if (seen[k] || !isRep(n)) return; seen[k] = 1; out.push({ mc, d: dt, n, other: !!other, J }); };
+  let J = null;
+  Js.forEach(JJ => { J = JJ; if (!J) return;
     Object.keys(J.notes || {}).forEach(mc => Object.keys(J.notes[mc] || {}).forEach(dt => (J.notes[mc][dt] || []).forEach(n => add(mc, dt, n))));
-    Object.keys(J.others || {}).forEach(dt => (J.others[dt] || []).forEach(n => add(n.eq || '기타', dt, n)));
+    Object.keys(J.others || {}).forEach(dt => (J.others[dt] || []).forEach(n => add(n.eq || '기타', dt, n, true)));
   });
   return out;
 }
@@ -1687,52 +1709,140 @@ function openRepairs(d) {
   document.body.classList.add('rep-mode'); $('btnRepairs').classList.add('on'); $('btnReport').classList.remove('on');
   REP_D = d; REP_KIND = 'repairs';
   repBox.innerHTML = '<div class="rbar"><b>🔧 당일 수리현황</b><button id="rqPrev">‹</button><input type="date" id="rqDate" value="' + d + '"><button id="rqNext">›</button>' +
-    '<button id="rqToday">오늘</button><span style="flex:1"></span><button class="ok" id="rqPrint">🖨 인쇄 · PDF 저장</button><button id="rqClose">📅 달력으로</button></div>' +
+    '<button id="rqToday">오늘</button><span class="rqv noi18n" id="rqLang"><button data-rl="ko" class="' + (LANG === 'ko' ? 'on' : '') + '">한국어</button><button data-rl="th" class="' + (LANG === 'th' ? 'on' : '') + '">ไทย</button></span><span class="rqv"><button id="rqvP" class="' + (REPQ_VIEW === 'photo' ? 'on' : '') + '">📷 사진</button><button id="rqvL" class="' + (REPQ_VIEW === 'list' ? 'on' : '') + '">☰ 목록</button></span>' +
+    '<span style="flex:1"></span><button id="rqLine">💬 LINE으로 보내기</button><button id="rqCopy">📋 텍스트 복사</button><button class="ok" id="rqPrint">🖨 인쇄 · PDF 저장</button><button id="rqClose">📅 달력으로</button></div>' +
     '<div class="rpage full" id="rpPage">불러오는 중…</div>';
+  const setV = v => { REPQ_VIEW = v; try { localStorage.setItem('repqView', v); } catch (e) {} openRepairs(d); };
+  $('rqvP').onclick = () => setV('photo'); $('rqvL').onclick = () => setV('list');
+  $('rqLang').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.rl === LANG) return; try { localStorage.setItem('lossLang', b.dataset.rl); } catch (e) {} location.reload(); });
+  $('rqLine').onclick = () => repairsShare(d, 'line'); $('rqCopy').onclick = () => repairsShare(d, 'copy');
   $('rqPrev').onclick = () => openRepairs(addDay(d, -1)); $('rqNext').onclick = () => openRepairs(addDay(d, 1));
   $('rqToday').onclick = () => openRepairs(today()); $('rqDate').onchange = e => openRepairs(e.target.value);
   $('rqPrint').onclick = () => window.print(); $('rqClose').onclick = closeReport;
   history.replaceState(null, '', location.pathname + '?repairs=' + d);
   const ym = d.slice(0, 7);
   Promise.all([repData(ym), repData(prevYm(ym)).catch(() => null)]).then(([J, P]) => {
-    if (REP_D === d && REP_KIND === 'repairs') $('rpPage').innerHTML = repairsHtml(J, P, d);
+    REPQ_J = [J, P];
+    if (REP_D === d && REP_KIND === 'repairs') repqRender();
   }).catch(e => { $('rpPage').textContent = '불러오기 실패: ' + (e.message || e); });
 }
-function repairsHtml(J, P, d) {
+let REPQ_VIEW = (() => { try { return localStorage.getItem('repqView') || 'photo'; } catch (e) { return 'photo'; } })(), REPQ_J = null;
+const REPQ_MENTION = new RegExp('^\\s*@\\s*[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]?[^@\\n]{1,30}?[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]\\uFE0F?\\s*', 'u');
+const repqClean = t => String(t || '').replace(REPQ_MENTION, '').replace(/^\s*@\S+\s+/, '').replace(/\s+/g, ' ').trim();
+const repqCrit = n => /미해결|미조치|재발/.test(n.status || '');
+function repqRender() { const [J, P] = REPQ_J || []; if (!J || !$('rpPage')) return; $('rpPage').innerHTML = repairsHtml(J, P, REP_D); repqTranslate($('rpPage')); }
+/* 태국어 화면: 한국어로 쓴 기록은 자동 번역(구글 번역)해서 보여줌 — 번역은 이 브라우저에 저장해 다시 쓰고, 실패하면 원문 그대로 */
+const REPQ_TR = (() => { try { return JSON.parse(localStorage.getItem('repqTr') || '{}'); } catch (e) { return {}; } })();
+const repqKT = t => (LANG === 'th' && /[가-힣]/.test(t) && REPQ_TR[t]) ? REPQ_TR[t] : t;
+const repqTxt = n => repqKT(repqClean(mainTxt(n)));
+function repqTranslate(root) {
+  if (LANG !== 'th' || !root) return;
+  const els = [...root.querySelectorAll('[data-kt]')].filter(el => /[가-힣]/.test(el.textContent));
+  const todo = [...new Set(els.map(el => el.textContent))].slice(0, 80);
+  let saved = false;
+  Promise.all(todo.map(t => fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=th&dt=t&q=' + encodeURIComponent(t))
+    .then(r => r.json()).then(j => { const th = (j[0] || []).map(x => x[0]).join(''); if (th) { REPQ_TR[t] = th; saved = true; } }).catch(() => {})))
+    .then(() => {
+      if (!saved) return;
+      const keys = Object.keys(REPQ_TR); if (keys.length > 600) keys.slice(0, keys.length - 600).forEach(k => delete REPQ_TR[k]);
+      try { localStorage.setItem('repqTr', JSON.stringify(REPQ_TR)); } catch (e) {}
+      els.forEach(el => { const th = REPQ_TR[el.textContent]; if (th) { el.textContent = th; el.title = 'แปลอัตโนมัติ'; } });
+    });
+}
+/* 설비 미기재(기타) 수리 기록 → 여기서 바로 호기·위치 지정 (LINE 수집기 moveNote 와 같은 처리) */
+function repqMove(x) {
+  if (!x.other || !x.n.key) return '';
+  return '<div class="rqmv" style="display:flex;gap:4px;margin-top:6px;align-items:center"><span style="font-size:10.5px;color:#b45309;font-weight:700;white-space:nowrap">📍 위치 지정</span>' +
+    '<select class="rqmvsel" style="flex:1;min-width:0;font-size:11.5px;padding:2px 4px;border:1px solid #d1d5db;border-radius:6px"><option value="">옮길 곳 선택</option>' + PJ_OPTS + DC_LIST.map(dc => '<option>' + dc + '</option>').join('') + '</select>' +
+    '<button class="rqmvgo" data-key="' + esc(x.n.key) + '" style="font-size:11.5px;padding:2px 8px;border:1px solid #0f172a;border-radius:6px;background:#0f172a;color:#fff;cursor:pointer;white-space:nowrap">→ 이동</button></div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.rqmvgo'); if (!b) return;
+  e.stopPropagation();
+  const key = b.dataset.key, dc = b.parentElement.querySelector('.rqmvsel').value;
+  if (!dc) { alert(trText('옮길 곳 선택')); return; }
+  const it = repairItems(REPQ_J || []).find(x => x.other && x.n.key === key); if (!it) return;
+  const n = it.n, J = it.J;
+  b.disabled = true; b.textContent = trText('이동 중') + '…';
+  try {
+    const r = await api({ action: 'moveNote', key, date: n.date || it.d, dc, eq: n.eq });
+    if (!r.ok) throw new Error(r.error);
+    const L = (J.others || {})[it.d] || []; if (L.indexOf(n) >= 0) L.splice(L.indexOf(n), 1);
+    n.moved = true;
+    if (PJ_KIND[dc]) { const k = PJ_KIND[dc]; ((J[k] = J[k] || {})[it.d] = J[k][it.d] || []).push(n); }
+    else ((J.notes[dc] = J.notes[dc] || {})[it.d] = J.notes[dc][it.d] || []).push(n);
+    repqRender();
+    setTimeout(() => { REP_CACHE = {}; load(true); }, 1500);   // 달력도 서버 기준으로 다시 맞춤
+  } catch (er) { b.disabled = false; b.textContent = trText('→ 이동'); alert('실패: ' + (er.message || er)); }
+}, true);
+function repairsCalc(J, P, d) {
   const all = repairItems([J, P]).filter(x => x.d <= d);
   const openFrom = (J.summary && J.summary.openFrom) || '';
-  const crit = n => /미해결|미조치|재발/.test(n.status || '');
+  const byTime = (a, b) => (a.n.time || '99') < (b.n.time || '99') ? -1 : 1;
   const todays = all.filter(x => x.d === d);
-  const done = todays.filter(x => !isOpen(x.n));
+  const done = todays.filter(x => !isOpen(x.n)).sort(byTime);
   const open = all.filter(x => isOpen(x.n) && (x.d === d || !openFrom || x.d >= openFrom))
-    .sort((a, b) => (crit(b.n) - crit(a.n)) || (a.d < b.d ? -1 : a.d > b.d ? 1 : ((a.n.time || '99') < (b.n.time || '99') ? -1 : 1)));
-  const carry = open.filter(x => x.d < d).length, critN = open.filter(x => crit(x.n)).length;
-  const days = x => Math.round((new Date(d + 'T00:00:00') - new Date(x + 'T00:00:00')) / 864e5);
+    .sort((a, b) => (repqCrit(b.n) - repqCrit(a.n)) || (a.d < b.d ? -1 : a.d > b.d ? 1 : byTime(a, b)));
+  return { todays, done, open, openFrom, carry: open.filter(x => x.d < d).length, critN: open.filter(x => repqCrit(x.n)).length };
+}
+const repqAge = (x, d) => Math.round((new Date(d + 'T00:00:00') - new Date(x.d + 'T00:00:00')) / 864e5);
+function repairsHtml(J, P, d) {
+  const C = repairsCalc(J, P, d), { todays, done, open, openFrom, carry, critN } = C;
   const stc = st => { const c = stColor(st); return '<span class="st"><i style="background:' + c[0] + '"></i>' + esc(c[1] || '—') + '</span>'; };
-  const MENTION = new RegExp('^\\s*@\\s*[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]?[^@\\n]{1,30}?[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]\\uFE0F?\\s*', 'u');
-  const clean = t => String(t || '').replace(MENTION, '').replace(/^\s*@\S+\s+/, '');
+  const img = (id, sz) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=' + sz;
+  const view = id => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view';
+  const nk = x => /^DC\d|^FAC|^TP/.test(x.mc) ? ' data-k="' + esc(x.mc) + '|' + x.d + '"' : '';
+  const cls = x => isOpen(x.n) ? (repqCrit(x.n) ? 'crit' : 'wait') : 'done';
+  const card = x => { const p = x.n.photos || [], age = repqAge(x, d);
+    return '<div class="rcard ' + cls(x) + '"' + nk(x) + '><div class="ph' + (p.length ? '' : ' none') + '">' +
+      (p.length ? '<a href="' + view(p[0]) + '" target="_blank"><img loading="lazy" src="' + img(p[0], 'w480') + '" alt="📷" onerror="this.closest(\'a\').replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📷 사진 열기\'}))"></a>' : '<span>사진 없음</span>') +
+      (p.length > 1 ? '<span class="n">📷 ' + p.length + '</span>' : '') + (age > 0 && isOpen(x.n) ? '<span class="age">D+' + age + '</span>' : '') + '</div>' +
+      (p.length > 1 ? '<div class="mini">' + p.slice(1, 5).map(id => '<a href="' + view(id) + '" target="_blank"><img loading="lazy" src="' + img(id, 'w120') + '" alt="📷" onerror="this.closest(\'a\').style.display=\'none\'"></a>').join('') + '</div>' : '') +
+      '<div class="bd"><div class="hd"><b>' + esc(x.mc) + '</b><span class="tm">' + (x.d !== d ? md(x.d) + ' ' : '') + esc(x.n.time || '') + '</span>' + stc(x.n.status) + '</div>' +
+      (x.n.type ? '<div class="ty" title="' + esc(x.n.type) + '">' + esc(x.n.type) + '</div>' : '') +
+      '<div class="tx noi18n" data-kt>' + esc(repqTxt(x.n)) + '</div>' +
+      ((x.n.memos || []).length ? '<div class="memo">💬 <span class="noi18n" data-kt>' + esc(repqKT(x.n.memos.map(m => m.text).join(' / '))) + '</span></div>' : '') + repqMove(x) + '</div></div>'; };
   const thumbs = n => { const p = n.photos || [];
-    return p.slice(0, 2).map(id => '<a href="https://drive.google.com/file/d/' + esc(id) + '/view" target="_blank"><img src="https://drive.google.com/thumbnail?id=' + esc(id) + '&sz=w200" alt="📷" ' +
-      'onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📷\'}))"></a>').join('') + (p.length > 2 ? '<span class="more">+' + (p.length - 2) + '</span>' : ''); };
-  const row = (x, withDate) => '<tr class="' + (isOpen(x.n) ? (crit(x.n) ? 'crit' : 'wait') : '') + '"' + (/^DC\d|^FAC|^TP/.test(x.mc) ? ' data-k="' + esc(x.mc) + '|' + x.d + '"' : '') + '>' +
-    (withDate ? '<td class="nw">' + md(x.d) + '</td>' : '') + '<td class="nw">' + esc(x.n.time || '') + '</td><td class="nw"><b>' + esc(x.mc) + '</b></td>' +
-    '<td class="ty" title="' + esc(x.n.type || '') + '">' + esc(x.n.type || '') + '</td>' +
-    '<td class="tx"><span class="noi18n cl">' + esc(clean(mainTxt(x.n))) + '</span>' +
-    ((x.n.memos || []).length ? '<div style="color:#6b7280;margin-top:2px">💬 <span class="noi18n">' + esc(x.n.memos.map(m => m.text).join(' / ')) + '</span></div>' : '') + '</td>' +
-    '<td class="nw">' + stc(x.n.status) + '</td>' + (withDate ? '<td class="nw age">' + (days(x.d) ? 'D+' + days(x.d) : '') + '</td>' : '') +
-    '<td class="rph">' + thumbs(x.n) + '</td></tr>';
-  const table = (title, sub, list, withDate) => '<div class="rsec wide"><h2>' + title + ' <span>' + list.length + '건' + (sub ? ' · ' + sub : '') + '</span></h2>' + (list.length ?
+    return p.slice(0, 2).map(id => '<a href="' + view(id) + '" target="_blank"><img src="' + img(id, 'w200') + '" alt="📷"></a>').join('') + (p.length > 2 ? '<span class="more">+' + (p.length - 2) + '</span>' : ''); };
+  const row = (x, withDate) => '<tr' + nk(x) + '>' + (withDate ? '<td class="nw">' + md(x.d) + '</td>' : '') + '<td class="nw">' + esc(x.n.time || '') + '</td><td class="nw"><b>' + esc(x.mc) + '</b></td>' +
+    '<td class="ty" title="' + esc(x.n.type || '') + '">' + esc(x.n.type || '') + '</td><td class="tx"><span class="noi18n cl" data-kt>' + esc(repqTxt(x.n)) + '</span>' + repqMove(x) + '</td>' +
+    '<td class="nw">' + stc(x.n.status) + '</td>' + (withDate ? '<td class="nw age">' + (repqAge(x, d) ? 'D+' + repqAge(x, d) : '') + '</td>' : '') + '<td class="rph">' + thumbs(x.n) + '</td></tr>';
+  const sec = (title, list, withDate) => '<div class="rsec wide"><h2>' + title + ' <span>' + list.length + '건</span></h2>' + (!list.length ? '<div class="rnone">' + (withDate ? '미결 없음' : '기록이 없습니다') + '</div>' :
+    REPQ_VIEW === 'photo' ? '<div class="rcards">' + list.map(card).join('') + '</div>' :
     '<table class="rt"><colgroup>' + (withDate ? '<col class="c-d">' : '') + '<col class="c-t"><col class="c-m"><col class="c-y"><col><col class="c-s">' + (withDate ? '<col class="c-e">' : '') + '<col class="c-p"></colgroup>' +
-    '<tr>' + (withDate ? '<th>발생일</th>' : '') + '<th>시각</th><th>호기</th><th>분류</th><th>내용</th><th>상태</th>' + (withDate ? '<th>경과</th>' : '') + '<th>사진</th></tr>' +
-    list.map(x => row(x, withDate)).join('') + '</table>' : '<div class="rnone">' + (withDate ? '미결 없음' : '기록이 없습니다') + '</div>') + '</div>';
+    '<tr>' + (withDate ? '<th>발생일</th>' : '') + '<th>시각</th><th>호기</th><th>분류</th><th>내용</th><th>상태</th>' + (withDate ? '<th>경과</th>' : '') + '<th>사진</th></tr>' + list.map(x => row(x, withDate)).join('') + '</table>') + '</div>';
   const kp = (k, v, bad) => '<div><div class="k">' + k + '</div><div class="v' + (bad ? ' bad' : '') + '">' + v + '</div></div>';
   let h = '<div class="rhead"><div><h1>STC 설비보전 당일 수리현황</h1><div class="rsub">LINE 수리 · 직접 입력 기록 기준' + (openFrom ? ' · ' + md(openFrom) + ' 이후 미결만 이월' : '') + '</div></div>' +
     '<div style="text-align:right"><div style="font-size:18px;font-weight:800">' + d.replace(/-/g, '.') + ' (' + wd(d) + ')</div><div class="rsub">작성 ' + (J.updated || '') + '</div></div></div>';
   h += '<div class="rkpi">' + kp('오늘 수리', todays.length + '건') + kp('완료', done.length + '건') + kp('진행·대기', (open.length - critN) + '건', open.length - critN > 0) +
     kp('미해결·미조치', critN + '건', critN > 0) + kp('이월 미결', carry + '건', carry > 0) + '</div>';
-  h += '<div class="rgrid">' + table('진행 중 · 미결 (오늘 + 이월)', '', open, true) +
-    table('오늘 완료', '', done.sort((a, b) => (a.n.time || '99') < (b.n.time || '99') ? -1 : 1), false) + '</div>';
+  h += '<div class="rgrid">' + sec('진행 중 · 미결 (오늘 + 이월)', open, true) + sec('오늘 완료', done, false) + '</div>';
   return h;
+}
+/* LINE 보내기 — 요약 글 + 사진 페이지 링크 (LINE 앱 공유 · 휴대폰은 공유창, PC는 복사해서 붙여넣기) */
+function repairsText(d) {
+  const [J, P] = REPQ_J || []; if (!J) return '';
+  const C = repairsCalc(J, P, d), T = t => LANG === 'ko' ? t : trText(t);
+  const one = (x, showAge) => '· ' + (x.d !== d ? md(x.d) + ' ' : '') + (x.n.time ? x.n.time + ' ' : '') + T(x.mc) + ' ' + repqTxt(x.n).slice(0, 40) +
+    ' [' + T(x.n.status || '') + (showAge && repqAge(x, d) ? ' D+' + repqAge(x, d) : '') + ']' + ((x.n.photos || []).length ? ' 📷' : '');
+  const u = new URL(location.href); u.search = '?repairs=' + d + (LANG !== 'ko' ? '&lang=' + LANG : ''); u.hash = '';
+  const head = '🔧 ' + T('STC 설비보전 당일 수리현황') + ' ' + d.replace(/-/g, '.') + ' (' + T(wd(d)) + ')\n' +
+    T('오늘 수리') + ' ' + C.todays.length + ' · ' + T('완료') + ' ' + C.done.length + ' · ' + T('진행·대기') + ' ' + (C.open.length - C.critN) + ' · ' + T('미해결·미조치') + ' ' + C.critN + ' · ' + T('이월 미결') + ' ' + C.carry;
+  const tail = '\n\n📷 ' + T('사진 보기') + ': ' + u.href;
+  const block = (title, list, showAge, max) => list.length ? '\n\n[' + T(title) + ']\n' + list.slice(0, max).map(x => one(x, showAge)).join('\n') + (list.length > max ? '\n… ' + T('외') + ' ' + (list.length - max) : '') : '';
+  let max = 15, txt;
+  do { txt = head + block('진행 중 · 미결 (오늘 + 이월)', C.open, true, max) + block('오늘 완료', C.done, false, max) + tail; max -= 3; } while (txt.length > 1500 && max > 2);
+  return txt;
+}
+function repairsShare(d, how) {
+  const txt = repairsText(d); if (!txt) { alert('불러오는 중'); return; }
+  if (how === 'copy') {
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => alert(trText('복사했습니다 — LINE 대화창에 붙여넣기 하세요')))
+      .catch(() => { prompt('Ctrl+C', txt); });
+    return;
+  }
+  if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) { navigator.share({ text: txt }).catch(() => {}); return; }
+  window.open('https://line.me/R/share?text=' + encodeURIComponent(txt), '_blank', 'noopener');
 }
 $('btnRepairs').onclick = () => (document.body.classList.contains('rep-mode') && REP_KIND === 'repairs') ? closeReport() : openRepairs();
 (function () { const m = location.search.match(/[?&]repairs=(\d{4}-\d{2}-\d{2})/); if (m) setTimeout(() => openRepairs(m[1]), 50); })();
