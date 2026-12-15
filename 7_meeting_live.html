@@ -579,7 +579,8 @@ $('mtgList').onclick = async e => {
   const r = e.target.closest('.mrow'); if (!r) return;
   try { const g = await api({ action: 'liveGet', id: r.dataset.id }); if (!g.ok) throw new Error(g.error);
     const m = g.meeting; Object.assign(S, { doc: m.doc || '', pdf: m.pdf || '', id: m.id, date: m.date, start: m.start, end: m.end, lines: m.lines, t0: 0, audioUrl: m.audio ? 'https://drive.google.com/file/d/' + m.audio + '/view' : '' });
-    S.frames = (m.minutes && m.minutes.frames) || []; MIN = m.minutes; showMinutes(); if (!MIN) remake();
+    S.frames = (m.minutes && m.minutes.frames) || []; MIN = m.minutes; showMinutes();
+    if (!MIN) $('minBody').innerHTML = '<div class="msg">이 회의는 아직 회의록이 없습니다 (' + esc(m.status || '') + '). 열 때마다 자동으로 정리하지 않습니다 — 정리하려면 「↻ 다시 정리」를 누르세요 (Gemini 비용 발생).</div>';
   } catch (er) { alert('열기 실패: ' + (er.message || er)); }
 };
 
@@ -1593,9 +1594,20 @@ $('btnRemake').onclick = e => {
   if (!m) { m = document.createElement('div'); m.id = 'remakeMenu'; document.body.appendChild(m); }
   const r = $('btnRemake').getBoundingClientRect();
   m.style.cssText = 'position:fixed;z-index:50;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 24px rgba(15,23,42,.15);padding:8px;width:300px;top:' + (r.bottom + 6) + 'px;left:' + Math.max(8, Math.min(window.innerWidth - 310, r.right - 300)) + 'px';
-  m.innerHTML = '<button data-m="full" style="display:block;width:100%;text-align:left;padding:10px;margin-bottom:6px"><b>🎧 전체 대화록 + 회의록</b><br><span class="muted">말한 사람별 한 줄씩 받아쓰기·번역 · 기록이 중요한 회의</span></button>' +
+  m.innerHTML = (MIN ? '<div style="background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;line-height:1.5">⚠ 이미 정리된 회의입니다. 다시 정리하면 <b>Gemini 비용이 다시 나갑니다.</b><br>화면이 안 바뀐 것뿐이면 아래 「🔄 다시 불러오기」를 누르세요 (비용 없음).</div>' +
+    '<button data-m="reload" style="display:block;width:100%;text-align:left;padding:10px;margin-bottom:6px"><b>🔄 저장된 회의록 다시 불러오기</b> <span style="color:#15803d;font-weight:700">비용 없음</span><br><span class="muted">서버에 저장된 최신 회의록·대화 기록을 다시 엽니다</span></button>' : '') +
+    '<button data-m="full" style="display:block;width:100%;text-align:left;padding:10px;margin-bottom:6px"><b>🎧 전체 대화록 + 회의록</b><br><span class="muted">말한 사람별 한 줄씩 받아쓰기·번역 · 기록이 중요한 회의</span></button>' +
     '<button data-m="sum" style="display:block;width:100%;text-align:left;padding:10px"><b>📝 요약만 회의록</b> <span style="color:#15803d;font-weight:700">💰 절약</span><br><span class="muted">구간별 요점만 정리 · 일상 회의</span></button>';
-  m.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; RMODE = b.dataset.m; m.remove(); remake(); };
+  m.onclick = async ev => { const b = ev.target.closest('button'); if (!b) return; m.remove();
+    if (b.dataset.m === 'reload') {
+      try { const g = await api({ action: 'liveGet', id: S.id }); if (!g.ok) throw new Error(g.error); const x = g.meeting;
+        Object.assign(S, { doc: x.doc || '', pdf: x.pdf || '', lines: x.lines, audioUrl: x.audio ? 'https://drive.google.com/file/d/' + x.audio + '/view' : S.audioUrl });
+        if (x.minutes) { MIN = x.minutes; S.frames = MIN.frames || []; } showMinutes();
+        if (!x.minutes) note2('서버에 저장된 회의록이 없습니다 (' + (x.status || '') + ')');
+      } catch (er) { note2('불러오기 실패: ' + (er.message || er)); }
+      return; }
+    if (MIN && !confirm('이미 정리된 회의를 다시 정리합니다.\nGemini 비용이 다시 나갑니다. 계속할까요?')) return;
+    RMODE = b.dataset.m; remake(); };
   setTimeout(() => document.addEventListener('click', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
 };
 $('btnPrint').onclick = () => window.print();
