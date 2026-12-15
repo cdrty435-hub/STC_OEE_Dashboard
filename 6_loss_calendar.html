@@ -324,6 +324,7 @@
   .rsecs label { display: inline-flex; gap: 4px; align-items: center; padding: 3px 9px; border: 1px solid var(--line2); border-radius: 14px; cursor: pointer; user-select: none; }
   .rsecs label.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
   .rsecs input { display: none; }
+  .rt col.c-d { width: 44px; } .rt col.c-e { width: 46px; } .rt td.age { color: #b91c1c; font-weight: 700; } .rt tr.crit td:first-child { box-shadow: inset 3px 0 0 #dc2626; } .rt tr.wait td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
   .rt tr[data-k] { cursor: pointer; } .rt tr[data-k]:hover td { background: #f8fafc; }
   @media print {
     @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; }
@@ -398,6 +399,7 @@
     <a class="tg" href="7_meeting_live.html" style="text-decoration:none" title="실시간 통역 회의 · 회의록 자동 작성">🎙 통역 회의</a>
     <button class="tg" id="btnTrash" title="삭제한 기록 보기 · 복원">🗑 삭제함 <span id="trashN"></span></button>
     <button class="tg" id="btnReport" title="하루 작업현황을 보고서로 보기·인쇄">📋 일일 보고서</button>
+    <button class="tg" id="btnRepairs" title="오늘 수리 진행 상황 — 진행 중·미결(이월 포함)과 완료 목록">🔧 당일 수리현황</button>
     <div class="seg noi18n" id="langSeg" title="Language"><button data-l="ko">한국어</button><button data-l="en">EN</button><button data-l="th">ไทย</button></div>
     <button class="tg on" id="tgWorst" title="날짜(주)마다 로스가 가장 큰 4대를 표시하고 주요 이슈를 아래에 정리">★ 워스트 4</button>
   </div>
@@ -513,6 +515,11 @@ const I18N = {
   '달력으로': ['Calendar', 'ปฏิทิน'], '상세(전체 글)': ['Detail (full text)', 'ละเอียด (ข้อความเต็ม)'], '안전·전기·5S·기타': ['Safety·5S·Other', 'ปลอดภัย·5S·อื่นๆ'],
   '하루 작업현황을 보고서로 보기·인쇄': ['View/print the daily report', 'ดู/พิมพ์รายงานประจำวัน'], 'Apps Script를 「새 버전」으로 배포하면 사용할 수 있습니다': ['Available after deploying a new Apps Script version', 'ใช้ได้หลังอัปเดต Apps Script เวอร์ชันใหม่'],
   '노즐막힘': ['Nozzle clog', 'หัวฉีดตัน'], '플런저오일막힘': ['Plunger oil clog', 'น้ำมันลูกสูบตัน'], '래들수리': ['Ladle repair', 'ซ่อมทัพพี'], '전기로수리': ['Furnace repair', 'ซ่อมเตา'],
+  '당일 수리현황': ['Today’s repairs', 'สถานะงานซ่อมวันนี้'], 'STC 설비보전 당일 수리현황': ['STC Maintenance — Today’s Repair Status', 'STC ซ่อมบำรุง — สถานะงานซ่อมวันนี้'],
+  '진행 중 · 미결 (오늘 + 이월)': ['In progress · open (today + carried over)', 'กำลังดำเนินการ · ค้าง (วันนี้ + ยกมา)'], '오늘 완료': ['Done today', 'เสร็จวันนี้'],
+  '오늘 수리': ['Repairs today', 'งานซ่อมวันนี้'], '이월 미결': ['Carried-over open', 'ค้างยกมา'], '미해결·미조치': ['Unresolved·not done', 'ยังไม่แก้·ยังไม่จบ'],
+  '발생일': ['Date', 'วันที่เกิด'], '경과': ['Age', 'ผ่านมา'], '오늘 수리 진행 상황 — 진행 중·미결(이월 포함)과 완료 목록': ['Today’s repair progress — open (incl. carried over) and done', 'ความคืบหน้างานซ่อมวันนี้ — ค้าง (รวมยกมา) และเสร็จ'],
+  '미결 없음': ['No open items', 'ไม่มีงานค้าง'], '이후 미결만 이월': ['open items since', 'งานค้างตั้งแต่'],
   '슬라이드코어수리': ['Slide core repair', 'ซ่อมสไลด์คอร์'], '스프레이수리': ['Spray repair', 'ซ่อมสเปรย์'], '요청': ['request', 'แจ้ง'],
 };
 const I18N_KEYS = Object.keys(I18N).sort((a, b) => b.length - a.length);
@@ -1566,7 +1573,7 @@ const REP_SECS = [['kpi', '요약'], ['worst', '워스트 4'], ['repair', '수�
 let REP_ON = (() => { try { const v = JSON.parse(localStorage.getItem('repSecs') || 'null'); return v || { detail: false }; } catch (e) { return { detail: false }; } })();
 if (REP_ON.detail === undefined) REP_ON.detail = false;
 const secOn = k => REP_ON[k] !== false;
-let REP_D = null, REP_J = null;
+let REP_D = null, REP_J = null, REP_KIND = '';
 let REP_CACHE = {};
 function repData(ym) {
   if (D && D.view === 'month' && D.ym === ym) return Promise.resolve(D);
@@ -1577,8 +1584,8 @@ function repData(ym) {
 }
 function openReport(d) {
   d = d || (SEL && VIEW === 'month' ? SEL.split('|')[1] : today());
-  document.body.classList.add('rep-mode'); $('btnReport').classList.add('on');
-  REP_D = d;
+  document.body.classList.add('rep-mode'); $('btnReport').classList.add('on'); $('btnRepairs').classList.remove('on');
+  REP_D = d; REP_KIND = 'report';
   repBox.innerHTML = '<div class="rbar"><b>📋 일일 보고서</b><button id="rpPrev">‹</button><input type="date" id="rpDate" value="' + d + '"><button id="rpNext">›</button>' +
     '<span style="flex:1"></span><button class="ok" id="rpPrint">🖨 인쇄 · PDF 저장</button><button id="rpClose">📅 달력으로</button>' +
     '<div class="rsecs">' + REP_SECS.map(([k, t]) => '<label class="' + (secOn(k) ? 'on' : '') + '"><input type="checkbox" data-sec="' + k + '"' + (secOn(k) ? ' checked' : '') + '>' + t + '</label>').join('') + '</div>' +
@@ -1599,7 +1606,7 @@ function openReport(d) {
 window.addEventListener('beforeprint', () => { if (document.body.classList.contains('rep-mode')) document.body.appendChild(repBox); });
 window.addEventListener('afterprint', () => { const b = document.querySelector('.board'); if (b && repBox.parentElement === document.body) b.after(repBox); });
 function closeReport() {
-  document.body.classList.remove('rep-mode'); $('btnReport').classList.remove('on'); repBox.innerHTML = '';
+  document.body.classList.remove('rep-mode'); $('btnReport').classList.remove('on'); $('btnRepairs').classList.remove('on'); repBox.innerHTML = ''; REP_KIND = '';
   history.replaceState(null, '', location.pathname);
 }
 // 보고서 줄을 누르면 오른쪽에 그 칸 상세 (사진·메모·이동)
@@ -1663,7 +1670,73 @@ function reportHtml(J, d) {
   h += '</div>';
   return h;
 }
-$('btnReport').onclick = () => document.body.classList.contains('rep-mode') ? closeReport() : openReport();
+$('btnReport').onclick = () => (document.body.classList.contains('rep-mode') && REP_KIND === 'report') ? closeReport() : openReport();
+/* ---------- 당일 수리현황 — LINE 수리 · 직접 입력 기록을 상태별로 (진행 중·미결은 이전 날짜 것도 이월) ---------- */
+function prevYm(ym) { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1); }
+function repairItems(Js) {
+  const out = [], seen = {}, isRep = n => /^(LINE 수리|직접 입력)$/.test(grp(n));
+  const add = (mc, dt, n) => { const k = n.key || (mc + dt + (n.time || '') + (n.text || '')); if (seen[k] || !isRep(n)) return; seen[k] = 1; out.push({ mc, d: dt, n }); };
+  Js.forEach(J => { if (!J) return;
+    Object.keys(J.notes || {}).forEach(mc => Object.keys(J.notes[mc] || {}).forEach(dt => (J.notes[mc][dt] || []).forEach(n => add(mc, dt, n))));
+    Object.keys(J.others || {}).forEach(dt => (J.others[dt] || []).forEach(n => add(n.eq || '기타', dt, n)));
+  });
+  return out;
+}
+function openRepairs(d) {
+  d = d || (SEL && VIEW === 'month' ? SEL.split('|')[1] : today());
+  document.body.classList.add('rep-mode'); $('btnRepairs').classList.add('on'); $('btnReport').classList.remove('on');
+  REP_D = d; REP_KIND = 'repairs';
+  repBox.innerHTML = '<div class="rbar"><b>🔧 당일 수리현황</b><button id="rqPrev">‹</button><input type="date" id="rqDate" value="' + d + '"><button id="rqNext">›</button>' +
+    '<button id="rqToday">오늘</button><span style="flex:1"></span><button class="ok" id="rqPrint">🖨 인쇄 · PDF 저장</button><button id="rqClose">📅 달력으로</button></div>' +
+    '<div class="rpage full" id="rpPage">불러오는 중…</div>';
+  $('rqPrev').onclick = () => openRepairs(addDay(d, -1)); $('rqNext').onclick = () => openRepairs(addDay(d, 1));
+  $('rqToday').onclick = () => openRepairs(today()); $('rqDate').onchange = e => openRepairs(e.target.value);
+  $('rqPrint').onclick = () => window.print(); $('rqClose').onclick = closeReport;
+  history.replaceState(null, '', location.pathname + '?repairs=' + d);
+  const ym = d.slice(0, 7);
+  Promise.all([repData(ym), repData(prevYm(ym)).catch(() => null)]).then(([J, P]) => {
+    if (REP_D === d && REP_KIND === 'repairs') $('rpPage').innerHTML = repairsHtml(J, P, d);
+  }).catch(e => { $('rpPage').textContent = '불러오기 실패: ' + (e.message || e); });
+}
+function repairsHtml(J, P, d) {
+  const all = repairItems([J, P]).filter(x => x.d <= d);
+  const openFrom = (J.summary && J.summary.openFrom) || '';
+  const crit = n => /미해결|미조치|재발/.test(n.status || '');
+  const todays = all.filter(x => x.d === d);
+  const done = todays.filter(x => !isOpen(x.n));
+  const open = all.filter(x => isOpen(x.n) && (x.d === d || !openFrom || x.d >= openFrom))
+    .sort((a, b) => (crit(b.n) - crit(a.n)) || (a.d < b.d ? -1 : a.d > b.d ? 1 : ((a.n.time || '99') < (b.n.time || '99') ? -1 : 1)));
+  const carry = open.filter(x => x.d < d).length, critN = open.filter(x => crit(x.n)).length;
+  const days = x => Math.round((new Date(d + 'T00:00:00') - new Date(x + 'T00:00:00')) / 864e5);
+  const stc = st => { const c = stColor(st); return '<span class="st"><i style="background:' + c[0] + '"></i>' + esc(c[1] || '—') + '</span>'; };
+  const MENTION = new RegExp('^\\s*@\\s*[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]?[^@\\n]{1,30}?[\\u{1F300}-\\u{1FAFF}\\u2600-\\u27BF]\\uFE0F?\\s*', 'u');
+  const clean = t => String(t || '').replace(MENTION, '').replace(/^\s*@\S+\s+/, '');
+  const thumbs = n => { const p = n.photos || [];
+    return p.slice(0, 2).map(id => '<a href="https://drive.google.com/file/d/' + esc(id) + '/view" target="_blank"><img src="https://drive.google.com/thumbnail?id=' + esc(id) + '&sz=w200" alt="📷" ' +
+      'onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📷\'}))"></a>').join('') + (p.length > 2 ? '<span class="more">+' + (p.length - 2) + '</span>' : ''); };
+  const row = (x, withDate) => '<tr class="' + (isOpen(x.n) ? (crit(x.n) ? 'crit' : 'wait') : '') + '"' + (/^DC\d|^FAC|^TP/.test(x.mc) ? ' data-k="' + esc(x.mc) + '|' + x.d + '"' : '') + '>' +
+    (withDate ? '<td class="nw">' + md(x.d) + '</td>' : '') + '<td class="nw">' + esc(x.n.time || '') + '</td><td class="nw"><b>' + esc(x.mc) + '</b></td>' +
+    '<td class="ty" title="' + esc(x.n.type || '') + '">' + esc(x.n.type || '') + '</td>' +
+    '<td class="tx"><span class="noi18n cl">' + esc(clean(mainTxt(x.n))) + '</span>' +
+    ((x.n.memos || []).length ? '<div style="color:#6b7280;margin-top:2px">💬 <span class="noi18n">' + esc(x.n.memos.map(m => m.text).join(' / ')) + '</span></div>' : '') + '</td>' +
+    '<td class="nw">' + stc(x.n.status) + '</td>' + (withDate ? '<td class="nw age">' + (days(x.d) ? 'D+' + days(x.d) : '') + '</td>' : '') +
+    '<td class="rph">' + thumbs(x.n) + '</td></tr>';
+  const table = (title, sub, list, withDate) => '<div class="rsec wide"><h2>' + title + ' <span>' + list.length + '건' + (sub ? ' · ' + sub : '') + '</span></h2>' + (list.length ?
+    '<table class="rt"><colgroup>' + (withDate ? '<col class="c-d">' : '') + '<col class="c-t"><col class="c-m"><col class="c-y"><col><col class="c-s">' + (withDate ? '<col class="c-e">' : '') + '<col class="c-p"></colgroup>' +
+    '<tr>' + (withDate ? '<th>발생일</th>' : '') + '<th>시각</th><th>호기</th><th>분류</th><th>내용</th><th>상태</th>' + (withDate ? '<th>경과</th>' : '') + '<th>사진</th></tr>' +
+    list.map(x => row(x, withDate)).join('') + '</table>' : '<div class="rnone">' + (withDate ? '미결 없음' : '기록이 없습니다') + '</div>') + '</div>';
+  const kp = (k, v, bad) => '<div><div class="k">' + k + '</div><div class="v' + (bad ? ' bad' : '') + '">' + v + '</div></div>';
+  let h = '<div class="rhead"><div><h1>STC 설비보전 당일 수리현황</h1><div class="rsub">LINE 수리 · 직접 입력 기록 기준' + (openFrom ? ' · ' + md(openFrom) + ' 이후 미결만 이월' : '') + '</div></div>' +
+    '<div style="text-align:right"><div style="font-size:18px;font-weight:800">' + d.replace(/-/g, '.') + ' (' + wd(d) + ')</div><div class="rsub">작성 ' + (J.updated || '') + '</div></div></div>';
+  h += '<div class="rkpi">' + kp('오늘 수리', todays.length + '건') + kp('완료', done.length + '건') + kp('진행·대기', (open.length - critN) + '건', open.length - critN > 0) +
+    kp('미해결·미조치', critN + '건', critN > 0) + kp('이월 미결', carry + '건', carry > 0) + '</div>';
+  h += '<div class="rgrid">' + table('진행 중 · 미결 (오늘 + 이월)', '', open, true) +
+    table('오늘 완료', '', done.sort((a, b) => (a.n.time || '99') < (b.n.time || '99') ? -1 : 1), false) + '</div>';
+  return h;
+}
+$('btnRepairs').onclick = () => (document.body.classList.contains('rep-mode') && REP_KIND === 'repairs') ? closeReport() : openRepairs();
+(function () { const m = location.search.match(/[?&]repairs=(\d{4}-\d{2}-\d{2})/); if (m) setTimeout(() => openRepairs(m[1]), 50); })();
+
 (function () { const m = location.search.match(/[?&]report=(\d{4}-\d{2}-\d{2})/); if (m) setTimeout(() => openReport(m[1]), 50); })();
 (function () { const m = location.search.match(/[?&]lang=(ko|en|th)/); if (m && m[1] !== LANG) { try { localStorage.setItem('lossLang', m[1]); } catch (e) {} location.replace(location.pathname + location.search.replace(/[?&]lang=\w+/, '').replace(/^&/, '?')); } })();
 
