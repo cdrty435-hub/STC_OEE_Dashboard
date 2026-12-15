@@ -9786,7 +9786,7 @@ loadData();
         /* 1~3 요약 줄(왼쪽) + 고장유형별 변화·결론(오른쪽) — 원인 분해의 오른쪽 내용을 결론 카드에도 나란히 */
         const card1 = () => `<div class="ec w2"><h5><i>1</i>결론 — 주간 요약</h5><div class="hl">${hl}</div><div class="pills">${pills}</div>
           <div class="c1g"><div class="bx c1r"><div class="bt">주간 요약 3줄</div><div class="ms">${[m1,m2,m3].map((m,i)=>`<div class="m"><i class="${i===2?'a':''}">${i+1}</i><div><b>${m[0]}</b><span>${m[1]}</span></div></div>`).join('')}</div></div>`
-          + `<div class="bx c1r"><div class="bt">로스시간 브리지 ${pw} → ${wk} (h)</div><div class="svw">${sv}</div>${wkH}</div>`
+          + `<div class="bx c1r"><div class="bt">로스시간 브리지 ${pw} → ${wk} (h)</div><div class="svw">${sv}</div></div>`
           + `<div class="bx c1r"><div class="bt">고장유형별 변화 (${pw} → ${wk})</div><div class="ty2">${tyH0}</div>`
           + `<div class="cc"><b>결론</b><ol><li>${c1}</li><li>${c2}</li></ol></div></div></div></div>`;
 
@@ -9838,24 +9838,32 @@ loadData();
           + (revL.length ? `<div class="lb2 a">목표 재검토 제안</div><ul>${revL.join('')}</ul>` : '') + `</div>`;
 
         /* ③ 원인 분해 — 브리지 SVG */
-        const BW = 440, BH = 236, top = 28, base = 196, steps = [Q.lossH, Q.lossH+eN, S.lossH];
+        const W3 = ML.slice(0,3), W3C = ['#1e3c72','#3b82f6','#f59e0b'], GAP = W3.length ? 150 : 0;
+        const BW = 440 + GAP, BH = 236, top = 28, base = 196, steps = [Q.lossH, Q.lossH+eN, S.lossH];
         const mx = Math.max(...steps, 1) * 1.08, yy = v => base - v/mx*(base-top);
         const bars = [ { lb:`${pw}`, sub:'로스시간', a:0, b:Q.lossH, c:'#1e3c72', t:f1(Q.lossH,1) },
           { lb:'건수 효과', sub:`${Q.n}→${S.n}건`, a:Q.lossH, b:Q.lossH+eN, c:eN<0?'#0f766e':'#b42318', t:sgn(eN,1)+(same?` (${shN}%)`:'') },
           { lb:'수리시간 효과', sub:`MTTR ${f1(Q.mttr,2)}→${f1(S.mttr,2)}h`, a:Q.lossH+eN, b:S.lossH, c:eM<0?'#0f766e':'#b42318', t:sgn(eM,1)+(same?` (${shM}%)`:'') },
           { lb:`${wk}`, sub:'로스시간', a:0, b:S.lossH, c:'#1e3c72', t:f1(S.lossH,1) } ];
         let sv = `<svg viewBox="0 0 ${BW} ${BH}" role="img" aria-label="로스시간 브리지"><line x1="10" x2="${BW-10}" y1="${base}" y2="${base}" stroke="#cbd5e1"/>`;
-        bars.forEach((b,i)=>{ const x = 22 + i*104, w = 72, y1 = yy(Math.max(b.a,b.b)), y2 = yy(Math.min(b.a,b.b));
+        const bx = i => 22 + i*104 + (i >= 2 ? GAP : 0);
+        bars.forEach((b,i)=>{ const x = bx(i), w = 72, y1 = yy(Math.max(b.a,b.b)), y2 = yy(Math.min(b.a,b.b));
           sv += `<rect x="${x}" y="${y1.toFixed(1)}" width="${w}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${b.c}" rx="2"/>`
              + `<text x="${x+w/2}" y="${(y1-6).toFixed(1)}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${b.c==='#1e3c72'?'#0f172a':b.c}">${b.t}</text>`
              + `<text x="${x+w/2}" y="${base+15}" text-anchor="middle" font-size="11" fill="#475569" font-weight="700">${b.lb}</text>`
              + `<text x="${x+w/2}" y="${base+29}" text-anchor="middle" font-size="10" fill="#64748b">${b.sub}</text>`;
-          if (i<3){ const nx = bars[i].b; sv += `<line x1="${x+w}" x2="${x+104}" y1="${yy(nx).toFixed(1)}" y2="${yy(nx).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3 2"/>`; } });
+          if (i<3){ const nx = bars[i].b; sv += `<line x1="${x+w}" x2="${bx(i+1)}" y1="${yy(nx).toFixed(1)}" y2="${yy(nx).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3 2"/>`; } });
+        /* 적색(건수 효과) 막대 오른쪽 : Worst 1·2·3 설비와 중요 고장 */
+        if (W3.length){ const lx = bx(1) + 72 + 14, ly = Math.min(yy(Q.lossH), yy(Q.lossH+eN)) + 4;
+          sv += `<path d="M${bx(1)+74} ${ly+2} h6 v${W3.length*34-10} h-6" fill="none" stroke="#94a3b8"/>`;
+          W3.forEach((m,i)=>{ const y = ly + 10 + i*34, tp = S.mc[m].top && S.mc[m].top[0];
+            sv += `<rect x="${lx}" y="${y-8}" width="9" height="9" rx="2" fill="${W3C[i]}"/>`
+               + `<text x="${lx+13}" y="${y}" font-size="11.5" font-weight="800" fill="#0f172a">${i+1}위 DC${m} <tspan font-weight="600" fill="#64748b">${f1(S.mc[m].lossH,1)}h · ${shr(S.mc[m].lossH)}%</tspan></text>`
+               + (tp ? `<text x="${lx+13}" y="${y+13}" font-size="10.5" font-weight="700" fill="#b42318">${esc(tp.c)} ${f1(tp.h,1)}h</text>` : ''); }); }
         sv += `</svg>`;
         /* 증감(${dL}h) 을 Worst 1·2·3 설비와 나머지로 나눠 보기 — 금주 로스시간 큰 순 (2-2 · 3번 Worst 3 와 같은 설비) */
-        const W3 = ML.slice(0,3), qv = m => Q.mc[m] ? Q.mc[m].lossH : 0;
+        const qv = m => Q.mc[m] ? Q.mc[m].lossH : 0;
         const w3c = W3.reduce((a,m)=>a+S.mc[m].lossH,0), w3d = W3.reduce((a,m)=>a+S.mc[m].lossH-qv(m),0), oth = dL - w3d;
-        const W3C = ['#1e3c72','#3b82f6','#f59e0b'];
         const wkH = W3.length ? `<div class="w3b"><div class="w3t">증감 <b style="color:${dL>0?'#b42318':'#0f766e'}">${sgn(dL,1)}h</b> 중 Worst 1·2·3 — ${wk} 로스시간 비중</div>`
           + `<div class="w3bar">${W3.map((m,i)=>`<span style="width:${shr(S.mc[m].lossH)}%;background:${W3C[i]}">${shr(S.mc[m].lossH)>=7?shr(S.mc[m].lossH)+'%':''}</span>`).join('')}<span style="flex:1;background:#e2e8f0;color:#475569">${100-shr(w3c)>=7?(100-shr(w3c))+'%':''}</span></div>`
           + `<table class="w3tb"><tr><th></th><th>${wk}</th><th>비중</th><th>증감</th></tr>`
@@ -9885,7 +9893,7 @@ loadData();
         else c2 = `건수 효과 ${sgn(eN,1)}h · 수리시간 효과 ${sgn(eM,1)}h — 큰 쪽이 결과를 결정`;
         const note = shM2!=null && Math.abs(shM2-shM)>=5 ? `<div class="nt">계산 순서를 바꾸면 수리시간 효과 ${shM2}% — ${(shM>=50)===(shM2>=50)?'어느 쪽이든 결론은 같음':'두 효과가 비슷한 수준'}</div>` : '';
         const card3 = `<div class="ec w2"><h5><i>4</i>원인 분해 — ${head}</h5><div class="cz">`
-          + `<div class="bx"><div class="bt">로스시간 브리지 ${pw} → ${wk} (h)</div>${sv}${wkH}</div>`
+          + `<div class="bx"><div class="bt">로스시간 브리지 ${pw} → ${wk} (h)</div>${sv}</div>`
           + `<div class="bx"><div class="bt">고장유형별 변화 (${pw} → ${wk})</div><div class="ty2">${tyH0}</div>`
           + `<div class="cc"><b>결론</b><ol><li>${c1}</li><li>${c2}</li></ol>${note}</div></div></div></div>`;
 
