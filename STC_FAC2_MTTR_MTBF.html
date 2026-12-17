@@ -9078,6 +9078,8 @@ loadData();
        순위 = 고장(UDT) 로스시간 · 경과 = OEE 로스 기록(일자별) 자동 요약 · 원인·대책 = 직접 입력(저장)
        사진 = 칸 클릭 후 Ctrl+V 붙여넣기 / 파일 선택 / 끌어놓기 — 이 PC 브라우저(IndexedDB)에 저장 */
     if (opt.mode === 'week'){
+      /* Worst 3 = 2-2 Worst 설비 도넛과 같은 고장유형(2번 칸 설정)으로 계산 → 두 곳의 설비·숫자가 항상 같음 */
+      const C = C_k3, S = S_k3, Q = Q_k3, W = worst(S_k3);
       const failF = C.failOverride ? C.failOverride : data.isFail ? data.isFail : (x => (!C.std || C.udt.has(norm(x.i))) && x.l >= C.minStop);
       const W3 = W.loss.slice(0,3), NT = notesGet(P.cur.key), W3N = NT._w3 || {};
       const md = d => d.slice(5).replace('-','/');
