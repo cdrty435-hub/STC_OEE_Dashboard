@@ -8166,8 +8166,8 @@ loadData();
 .kw .kw-exp .w3bar{display:flex;height:18px;border-radius:4px;overflow:hidden;margin-bottom:4px;} .kw .kw-exp .w3bar span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:10.5px;font-weight:800;}
 .kw .kw-exp .w3tb{width:100%;border-collapse:collapse;font-size:12px;} .kw .kw-exp .w3tb th{font-size:10.5px;color:#64748b;font-weight:700;text-align:right;padding:1px 4px;} .kw .kw-exp .w3tb th,.kw .kw-exp .w3tb td{border:0 !important;} .kw .kw-exp .w3tb td{padding:2px 4px;text-align:right;border-top:1px solid #f1f5f9 !important;} .kw .kw-exp .w3tb td:first-child{text-align:left;font-weight:700;}
 .kw .kw-exp .w3tb i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;} .kw .kw-exp .w3tb small.w3c{display:block;font-size:10.5px;font-weight:600;color:#b42318;margin-left:13px;line-height:1.2;} .kw .kw-exp .w3tb tr.s td{font-weight:800;background:#f8fafc;} .kw .kw-exp .w3tb td.up{color:#b42318;font-weight:800;} .kw .kw-exp .w3tb td.dn{color:#0f766e;font-weight:800;}
-.kw .kw-exp .ty2 .r2{margin:5px 0;display:grid;grid-template-columns:36% 1fr;align-items:center;gap:6px;} .kw .kw-exp .ty2 .nm{font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.25;} .kw .kw-exp .ty2 .nm small{font-size:11px;font-weight:700;color:#475569;}
-.kw .kw-exp .ty2 .bw2{position:relative;height:24px;} .kw .kw-exp .ty2 .bw2::before{content:"";position:absolute;left:45%;top:-5px;bottom:-5px;border-left:1.5px solid #cbd5e1;}
+.kw .kw-exp .ty2 .r2{margin:5px 0;display:grid;grid-template-columns:12.5em 1fr;align-items:center;gap:6px;} .kw .kw-exp .ty2 .nm{font-size:12.5px;font-weight:800;color:#1f2937;line-height:1.25;} .kw .kw-exp .ty2 .nm small{font-size:11px;font-weight:700;color:#475569;}
+.kw .kw-exp .ty2 .bw2{position:relative;height:24px;} .kw .kw-exp .ty2 .bw2 .z0{position:absolute;top:-5px;bottom:-5px;border-left:1.5px solid #cbd5e1;}
 .kw .kw-exp .ty2 .bar{position:absolute;top:0;height:24px;border-radius:2px;} .kw .kw-exp .ty2 .bv{position:absolute;top:0;line-height:24px;font-size:12.5px;font-weight:800;white-space:nowrap;}
 .kw .kw-exp .cc{margin-top:10px;font-size:12.5px;line-height:1.55;color:#1f2937;} .kw .kw-exp .cc ol{margin:3px 0 0;padding-left:20px;} .kw .kw-exp .cc li{margin:2px 0;}
 .kw .kw-exp .cc .nt{margin-top:4px;font-size:11px;color:#64748b;}
@@ -8990,10 +8990,12 @@ loadData();
         /* 고장유형별 변화 — 이름은 막대 위 줄, 값은 막대 옆 (감소 = 초록 왼쪽 · 증가 = 빨강 오른쪽) */
         /* 유형마다 그 고장이 가장 많이 난 설비 (금주 시간 기준) */
         const tyMc = k => { let b = null; MACHINES.forEach(m=>{ const t = S.mc[m] && (S.mc[m].top||[]).find(z=>z.c===k); if (t && (!b || t.h > b.h)) b = { m, h:t.h }; }); return b; };
-        const tyH0 = TYS.map((x,ti)=>{ const w = Math.abs(x.d)/mxT*40, neg = x.d<0, col = neg?'#0f766e':'#b42318', tm = x.etc ? null : tyMc(x.k);
+        /* 0 기준선 위치 = 감소 막대가 들어갈 만큼만 (감소가 없으면 맨 왼쪽) → 막대가 이름 바로 옆에서 시작 */
+        const mxP = Math.max(0, ...TYS.map(x=>x.d)), mxN = Math.max(0, ...TYS.map(x=>-x.d)), AV = 66, Z = 1 + (mxP+mxN ? mxN/(mxP+mxN)*AV : 0), SC = AV/Math.max(mxP+mxN, 0.1);
+        const tyH0 = TYS.map((x,ti)=>{ const w = Math.abs(x.d)*SC, neg = x.d<0, col = neg?'#0f766e':'#b42318', tm = x.etc ? null : tyMc(x.k);
           const v = `${sgn(x.d,1)}h · ${x.dn>0?'+':x.dn<0?'−':'±'}${Math.abs(x.dn)}건`;
-          return `<div class="r2"><div class="nm">${ti+1}. ${esc(x.k)}${tm ? ` <small>(DC${tm.m})</small>` : ''}</div><div class="bw2"><div class="bar" style="background:${col};${neg?`right:55%;width:${w}%`:`left:45%;width:${w}%`}"></div>`
-            + `<span class="bv" style="color:${col};left:${neg?'calc(45% + 6px)':`calc(${45+w}% + 6px)`}">${v}</span></div></div>`; }).join('');
+          return `<div class="r2"><div class="nm">${ti+1}. ${esc(x.k)}${tm ? ` <small>(DC${tm.m})</small>` : ''}</div><div class="bw2"><div class="z0" style="left:${Z}%"></div><div class="bar" style="background:${col};${neg?`left:${Z-w}%;width:${w}%`:`left:${Z}%;width:${w}%`}"></div>`
+            + `<span class="bv" style="color:${col};left:${neg?`calc(${Z}% + 6px)`:`calc(${Z+w}% + 6px)`}">${v}</span></div></div>`; }).join('');
         /* 제목 = 결론 한 줄 */
         const domM = same && shM >= shN;
         const head = same ? `로스시간 ${down?'감소':'증가'}의 ${Math.max(shM,shN)}%는 ${domM ? '수리시간 '+(down?'단축':'증가') : '고장건수 '+(down?'감소':'증가')}`
