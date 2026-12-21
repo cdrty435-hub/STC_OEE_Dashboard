@@ -292,6 +292,26 @@ table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
 .pts b{color:#0f1d33}
 .pts .k{display:inline-block;min-width:96px;font-weight:700;color:#c2410c}
 .rfoot{margin-top:10px;font-size:11.5px;color:var(--muted)}
+/* 주간보고 화면 — 글씨 크고 진하게 (인쇄 A4 는 아래 @media print 그대로) */
+@media screen{
+  .rp{color:#0f172a;-webkit-font-smoothing:antialiased}
+  table.rt{font-size:14.5px}
+  .rt th{font-size:13px;color:#334155;font-weight:700;padding:8px 10px}
+  .rt td{padding:8px 10px;color:#0f172a}
+  .rt .nm{font-weight:700;color:#0f172a}
+  .rt .sub{font-size:13px;color:#475569}
+  .rt .rk{font-size:13.5px;font-weight:700}
+  .rt td.rsn{font-size:13.5px;color:#334155} .rt td.rsn b{color:#0f172a}
+  .rt .nt{color:#0f172a} .rt .nt.prev{color:#64748b}
+  .rch h3{font-size:17px;color:#0f1d33} .rch h3 small{font-size:13.5px;color:#475569}
+  .rch .rs{font-size:14.5px}
+  .rkpi span{font-size:13px;color:#334155;font-weight:600}
+  .rkpi b{font-size:26px} .rkpi b small{font-size:13.5px;color:#475569}
+  .rper{font-size:13.5px}
+  .pts{font-size:14.5px;color:#0f172a}
+  .rfoot{font-size:12.5px;color:#475569}
+  .dt{grid-template-columns:170px 1fr} .dt svg{width:170px;height:170px}
+}
 @media(max-width:1100px){.rgrid{grid-template-columns:1fr}.rkpi{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:560px){.dt{grid-template-columns:1fr}.dt svg{margin:auto}.rkpi{grid-template-columns:repeat(2,1fr)}}
 @media print{
@@ -978,7 +998,7 @@ function renderReport(){
   const rows=Object.entries(rc).sort((a,b)=>(a[0]==='r_none')-(b[0]==='r_none')||(a[0]==='r_other')-(b[0]==='r_other')||b[1]-a[1]);const rtot=rows.reduce((p,r)=>p+r[1],0)||1;
   const s3=`<div class="rc full"><div class="rch"><h3>2. ${t('reasons')}<small>(${t('openTasks')} ${open.length}${t('cnt')})</small></h3><span class="sp"></span><span class="rs">${rows.length?t(rows[0][0])+' '+rows[0][1]+t('cnt')+' '+t('most'):''}</span></div>
     <div class="dt">${donut(rows.map(([k,v])=>({v,c:RC[k]||'#94a3b8',l:t(k)})),wl(cw),open.length,t('openTasks'))}
-    <table class="rt"><thead><tr><th style="width:150px">${t('reason')}</th><th class="r" style="width:60px">${t('cnt2')}</th><th class="r" style="width:60px">${t('share')}</th><th>${t('c_work')}</th></tr></thead><tbody>`+
+    <table class="rt"><thead><tr><th style="width:180px;white-space:nowrap">${t('reason')}</th><th class="r" style="width:60px">${t('cnt2')}</th><th class="r" style="width:60px">${t('share')}</th><th>${t('c_work')}</th></tr></thead><tbody>`+
     rows.map(([k,v])=>`<tr><td><div class="nm"><i style="background:${RC[k]||'#94a3b8'}"></i><span style="font-weight:500">${t(k)}</span></div></td><td class="r">${v}</td><td class="r">${Math.round(v/rtot*100)}%</td><td class="rsn">${(rt_[k]||[]).slice(0,8).map(x=>`<span data-open="${esc(x.id)}"><b>${esc(x.id)}</b> ${esc(L(x,'work'))}</span>`).join('')}${(rt_[k]||[]).length>8?`<span class="mu">+${(rt_[k]||[]).length-8}</span>`:''}</td></tr>`).join('')+`</tbody></table></div></div>`;
 
   // 4. 주간 기록 변화
