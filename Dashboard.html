@@ -264,9 +264,13 @@ details.std summary small{font-weight:400;color:var(--muted)}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .rc{border:1px solid var(--line);border-radius:12px;padding:12px 14px 10px;min-width:0}
 .rc.full{grid-column:1/-1}
-.rt tr.rsrow td{vertical-align:middle;padding-top:9px;padding-bottom:9px}
+.rt tr.rsrow td{vertical-align:middle;padding-top:6px;padding-bottom:6px}
 .rt .rsv{font-size:15px}
 .rt td.rbar{white-space:nowrap} .rt td.rbar .bt{display:inline-block;vertical-align:middle;width:64px;height:8px;border-radius:4px;background:#eef1f5;overflow:hidden;margin-right:8px} .rt td.rbar .bt i{display:block;height:100%;border-radius:4px} .rt td.rbar span{font-weight:700;font-variant-numeric:tabular-nums}
+.rt td.rsn .rid{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:var(--cc,#64748b);cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.6}
+.rt td.rsn .rid.late{background:#fff;color:#b91c1c;box-shadow:inset 0 0 0 2px #dc2626}
+.rt td.rsn .rid.more{background:#e2e8f0;color:#334155}
+.rt td.rsn .rid:hover{filter:brightness(1.12)}
 .rt td.rsn .rchip{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0;padding:3px 9px 3px 3px;border:1px solid #dbe2ea;border-radius:999px;background:#f8fafc;cursor:pointer;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;color:#1e293b}
 .rt td.rsn .rchip b{flex:none;color:#fff;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px}
 .rt td.rsn .rchip:hover{background:#eef4ff;border-color:#93b4ea}
@@ -1007,9 +1011,9 @@ function renderReport(){
   const rows=Object.entries(rc).sort((a,b)=>(a[0]==='r_none')-(b[0]==='r_none')||(a[0]==='r_other')-(b[0]==='r_other')||b[1]-a[1]);const rtot=rows.reduce((p,r)=>p+r[1],0)||1;
   const s3=`<div class="rc full"><div class="rch"><h3>2. ${t('reasons')}<small>(${t('openTasks')} ${open.length}${t('cnt')})</small></h3><span class="sp"></span><span class="rs">${rows.length?t(rows[0][0])+' '+rows[0][1]+t('cnt')+' '+t('most'):''}</span></div>
     <div class="dt">${donut(rows.map(([k,v])=>({v,c:RC[k]||'#94a3b8',l:t(k)})),wl(cw),open.length,t('openTasks'))}
-    <table class="rt"><thead><tr><th style="width:180px;white-space:nowrap">${t('reason')}</th><th class="r" style="width:60px">${t('cnt2')}</th><th style="width:130px">${t('share')}</th><th>${t('c_work')}</th></tr></thead><tbody>`+
+    <table class="rt"><thead><tr><th style="width:180px;white-space:nowrap">${t('reason')}</th><th class="r" style="width:60px">${t('cnt2')}</th><th style="width:130px">${t('share')}</th><th>${t('c_work')} <span style="font-weight:500;color:#64748b">(ID · <span style="color:#b91c1c">○</span> ${t('late')})</span></th></tr></thead><tbody>`+
     rows.map(([k,v])=>{const col=RC[k]||'#94a3b8',pc=Math.round(v/rtot*100),A=(rt_[k]||[]).slice().sort((p,q)=>((q.eff==='late')-(p.eff==='late'))||((p.left??999)-(q.left??999)));
-      return `<tr class="rsrow"><td><div class="nm"><i style="background:${col}"></i><span>${t(k)}</span></div></td><td class="r"><b class="rsv">${v}</b></td><td class="rbar"><div class="bt"><i style="width:${Math.round(v/Math.max(...rows.map(r=>r[1]))*100)}%;background:${col}"></i></div><span>${pc}%</span></td><td class="rsn">${A.slice(0,8).map(x=>`<span class="rchip${x.eff==='late'?' late':''}" data-open="${esc(x.id)}" title="${esc(x.id+' '+L(x,'work')+(x.last?' — '+wTxt(x.last).split('\n')[0]:''))}"><b style="background:var(--c${catIdx(x.cat)+1})">${esc(x.id)}</b>${esc(L(x,'work'))}${x.eff==='late'?`<em>${t('late')}</em>`:''}</span>`).join('')}${A.length>8?`<span class="rchip more">+${A.length-8}</span>`:''}</td></tr>`}).join('')+`</tbody></table></div></div>`;
+      return `<tr class="rsrow"><td><div class="nm"><i style="background:${col}"></i><span>${t(k)}</span></div></td><td class="r"><b class="rsv">${v}</b></td><td class="rbar"><div class="bt"><i style="width:${Math.round(v/Math.max(...rows.map(r=>r[1]))*100)}%;background:${col}"></i></div><span>${pc}%</span></td><td class="rsn">${A.slice(0,14).map(x=>`<span class="rid${x.eff==='late'?' late':''}" data-open="${esc(x.id)}" title="${esc(x.id+' '+L(x,'work')+(x.eff==='late'?' ['+t('late')+']':'')+(x.last?' — '+wTxt(x.last).split('\n')[0]:''))}" style="--cc:var(--c${catIdx(x.cat)+1})">${esc(x.id)}</span>`).join('')}${A.length>14?`<span class="rid more">+${A.length-14}</span>`:''}</td></tr>`}).join('')+`</tbody></table></div></div>`;
 
   // 4. 주간 기록 변화
   const chg=st.filter(s=>s.k==='chg'||s.k==='new').sort((a,b)=>a.x.cat.localeCompare(b.x.cat)||a.x.ord-b.x.ord);
