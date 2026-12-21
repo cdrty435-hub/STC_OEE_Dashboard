@@ -935,14 +935,14 @@ function donut(parts,top,big,sub){
   return `<svg viewBox="0 0 150 150" role="img">${h}<text x="75" y="64" text-anchor="middle" font-size="11" fill="#64748b">${esc(top)}</text><text x="75" y="86" text-anchor="middle" font-size="22" font-weight="700" fill="#0f1d33">${esc(big)}</text>${sub?`<text x="75" y="102" text-anchor="middle" font-size="10" fill="#94a3b8">${esc(sub)}</text>`:''}</svg>`;
 }
 function renderReport(){
-  const T=DATA.tasks,n=T.length,cw=curWeek,ci=DATA.weeks.findIndex(w=>w.date===cw),pw=ci>0?DATA.weeks[ci-1].date:null;
+  const WK=(ALL||DATA).weeks,T=DATA.tasks,n=T.length,cw=curWeek,ci=WK.findIndex(w=>w.date===cw),pw=ci>0?WK[ci-1].date:null;
   const c=k=>T.filter(x=>x.eff===k).length,pl=avg(T.map(x=>x.pln)),ac=avg(T.map(x=>x.act)),gap=Math.round((ac-pl)*100);
   const st=T.map(x=>({x,...(cw?weekState(x,cw):{k:'none'})})),sc=k=>st.filter(s=>s.k===k).length;
   const recCur=cw?T.filter(x=>x.wmap[cw]).length:0,recPrev=pw?T.filter(x=>x.wmap[pw]).length:0;
   const sgn=v=>v>0?'+'+v:''+v;
   const head=`<div class="rph"><div class="t"><small>STC · ${t('rpEyebrow')}</small><h2>${t('rpTitle')} · <span>${cw?wl(cw)+' ('+md(cw)+')':''}</span></h2>
     <div class="rper">${t('period')}: <b>${RANGE.from||RANGE.to?(RANGE.from?md(RANGE.from):'…')+' – '+(RANGE.to?md(RANGE.to):'…'):t('q_all')}</b>${RANGE.from||RANGE.to?` · ${t('rpScope')}`:''}</div></div><span class="sp"></span>
-    ${DATA.weeks.length?`<select id="rpWeek">${DATA.weeks.map(w=>`<option value="${w.date}" ${w.date===cw?'selected':''}>${wl(w.date)} · ${md(w.date)}</option>`).join('')}</select>`:''}
+    ${(ALL||DATA).weeks.length?`<select id="rpWeek" title="주차를 고르면 분석 기간도 그 주로 바뀝니다">${(ALL||DATA).weeks.slice().reverse().map(w=>`<option value="${w.date}" ${w.date===cw?'selected':''}>${wl(w.date)} · ${md(w.date)}</option>`).join('')}</select>`:''}
     <button class="pbtn" id="rpPrint">🖨 ${t('print')}</button></div>`;
   const kpi=`<div class="rkpi">
     <div><span>${t('total')}</span><b>${n}<small>${ALL&&ALL.tasks.length!==n?'/ '+t('allN').replace('{a}',ALL.tasks.length):t('cnt')}</small></b></div>
@@ -999,7 +999,8 @@ function renderReport(){
   const s5=`<div class="rc full"><div class="rch"><h3>5. ${t('rp5')}</h3></div>${pts.length?`<ul class="pts">${pts.map(([k,a])=>`<li><span class="k">${k} (${a.length})</span> ${ids(a)}</li>`).join('')}</ul>`:`<div class="empty">${t('nothing')}</div>`}</div>`;
 
   $('report').innerHTML=`<div class="rp">${head}${kpi}<div class="rgrid">${s1}${s2}${s3}${s4}${s5}</div><div class="rfoot">※ ${t('rpNote')} · ${t('updated')} ${esc(DATA.updated)}</div></div>`;
-  if($('rpWeek'))$('rpWeek').onchange=e=>{curWeek=e.target.value;renderReport();renderWeekly()};
+  // 주차 선택 → 그 주(기록일부터 7일)로 분석 기간도 맞춤 (모든 주차 선택 가능)
+  if($('rpWeek'))$('rpWeek').onchange=e=>{const w=e.target.value;curWeek=w;const to=new Date(pd(w)+6*DAY).toISOString().slice(0,10);setRange(w,to,'custom')};
   $('rpPrint').onclick=()=>window.print();
 }
 
