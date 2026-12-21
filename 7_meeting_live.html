@@ -411,8 +411,8 @@ async function postApi(body, retry) {
   }
 }
 async function api(body) {
-  let pin = ls('photoPin') || await askPin();
-  if (!pin) throw new Error('PIN 번호가 필요합니다');
+  // 통역 회의는 PIN 없이 사용 (서버가 아직 PIN 을 요구하는 옛 버전이면 그때만 물어봄)
+  let pin = ls('photoPin') || '';
   let r = await postApi(Object.assign({}, body, { pin, who: ls('photoWho') || '' }));
   if (!r.ok && /PIN/.test(r.error || '')) { pin = await askPin('PIN 번호가 맞지 않습니다'); if (!pin) throw new Error('PIN 번호가 필요합니다'); r = await postApi(Object.assign({}, body, { pin, who: ls('photoWho') || '' })); }
   return r;
