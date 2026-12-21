@@ -1245,6 +1245,8 @@ header .refresh-btn{white-space:nowrap;}
   html body #wkSheet .kw-split > [data-unit]{break-before:page; page-break-before:always;}
 }
 .kz-grid.kz-one{grid-template-columns:1fr !important;}
+.kz-pgbar{display:flex;gap:8px;margin:10px 0 4px;} .kz-pg{border:1px dashed #94a3b8;background:#f8fafc;color:#334155;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;} .kz-pg:hover{background:#eef2ff;border-color:#6366f1;color:#3730a3;} .kz-pg.del{color:#b91c1c;border-color:#fca5a5;} .kz-pg.del:hover{background:#fef2f2;}
+body.mm-cap .kz-pgbar{display:none !important;}
 .kz-one .kz-ph{aspect-ratio:16/9;} .kz-one .kz-hd .it{font-size:18px;} .kz-one .kz-t textarea{font-size:16px;min-height:90px;}
 /* Worst 3 아래 3-1 · 3-2 · 3-3 도 한 장씩 (같은 항목 안이지만 카드처럼 분리) */
 @media screen{
@@ -8329,6 +8331,25 @@ TH_UI.sort((a,b)=>b[0].length-a[0].length);
   }
   const put = async (el, file) => { if(!file || !/^image\//.test(file.type)) return; const u = await shrink(file); await db('put', el.dataset.k, u); show(el, u); };
   window.kzRender = render;
+  /* 페이지 추가 · 삭제 (주차별) — {ss: 추가 장 수, imp: 추가 장 수} */
+  const PKEY = () => 'stc_mm_kaizen_v2_pages_' + WKK();
+  const KZ_CATS = { ss:['safe','s5'], imp:['imp'] };
+  window.kzPages = () => { try{ const o = JSON.parse(localStorage.getItem(PKEY()) || '{}'); return (o && typeof o === 'object') ? o : {}; }catch(e){ return {}; } };
+  const redrawWk = () => { try{ renderWeekly(); }catch(e){} };
+  document.addEventListener('click', async e=>{
+    const ad = e.target.closest && e.target.closest('[data-kzpg-add]'), dl = e.target.closest && e.target.closest('[data-kzpg-del]');
+    if(!ad && !dl) return; e.preventDefault();
+    const g = (ad || dl).dataset[ad ? 'kzpgAdd' : 'kzpgDel'], P = window.kzPages(), n = +P[g] || 0;
+    if(ad){ P[g] = n + 1; try{ localStorage.setItem(PKEY(), JSON.stringify(P)); }catch(er){} redrawWk();
+      setTimeout(()=>{ const el = document.querySelector('.kz-grid[data-kz="' + KZ_CATS[g][0] + '~' + (n + 2) + '"]'); if(el) el.scrollIntoView({ block:'start' }); }, 300); return; }
+    if(!n) return;
+    const pg = n + 1, T = (typeof WK_LANG!=='undefined' && WK_LANG==='th') ? 'ลบหน้านี้ (' + pg + ') ทั้งหมดหรือไม่? (ข้อความและรูป)' : '이 페이지 (' + pg + ') 를 삭제할까요? (글·사진 모두 지워집니다)';
+    if(!confirm(T)) return;
+    for(const c0 of KZ_CATS[g]){ const c = c0 + '~' + pg, len = Math.max(ld(c).length, 6);
+      for(let i=0;i<len;i++) for(const sd of ['b','a']) await db('del', c + '|' + WKK() + '|' + i + '|' + sd).catch(()=>{});
+      sv(c, []); }
+    P[g] = n - 1; try{ localStorage.setItem(PKEY(), JSON.stringify(P)); }catch(er){} redrawWk();
+  });
   document.addEventListener('input', e=>{ const t = e.target; if(!t.closest || !t.closest('.kz-grid[data-kz]') || !t.dataset.f) return;
     const c = catOf(t), i = +t.closest('.kz-card').dataset.i, A = ld(c); A[i] = A[i] || {}; A[i][t.dataset.f] = t.value; sv(c, A); });
   document.addEventListener('change', e=>{ const t = e.target; if(t.id==='kzFile'){ if(pick && t.files[0]) put(pick, t.files[0]); return; }
@@ -10087,20 +10108,28 @@ loadData();
     }
     /* --- 안전 및 전기 / 개선 / 5S — 구분마다 단독 항목 (타이틀 + 3칸: 개선 전/후 사진 · 개선 내용, kzRender 가 채움) --- */
     if (opt.mode === 'week'){
-      /* 안전 및 전기 + 5S = 한 장 (두 줄) · 개선 = 한 장 (크게) */
-      [[['safe','안전 및 전기',3],['s5','5S',3]], [['imp','개선',1]]].forEach(G=>{
-        h += `<h4 class="kw-h">${G.map(g=>g[1]).join(' · ')} <small>${esc(P.cur.label)} · 개선 전/후 사진 · 개선 내용 — 주차별 저장 (이 PC 브라우저)</small></h4>`;
+      /* 안전 및 전기 + 5S = 한 장 (두 줄) · 개선 = 한 장 (크게)
+         ＋ 페이지 추가 → 같은 형식의 장을 하나 더 (2장째부터 data-kz = safe~2, s5~2 …, 주차별 저장) */
+      const KZG = [{ id:'ss', cats:[['safe','안전 및 전기',3],['s5','5S',3]] }, { id:'imp', cats:[['imp','개선',1]] }];
+      const KZP = (window.kzPages ? window.kzPages() : {}) || {};
+      const kzPage = (g, p) => {
+        const G = g.cats, sfx = p > 1 ? '~' + p : '', tot = 1 + (+KZP[g.id] || 0);
+        h += `<h4 class="kw-h">${G.map(x=>x[1]).join(' · ')}${p > 1 ? ' (' + p + ')' : ''} <small>${esc(P.cur.label)} · 개선 전/후 사진 · 개선 내용 — 주차별 저장</small></h4>`;
         h += w3Banner('다이캐스팅 DC1~DC23 · 공무팀');
         G.forEach(([c, t, n])=>{
           if (G.length > 1) h += `<div class="kz-row">${t}</div>`;
-          h += `<div class="kz-grid${n===1?' kz-one':''}" data-kz="${c}" data-n="${n}"></div>`;
+          h += `<div class="kz-grid${n===1?' kz-one':''}" data-kz="${c}${sfx}" data-n="${n}"></div>`;
         });
-        h += `<div class="kw-note">※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 이 PC 브라우저에 자동 저장</div>`;
-      });
+        h += `<div class="kw-note">※ 사진 칸 클릭 후 Ctrl+V · 📁 파일 · 끌어놓기 · ✕ = 그 칸 비우기 · 글·사진은 주차별로 공유 저장</div>`;
+        if (p === tot) h += `<div class="kz-pgbar kw-noprint"><button type="button" class="kz-pg" data-kzpg-add="${g.id}">＋ ${G.map(x=>x[1]).join(' · ')} 페이지 추가</button>${p > 1 ? `<button type="button" class="kz-pg del" data-kzpg-del="${g.id}">✕ 이 페이지 (${p}) 삭제</button>` : ''}</div>`;
+      };
+      KZG.forEach(g=>kzPage(g, 1));
       /* --- 개선 프로젝트 (타이틀만 — 내용은 다음에) --- */
       h += `<h4 class="kw-h">개선 프로젝트</h4>`;
       h += w3Banner('다이캐스팅 DC1~DC23 · 공무팀');
       h += `<div id="kpBox" class="kp-box"><div class="kp-sheet" id="kpSheet"></div></div><div class="kw-note">※ 측정값 · 풍량 · 진행 · 메모는 입력하면 이 PC 브라우저에 저장 (주차와 상관없이 같은 프로젝트)</div>`;
+      /* 추가한 장 — 맨 뒤에 그림 (앞 섹션 번호가 바뀌지 않게). 화면 순서는 아래 정렬에서 1장 바로 뒤로 옮김 */
+      KZG.forEach(g=>{ for (let p = 2; p <= 1 + (+KZP[g.id] || 0); p++) kzPage(g, p); });
     }
     h += `</div>`;
     return { html:h, key:P.cur.key };
@@ -10686,8 +10715,12 @@ loadData();
     /* 안전 및 전기 · 개선 · 5S (새 항목) — 처음엔 FAC별 종합 성과 바로 아래 */
     { const fk = U.find(u=>u.querySelector('.fk-grid')); let kz = fk;
       U.filter(u=>u.querySelector('.kz-grid[data-kz]')).forEach(z=>{
-        if(!saved.includes(z.dataset.unit)){ order = order.filter(x=>x!==z.dataset.unit); const j = kz ? order.indexOf(kz.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, z.dataset.unit); else order.push(z.dataset.unit); }
-        kz = z; });
+        /* 추가한 장 (safe~2 …) 은 같은 구분의 앞 장 바로 뒤 */
+        const dk = z.querySelector('.kz-grid[data-kz]').dataset.kz, m = /^(.+)~(\d+)$/.exec(dk);
+        let anc = kz;
+        if(m){ const prevK = m[1] + (+m[2] > 2 ? '~' + (+m[2] - 1) : ''); anc = U.find(u=>u.querySelector('.kz-grid[data-kz="' + prevK + '"]')) || kz; }
+        if(!saved.includes(z.dataset.unit)){ order = order.filter(x=>x!==z.dataset.unit); const j = anc ? order.indexOf(anc.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, z.dataset.unit); else order.push(z.dataset.unit); }
+        if(!m) kz = z; });
       /* 개선 프로젝트 — 안전 및 전기 · 개선 · 5S 바로 아래 */
       const kp = U.find(u=>u.querySelector('#kpBox'));
       if(kp && !saved.includes(kp.dataset.unit)){ order = order.filter(x=>x!==kp.dataset.unit); const j = kz ? order.indexOf(kz.dataset.unit) : -1; if(j >= 0) order.splice(j+1, 0, kp.dataset.unit); else order.push(kp.dataset.unit); } }
