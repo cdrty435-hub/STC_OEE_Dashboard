@@ -264,6 +264,7 @@ details.std summary small{font-weight:400;color:var(--muted)}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .rc{border:1px solid var(--line);border-radius:12px;padding:12px 14px 10px;min-width:0}
 .rc.full{grid-column:1/-1}
+.rt td.rsn{font-size:11.5px;color:var(--ink2);line-height:1.5} .rt td.rsn span{display:inline-block;margin:0 10px 2px 0;cursor:pointer;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;vertical-align:top} .rt td.rsn b{color:var(--ink);font-weight:700}
 .rch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .rch h3{margin:0;font-size:15px;color:#1e3a5f;font-weight:700}
 .rch h3 small{font-weight:500;color:var(--ink2);font-size:12.5px;margin-left:3px}
@@ -965,20 +966,20 @@ function renderReport(){
   // 2. 지연·마감 임박 Worst
   const worst=T.filter(x=>x.bad||x.eff==='late'||((x.eff==='doing'||x.eff==='plan')&&x.left!==null&&x.left>=0&&x.left<=7))
     .sort((a,b)=>(b.bad-a.bad)||((a.left??999)-(b.left??999)));
-  const s2=`<div class="rc"><div class="rch"><h3>2. ${t('rp2')}</h3><span class="sp"></span><span class="rs">${t('late')} <span class="dn">${c('late')}</span> / ${t('soon7')} <span class="mu">${worst.filter(x=>!x.bad&&x.eff!=='late').length}</span></span></div>
+  const s2=`<div class="rc full"><div class="rch"><h3>3. ${t('rp2')}</h3><span class="sp"></span><span class="rs">${t('late')} <span class="dn">${c('late')}</span> / ${t('soon7')} <span class="mu">${worst.filter(x=>!x.bad&&x.eff!=='late').length}</span></span></div>
     ${worst.length?`<table class="rt"><thead><tr><th>${t('rank')}</th><th>${t('c_work')}</th><th class="r">${t('c_e')}</th><th class="r">${t('remain')}</th><th class="r">${t('progress')}</th></tr></thead><tbody>`+
     worst.slice(0,8).map((x,i)=>`<tr data-open="${esc(x.id)}"><td class="rk">${i+1}${t('rankSfx')}</td><td><div class="nm"><i style="background:var(--c${catIdx(x.cat)+1})"></i><span>${esc(x.id)} ${esc(L(x,'work'))}</span></div><span class="sub">${esc(L(x,'own'))}${x.last?' · '+esc(wTxt(x.last).split('\n')[0]):''}</span></td>
       <td class="r">${md(x.end)}</td><td class="r ${x.bad||x.left<0?'neg':''}" style="${!x.bad&&x.left>=0?'color:var(--hold-t);font-weight:700':''}">${x.bad?'⚠ '+t('dateErr'):x.left<0?(-x.left)+t('dLate'):x.left+t('dLeft')}</td><td class="r">${pct(x.act)}</td></tr>`).join('')+
     `</tbody></table>${worst.length>8?`<div class="rfoot">+ ${worst.length-8}${t('cnt')}</div>`:''}`:`<div class="empty">${t('nothing')}</div>`}</div>`;
 
   // 3. 대기 사유 도넛 + 표
-  const open=T.filter(x=>x.eff!=='done');const rc={};open.forEach(x=>{const r=reasonsOf(x);(r.length?r:[x.last?'r_other':'r_none']).forEach(k=>rc[k]=(rc[k]||0)+1)});
+  const open=T.filter(x=>x.eff!=='done');const rc={},rt_={};open.forEach(x=>{const r=reasonsOf(x);(r.length?r:[x.last?'r_other':'r_none']).forEach(k=>{rc[k]=(rc[k]||0)+1;(rt_[k]=rt_[k]||[]).push(x)})});
   const RC={r_quote:'#2a78d6',r_plan:'#6da7ec',r_prog:'#1baf7a',r_supp:'#6250d6',r_hard:'#eb6834',r_mat:'#eda100',r_lee:'#e87ba4',r_appr:'#008300',r_other:'#94a3b8',r_none:'#d6dbe2'};
   const rows=Object.entries(rc).sort((a,b)=>(a[0]==='r_none')-(b[0]==='r_none')||(a[0]==='r_other')-(b[0]==='r_other')||b[1]-a[1]);const rtot=rows.reduce((p,r)=>p+r[1],0)||1;
-  const s3=`<div class="rc"><div class="rch"><h3>3. ${t('reasons')}<small>(${t('openTasks')} ${open.length}${t('cnt')})</small></h3><span class="sp"></span><span class="rs">${rows.length?t(rows[0][0])+' '+rows[0][1]+t('cnt')+' '+t('most'):''}</span></div>
+  const s3=`<div class="rc full"><div class="rch"><h3>2. ${t('reasons')}<small>(${t('openTasks')} ${open.length}${t('cnt')})</small></h3><span class="sp"></span><span class="rs">${rows.length?t(rows[0][0])+' '+rows[0][1]+t('cnt')+' '+t('most'):''}</span></div>
     <div class="dt">${donut(rows.map(([k,v])=>({v,c:RC[k]||'#94a3b8',l:t(k)})),wl(cw),open.length,t('openTasks'))}
-    <table class="rt"><thead><tr><th>${t('reason')}</th><th class="r">${t('cnt2')}</th><th class="r">${t('share')}</th></tr></thead><tbody>`+
-    rows.map(([k,v])=>`<tr><td><div class="nm"><i style="background:${RC[k]||'#94a3b8'}"></i><span style="font-weight:500">${t(k)}</span></div></td><td class="r">${v}</td><td class="r">${Math.round(v/rtot*100)}%</td></tr>`).join('')+`</tbody></table></div></div>`;
+    <table class="rt"><thead><tr><th style="width:150px">${t('reason')}</th><th class="r" style="width:60px">${t('cnt2')}</th><th class="r" style="width:60px">${t('share')}</th><th>${t('c_work')}</th></tr></thead><tbody>`+
+    rows.map(([k,v])=>`<tr><td><div class="nm"><i style="background:${RC[k]||'#94a3b8'}"></i><span style="font-weight:500">${t(k)}</span></div></td><td class="r">${v}</td><td class="r">${Math.round(v/rtot*100)}%</td><td class="rsn">${(rt_[k]||[]).slice(0,8).map(x=>`<span data-open="${esc(x.id)}"><b>${esc(x.id)}</b> ${esc(L(x,'work'))}</span>`).join('')}${(rt_[k]||[]).length>8?`<span class="mu">+${(rt_[k]||[]).length-8}</span>`:''}</td></tr>`).join('')+`</tbody></table></div></div>`;
 
   // 4. 주간 기록 변화
   const chg=st.filter(s=>s.k==='chg'||s.k==='new').sort((a,b)=>a.x.cat.localeCompare(b.x.cat)||a.x.ord-b.x.ord);
@@ -998,7 +999,7 @@ function renderReport(){
   const pts=[[t('pt_none'),none],[t('pt_due'),due],[t('pt_hard'),hard],[t('pt_start'),startN],[t('pt_bad'),bad]].filter(p=>p[1].length);
   const s5=`<div class="rc full"><div class="rch"><h3>5. ${t('rp5')}</h3></div>${pts.length?`<ul class="pts">${pts.map(([k,a])=>`<li><span class="k">${k} (${a.length})</span> ${ids(a)}</li>`).join('')}</ul>`:`<div class="empty">${t('nothing')}</div>`}</div>`;
 
-  $('report').innerHTML=`<div class="rp">${head}${kpi}<div class="rgrid">${s1}${s2}${s3}${s4}${s5}</div><div class="rfoot">※ ${t('rpNote')} · ${t('updated')} ${esc(DATA.updated)}</div></div>`;
+  $('report').innerHTML=`<div class="rp">${head}${kpi}<div class="rgrid">${s1}${s3}${s2}${s4}${s5}</div><div class="rfoot">※ ${t('rpNote')} · ${t('updated')} ${esc(DATA.updated)}</div></div>`;
   // 주차 선택 → 그 주(기록일부터 7일)로 분석 기간도 맞춤 (모든 주차 선택 가능)
   if($('rpWeek'))$('rpWeek').onchange=e=>{const w=e.target.value;curWeek=w;const to=new Date(pd(w)+6*DAY).toISOString().slice(0,10);setRange(w,to,'custom')};
   $('rpPrint').onclick=()=>window.print();
