@@ -904,11 +904,12 @@ if(typeof ChartDataLabels!=='undefined'){
 })();
 
 /* ===== ☁ 교체이력 공유 저장 (2026-12-21) =====
-   교체이력·교체주기·가동상태·미터 리셋·추가 항목을 설비보전 매니지먼트와 같은 구글시트(DATA 시트)에 저장
+   교체이력·교체주기·가동상태·미터 리셋·추가 항목을 점검 데이터가 있는 구글시트(Facility Management)의 [컴프레서_교체이력] 시트에 저장
    → 어느 PC에서 열어도 같은 기록이 보임. 이 PC에도 그대로 저장 (연결이 끊겨도 입력 가능, 다시 연결되면 올라감)
    · 처음 여는 PC 는 그 PC 에만 있던 기록을 한 번 올림
    · 첨부파일(25MB 이하)은 구글드라이브에 올리고, 다른 PC 는 열 때 받아 와서 그 PC 에도 보관 */
-const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120wsX1hm43JFK-dB3CZooZqa3Yw67Vp5cCp7thjKah9lgfH4RdwTf7/exec';
+// 컴프레서 점검 데이터가 있는 구글시트(Facility Management)의 Apps Script 웹 앱 주소
+const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwLK3yRwYJ01r7dwSPHLrjEKRNZR8vr6D0ucFq7tZi39vFX15M2XiD4TM7ocVs98nHlGw/exec';
 (function(){
   const RE = /^comp_(hist|cycle|replace|state|avg_rate|reset)_/;
   const synced = k => typeof k === 'string' && (RE.test(k) || k === 'comp_custom_parts');
@@ -922,7 +923,7 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
     async up(id, blob){
       if(!blob || blob.size > ATT_MAX){ if(blob) alert('첨부파일이 25MB 를 넘어 이 PC 에만 저장됩니다: ' + fmtSize(blob.size)); return; }
       pend['att:'+id] = 1; badge();
-      try{ const d = await toDataURL(blob); const r = await post({ a:'ph', k: AK(id), d }); if(r && r.id) PH[AK(id)] = r.id; }
+      try{ const d = await toDataURL(blob); const r = await post({ a:'ph', k: AK(id), d, name: blob.name || '' }); if(r && r.id) PH[AK(id)] = r.id; }
       catch(e){} finally { delete pend['att:'+id]; badge(); }
     },
     del(id){ delete PH[AK(id)]; post({ a:'phdel', k: AK(id) }).catch(()=>{}); },
@@ -965,7 +966,7 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
   }
   async function pull(){
     let j; busy++; badge();
-    try{ const r = await fetch(COMP_SYNC_URL + '?t=' + Date.now()); j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); }
+    try{ const r = await fetch(COMP_SYNC_URL + '?api=comp&t=' + Date.now()); j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); }
     catch(e){ err = String(e.message || e).slice(0, 40); busy--; badge(); return; }
     busy--;
     PH = j.ph || {};
@@ -981,13 +982,13 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
       });
     } finally { PULLING = false; }
     /* 처음 연결한 PC : 이 PC 에만 있던 기록을 올림 */
-    const seedKey = 'comp_sync_seeded_v1';
+    const seedKey = 'comp_sync_seeded_v2';
     if(!oGet.call(localStorage, seedKey)){
       oSet.call(localStorage, seedKey, '1');
       for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(synced(k) && !(k in kv)) queue(k, oGet.call(localStorage, k)); }
     }
     /* 이 PC 에만 있던 첨부파일도 한 번 올림 */
-    const attSeed = 'comp_sync_att_seeded_v1';
+    const attSeed = 'comp_sync_att_seeded_v2';
     if(!oGet.call(localStorage, attSeed)){
       oSet.call(localStorage, attSeed, '1');
       const ids = [];
