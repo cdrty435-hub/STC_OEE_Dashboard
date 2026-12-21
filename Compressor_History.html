@@ -508,6 +508,7 @@ tr.editing td{background:#fff7e6 !important;}
           <div style="font-size:12px;font-weight:600;color:#374151;">🔧 부품 교체주기 현황 / สถานะอะไหล่<span style="font-size:9px;color:#9ca3af;margin-left:6px;">카드를 누르면 교체 이력 입력 / คลิกเพื่อบันทึกการเปลี่ยน</span></div>
           <div style="display:flex;gap:6px;">
             <button class="mini-btn" onclick="exportPartsPPT(curComp)">📊 PPT 출력</button>
+            <span id="compSync" style="font-size:10px;color:#6b7280;align-self:center;"></span>
             <button class="mini-btn" onclick="exportReplaceData()">💾 교체기록 백업</button>
             <label class="mini-btn" style="cursor:pointer;">📂 불러오기<input type="file" accept=".json" onchange="importReplaceData(this)" style="display:none;"></label>
           </div>
@@ -776,7 +777,7 @@ tr.editing td{background:#fff7e6 !important;}
         <div class="dz-msg">⬇ 여기로 파일을 끌어다 놓으세요 / ลากไฟล์มาวางที่นี่ <small>(위에서 고른 분류로 첨부됩니다)</small></div>
         <div id="pmAttList" class="att-list"></div>
       </div>
-      <div style="font-size:10px;color:#9ca3af;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록은 이 브라우저에 저장됩니다.</div>
+      <div style="font-size:10px;color:#9ca3af;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록은 구글시트에 공유 저장되어 어느 PC에서나 같이 보입니다 (첨부파일은 이 PC에만 저장).</div>
     </div>
   </div>
 </div>
@@ -900,6 +901,79 @@ if(typeof ChartDataLabels!=='undefined'){
         if(localStorage.getItem(nk)===null) localStorage.setItem(nk, localStorage.getItem(k)); localStorage.removeItem(k); } });
     }
   }catch(e){}
+})();
+
+/* ===== ☁ 교체이력 공유 저장 (2026-12-21) =====
+   교체이력·교체주기·가동상태·미터 리셋·추가 항목을 설비보전 매니지먼트와 같은 구글시트(DATA 시트)에 저장
+   → 어느 PC에서 열어도 같은 기록이 보임. 이 PC에도 그대로 저장 (연결이 끊겨도 입력 가능, 다시 연결되면 올라감)
+   · 처음 여는 PC 는 그 PC 에만 있던 기록을 한 번 올림
+   · 첨부파일(PDF·사진 등)은 크기 때문에 이 PC 에만 저장 */
+const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120wsX1hm43JFK-dB3CZooZqa3Yw67Vp5cCp7thjKah9lgfH4RdwTf7/exec';
+(function(){
+  const RE = /^comp_(hist|cycle|replace|state|avg_rate|reset)_/;
+  const synced = k => typeof k === 'string' && (RE.test(k) || k === 'comp_custom_parts');
+  const DEL = '';   // 지운 기록은 빈 값으로 올림
+  const oSet = Storage.prototype.setItem, oGet = Storage.prototype.getItem, oRem = Storage.prototype.removeItem;
+  const WHO = () => { try{ return oGet.call(localStorage, 'stc_mm_user') || ''; }catch(e){ return ''; } };
+  let PULLING = false, pend = {}, timers = {}, busy = 0, lastOk = 0, err = '';
+  function badge(){
+    const b = document.getElementById('compSync'); if(!b) return;
+    if(err){ b.textContent = '☁ 공유 저장 오류 — ' + err; b.style.color = '#dc2626'; }
+    else if(busy || Object.keys(pend).length){ b.textContent = '☁ 저장 중… / กำลังบันทึก'; b.style.color = '#d97706'; }
+    else { b.textContent = '☁ 공유 저장됨' + (lastOk ? ' · ' + new Date(lastOk).toTimeString().slice(0,5) : ''); b.style.color = '#16a34a'; }
+  }
+  async function post(o){
+    busy++; badge();
+    try{
+      const r = await fetch(COMP_SYNC_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ by: WHO() }, o)) });
+      const j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); return j;
+    } catch(e){ err = String(e.message || e).slice(0, 40); throw e; }
+    finally{ busy--; badge(); }
+  }
+  function queue(k, v){
+    pend[k] = v; clearTimeout(timers[k]);
+    timers[k] = setTimeout(()=>{ const val = pend[k]; post({ a:'kv', k, v: val }).then(()=>{ if(pend[k] === val) delete pend[k]; badge(); }).catch(()=>{ badge(); setTimeout(()=>{ if(pend[k] === val) queue(k, val); }, 30000); }); }, 1000);
+    badge();
+  }
+  Storage.prototype.setItem = function(k, v){ oSet.call(this, k, v); if(this === localStorage && !PULLING && synced(k)) queue(k, String(v)); };
+  Storage.prototype.removeItem = function(k){ oRem.call(this, k); if(this === localStorage && !PULLING && synced(k)) queue(k, DEL); };
+  function redraw(meter){
+    if(meter){ try{ loadData(); return; }catch(e){} }   // 미터 리셋·하루 평균이 바뀌면 점검 데이터부터 다시 계산
+    try{ loadCustomParts(); }catch(e){}
+    try{ if(COMP_DATA.length) renderCompressor(); }catch(e){}
+    try{ if(curComp) selectComp(curComp, true); }catch(e){}
+    try{ renderPartsMatrix(); }catch(e){}
+    try{ if(curPartModal) renderPartModal(); }catch(e){}
+  }
+  async function pull(){
+    let j; busy++; badge();
+    try{ const r = await fetch(COMP_SYNC_URL + '?t=' + Date.now()); j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); }
+    catch(e){ err = String(e.message || e).slice(0, 40); busy--; badge(); return; }
+    busy--;
+    const kv = j.kv || {}; let changed = false, meter = false;
+    PULLING = true;
+    try{
+      Object.keys(kv).forEach(k=>{
+        if(!synced(k) || pend[k] !== undefined) return;
+        const v = kv[k], cur = oGet.call(localStorage, k);
+        const mk = /^comp_(reset|avg_rate)_/.test(k);
+        if(v === DEL || v === null){ if(cur !== null){ oRem.call(localStorage, k); changed = true; meter = meter || mk; } }
+        else if(cur !== v){ oSet.call(localStorage, k, v); changed = true; meter = meter || mk; }
+      });
+    } finally { PULLING = false; }
+    /* 처음 연결한 PC : 이 PC 에만 있던 기록을 올림 */
+    const seedKey = 'comp_sync_seeded_v1';
+    if(!oGet.call(localStorage, seedKey)){
+      oSet.call(localStorage, seedKey, '1');
+      for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(synced(k) && !(k in kv)) queue(k, oGet.call(localStorage, k)); }
+    }
+    badge();
+    if(changed) redraw(meter);
+  }
+  window.compSyncPull = pull;
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') pull(); });
+  setInterval(()=>{ if(document.visibilityState === 'visible' && !document.getElementById('partModal')?.style.display?.includes('flex')) pull(); }, 90000);
+  window.addEventListener('load', ()=>{ badge(); pull(); });
 })();
 
 let COMP_DATA = [];
