@@ -777,7 +777,7 @@ tr.editing td{background:#fff7e6 !important;}
         <div class="dz-msg">⬇ 여기로 파일을 끌어다 놓으세요 / ลากไฟล์มาวางที่นี่ <small>(위에서 고른 분류로 첨부됩니다)</small></div>
         <div id="pmAttList" class="att-list"></div>
       </div>
-      <div style="font-size:10px;color:#9ca3af;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록은 구글시트에 공유 저장되어 어느 PC에서나 같이 보입니다 (첨부파일은 이 PC에만 저장).</div>
+      <div style="font-size:10px;color:#9ca3af;margin-top:6px;">가동시간은 현재 누적시간이 자동으로 들어갑니다. 교체한 날의 시간으로 고쳐서 넣으세요.<br>주기 전에 교체해도 등록하면 그 시점부터 주기가 다시 시작됩니다(조기 교체로 표시). · 기록과 첨부파일(25MB 이하)은 구글시트·드라이브에 공유 저장되어 어느 PC에서나 같이 보입니다.</div>
     </div>
   </div>
 </div>
@@ -907,7 +907,7 @@ if(typeof ChartDataLabels!=='undefined'){
    교체이력·교체주기·가동상태·미터 리셋·추가 항목을 설비보전 매니지먼트와 같은 구글시트(DATA 시트)에 저장
    → 어느 PC에서 열어도 같은 기록이 보임. 이 PC에도 그대로 저장 (연결이 끊겨도 입력 가능, 다시 연결되면 올라감)
    · 처음 여는 PC 는 그 PC 에만 있던 기록을 한 번 올림
-   · 첨부파일(PDF·사진 등)은 크기 때문에 이 PC 에만 저장 */
+   · 첨부파일(25MB 이하)은 구글드라이브에 올리고, 다른 PC 는 열 때 받아 와서 그 PC 에도 보관 */
 const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120wsX1hm43JFK-dB3CZooZqa3Yw67Vp5cCp7thjKah9lgfH4RdwTf7/exec';
 (function(){
   const RE = /^comp_(hist|cycle|replace|state|avg_rate|reset)_/;
@@ -915,7 +915,25 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
   const DEL = '';   // 지운 기록은 빈 값으로 올림
   const oSet = Storage.prototype.setItem, oGet = Storage.prototype.getItem, oRem = Storage.prototype.removeItem;
   const WHO = () => { try{ return oGet.call(localStorage, 'stc_mm_user') || ''; }catch(e){ return ''; } };
-  let PULLING = false, pend = {}, timers = {}, busy = 0, lastOk = 0, err = '';
+  let PULLING = false, pend = {}, timers = {}, busy = 0, lastOk = 0, err = '', PH = {};
+  const AK = id => 'compFiles|' + id, ATT_MAX = 25 * 1048576;
+  const toDataURL = b => new Promise(r=>{ const fr = new FileReader(); fr.onload = ()=> r(fr.result); fr.readAsDataURL(b); });
+  window.compAttSync = {
+    async up(id, blob){
+      if(!blob || blob.size > ATT_MAX){ if(blob) alert('첨부파일이 25MB 를 넘어 이 PC 에만 저장됩니다: ' + fmtSize(blob.size)); return; }
+      pend['att:'+id] = 1; badge();
+      try{ const d = await toDataURL(blob); const r = await post({ a:'ph', k: AK(id), d }); if(r && r.id) PH[AK(id)] = r.id; }
+      catch(e){} finally { delete pend['att:'+id]; badge(); }
+    },
+    del(id){ delete PH[AK(id)]; post({ a:'phdel', k: AK(id) }).catch(()=>{}); },
+    async get(id){
+      if(!PH[AK(id)]) await pull();
+      const fid = PH[AK(id)]; if(!fid) return null;
+      const r = await post({ a:'phget', id: fid }).catch(()=>null);
+      if(!r || !r.d) return null;
+      return await (await fetch(r.d)).blob();
+    }
+  };
   function badge(){
     const b = document.getElementById('compSync'); if(!b) return;
     if(err){ b.textContent = '☁ 공유 저장 오류 — ' + err; b.style.color = '#dc2626'; }
@@ -950,6 +968,7 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
     try{ const r = await fetch(COMP_SYNC_URL + '?t=' + Date.now()); j = await r.json(); if(!j.ok) throw new Error(j.err || 'error'); err = ''; lastOk = Date.now(); }
     catch(e){ err = String(e.message || e).slice(0, 40); busy--; badge(); return; }
     busy--;
+    PH = j.ph || {};
     const kv = j.kv || {}; let changed = false, meter = false;
     PULLING = true;
     try{
@@ -966,6 +985,14 @@ const COMP_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwkxy-mYbYay120ws
     if(!oGet.call(localStorage, seedKey)){
       oSet.call(localStorage, seedKey, '1');
       for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(synced(k) && !(k in kv)) queue(k, oGet.call(localStorage, k)); }
+    }
+    /* 이 PC 에만 있던 첨부파일도 한 번 올림 */
+    const attSeed = 'comp_sync_att_seeded_v1';
+    if(!oGet.call(localStorage, attSeed)){
+      oSet.call(localStorage, attSeed, '1');
+      const ids = [];
+      for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(/^comp_hist_/.test(k)) try{ JSON.parse(oGet.call(localStorage, k) || '[]').forEach(h=>(h.atts||[]).forEach(a=>ids.push(a.id))); }catch(e){} }
+      for(const id of ids){ if(PH[AK(id)]) continue; const b = await fdbGet(id).catch(()=>null); if(b) await compAttSync.up(id, b); }
     }
     badge();
     if(changed) redraw(meter);
@@ -1368,16 +1395,25 @@ async function fdbTx(mode, fn){
     const r = fn(st); tx.oncomplete = ()=> res(r && r.result); tx.onerror = ()=> rej(tx.error);
   });
 }
-const fdbPut = (id,blob)=> fdbTx('readwrite', st=>st.put(blob,id));
+const fdbPutLocal = (id,blob)=> fdbTx('readwrite', st=>st.put(blob,id));
 const fdbGet = id      => fdbTx('readonly',  st=>st.get(id));
-const fdbDel = id      => fdbTx('readwrite', st=>st.delete(id));
+const fdbDelLocal = id => fdbTx('readwrite', st=>st.delete(id));
+/* 첨부파일도 공유: 이 PC 에 저장 + 구글드라이브에 올림 (다른 PC 는 열 때 드라이브에서 받아 옴) */
+const fdbPut = (id,blob)=> fdbPutLocal(id,blob).then(r=>{ try{ window.compAttSync && compAttSync.up(id, blob); }catch(e){} return r; });
+const fdbDel = id      => fdbDelLocal(id).then(r=>{ try{ window.compAttSync && compAttSync.del(id); }catch(e){} return r; });
 function newId(){ return 'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 function fmtSize(b){ return b>1048576 ? (b/1048576).toFixed(1)+'MB' : Math.max(1,Math.round(b/1024))+'KB'; }
 
 async function openAttachment(id, name){
   try{
-    const blob = await fdbGet(id);
-    if(!blob){ alert('파일을 찾을 수 없습니다. 다른 PC/브라우저에서 첨부한 파일일 수 있습니다.\n(백업 파일로 불러오면 함께 옮겨집니다)'); return; }
+    let blob = await fdbGet(id);
+    if(!blob && window.compAttSync){   // 다른 PC 에서 첨부한 파일 → 드라이브에서 받아 이 PC 에 보관
+      const t = document.createElement('div'); t.textContent = '파일 받는 중… / กำลังดาวน์โหลด'; t.style.cssText = 'position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;z-index:99999';
+      document.body.appendChild(t);
+      try{ blob = await compAttSync.get(id); } finally { t.remove(); }
+      if(blob) await fdbPutLocal(id, blob).catch(()=>{});
+    }
+    if(!blob){ alert('파일을 찾을 수 없습니다. 첨부한 PC 에서 아직 공유 저장이 끝나지 않았을 수 있습니다.\n(첨부한 PC 에서 컴프레샤 화면을 한 번 열어 주세요)'); return; }
     const url = URL.createObjectURL(blob);
     if(/^(image\/|application\/pdf|text\/)/.test(blob.type)) window.open(url,'_blank');
     else { const a=document.createElement('a'); a.href=url; a.download=name||'file'; a.click(); }
