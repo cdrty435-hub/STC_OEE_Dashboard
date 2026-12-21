@@ -1207,7 +1207,8 @@ function renderPhotos(){
   fillSelect($('phTeam'),t('allTeams'),teams);fillSelect($('phCat'),t('allCats'),cats);
   const team=$('phTeam').value,cat=$('phCat').value,only=$('phOnly').checked;
   const has=x=>{const p=photoArr(x);return [...p.before,...p.after].some(Boolean)||x.before||x.after};
-  const base=(DATA.ptasks||DATA.tasks).filter(x=>(!team||x.own===team)&&(!cat||x.cat===cat));
+  // 사진 화면은 분석 기간과 상관없이 전체 작업 표시 (이미 끝난 작업도 개선 후 사진을 넣어야 하므로)
+  const base=(ALL||DATA).tasks.filter(x=>(!team||x.own===team)&&(!cat||x.cat===cat));
   const list=base.filter(x=>!only||has(x)).sort((a,b)=>a.cat.localeCompare(b.cat)||a.ord-b.ord);
   const nPh=base.reduce((n,x)=>n+[...photoArr(x).before,...photoArr(x).after].filter(Boolean).length,0);
   $('phSum').textContent=t('phSum').replace('{a}',base.filter(has).length).replace('{b}',base.length).replace('{c}',nPh);
