@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STC 다이캐스팅 일일 생산 현황</title>
+<!-- 데이터: 구글시트 STC_일일생산_DATA (Apps Script 웹 앱으로 읽고 저장) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>:root{--color-fg:#0b0b0b;--color-fg-muted:#62605c;--color-bg:#fff;--color-panel:#fff;--color-border-line:#e1e0d9;--color-bad:#d03b3b;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:20px;--cds-pad-lg:16px;--cds-radius:8px;--cds-font-size-title:24px;--cds-font-size-heading:16px;--cds-font-size-caption:12px;--cds-font-weight-medium:600;--cds-chart-status-critical:#d03b3b;--cds-chart-muted:#a9adb5;--cds-chart-reference:#333;--cds-chart-axis:#aaa;--cds-surface-popover:#fff;--cds-border:#ccc;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.14);--cds-text-secondary:#62605c;--font-anthropic-sans:"Malgun Gothic","Noto Sans KR","Noto Sans Thai",sans-serif;--font-anthropic-serif:"Malgun Gothic","Noto Sans KR",sans-serif}
+body{margin:0;background:#f2f4f7;font-size:14px}.wrap{max-width:1400px;margin:0 auto;padding:18px}.dp .dp-v{font-weight:600}.dp select{font:inherit;padding:5px 8px;border:1px solid var(--color-border-line);border-radius:6px;background:#fff}.dp button:disabled{opacity:.4;cursor:default}
+#conn{margin-bottom:16px}#conn summary{cursor:pointer;font-size:12px;color:#62605c}#conn .dp-g{margin-top:10px}#cst.err{color:#d03b3b}.dp-lang{margin-left:auto}.dp-lang button{font:inherit;font-size:12px;background:none;border:1px solid var(--color-border-line);padding:4px 9px;cursor:pointer}.dp-lang button.on{background:#2a5298;color:#fff}html.embed .dp-lang{display:none}html.embed body{background:transparent}html.embed .wrap{padding:4px}</style></head><body><div class="wrap">
+<details id="conn" class="dp-c"><summary>연결 설정 · <span id="cst">확인 중</span></summary><form id="connf" class="dp-f"><div class="dp-g"><label class="dp-m w">Apps Script 웹 앱 URL <input name="url" placeholder="https://script.google.com/macros/s/.../exec"></label><label class="dp-m w">저장 비밀번호 (볼 때는 비워 두세요) <input name="pass" type="password" autocomplete="off"></label></div><button type="submit">연결</button><p class="dp-m">비밀번호는 이 브라우저에만 보관됩니다.</p></form></details>
+<style>
+.dp{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.dp-top{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:end;justify-content:space-between}
+.dp h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.dp h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px}
+.dp p{margin:0;line-height:1.55}.dp-m{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.dp-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:var(--cds-gap-md)}
+.dp-c{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.dp-v{font-family:var(--font-anthropic-serif);font-size:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dp-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:var(--cds-gap-lg)}
+.dp-ch{position:relative;min-height:160px;margin-top:10px}.dp-ch svg{display:block;width:100%}
+.dp-ch text{font-size:12px;fill:var(--color-fg);font-family:var(--font-anthropic-sans);font-variant-numeric:tabular-nums}.dp-ch text.q{fill:var(--color-fg-muted)}
+.dp-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:6px;padding:8px 10px;font-size:12px;max-width:240px;line-height:1.5;z-index:3}
+.dp-n{margin:0;padding:0;list-style:none;display:grid;gap:14px}.dp-n b{display:block;font-weight:var(--cds-font-weight-medium);margin-bottom:2px}.dp-n span{color:var(--color-fg-muted);line-height:1.55}
+.dp-w{overflow-x:auto;margin-top:10px}.dp-t{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
+.dp-t th{text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);white-space:nowrap}
+.dp-t th,.dp-t td{padding:8px 10px 8px 0;border-bottom:1px solid var(--color-border-line);vertical-align:top;line-height:1.45}
+.dp-t .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.dp-t .nw{white-space:nowrap}.dp-t .bad{color:var(--color-bad)}
+.dp-f{display:grid;gap:10px;margin-top:12px}.dp-f textarea,.dp-f input{font:inherit;font-size:13px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:8px}
+.dp-f textarea{min-height:110px;width:100%;box-sizing:border-box}.dp-f button{justify-self:start;font:inherit;padding:8px 16px;border-radius:6px;border:1px solid var(--color-fg);background:var(--color-fg);color:var(--color-bg);cursor:pointer}
+.dp summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.dp [hidden]{display:none!important}.dp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-line)}
+.dp-tabs button{font:inherit;background:none;border:0;border-bottom:2px solid transparent;color:var(--color-fg-muted);padding:8px 14px;cursor:pointer}.dp-tabs button[aria-selected=true]{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.dp-s{display:grid;gap:var(--cds-gap-xl)}.dp-lg{display:flex;gap:16px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);flex-wrap:wrap}.dp-lg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.dp-ch text.bad{fill:var(--color-bad);font-weight:600}.dp-ck{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px}.dp-ck label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.dp-t select,.dp-t button{font:inherit;font-size:13px}.dp-t button{background:none;border:1px solid var(--color-border-line);border-radius:6px;color:var(--color-fg);padding:3px 10px;cursor:pointer;white-space:nowrap}
+.dp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.dp-g label{display:grid;gap:4px}.dp-g .w{grid-column:1/-1}.dp-g input,.dp-g select{width:100%;box-sizing:border-box}
+</style>
+<div class="dp">
+<div class="dp-top"><div><h1 id="title">다이캐스팅 일일 생산 현황</h1>
+<p style="margin-top:6px"><span data-draw="hd">—</span>: <b data-draw="hhit" data-source="kpi" data-field="miss" data-row="0">—</b>건이 계획 미달, 설비당 평균 달성률 <b data-draw="havg" data-source="kpi" data-field="avg" data-row="0">—</b>. 손실이 가장 큰 설비는 <b data-draw="hworst">—</b>입니다.</p></div>
+<span id="lang" class="dp-lang"><button type="button" data-l="ko">한국어</button><button type="button" data-l="th">ไทย</button></span><label class="dp-m">날짜 <select class="dash-select" data-draw="date" aria-label="날짜" data-source="daily"></select></label></div>
+
+<div class="dp-tabs" role="tablist"><button type="button" role="tab" data-tab="prod" aria-selected="true">생산 현황</button><button type="button" role="tab" data-tab="check" aria-selected="false">일일점검</button></div>
+<section class="dp-s" id="prod">
+<div class="dp-k">
+<div class="dp-c" id="k-rate"><p class="dp-m">전체 달성률</p><p class="dp-v" data-draw="rate" data-source="kpi" data-field="rate" data-row="0">—</p><p class="dp-m">실적 합계 ÷ 계획 합계</p></div>
+<div class="dp-c" id="k-avg"><p class="dp-m">설비당 평균 달성률</p><p class="dp-v" data-draw="avg" data-source="kpi" data-field="avg" data-row="0">—</p><p class="dp-m">대당 100%까지만 인정</p></div>
+<div class="dp-c" id="k-act"><p class="dp-m">실적</p><p class="dp-v" data-draw="act" data-source="kpi" data-field="actual" data-row="0">—</p><p class="dp-m">계획 <span data-draw="plan" data-source="kpi" data-field="plan" data-row="0">—</span></p></div>
+<div class="dp-c" id="k-loss"><p class="dp-m">환산 손실시간</p><p class="dp-v" data-draw="loss" data-source="kpi" data-field="loss" data-row="0">—</p><p class="dp-m">미달률 × 정규시간</p></div>
+</div>
+
+<div class="dp-c" id="g-main" data-embeddable><h2>설비별 계획 대비 달성률</h2><div class="dp-lg"><span><i style="background:var(--dp-d)"></i>주간</span><span><i style="background:var(--dp-n)"></i>야간</span><span>점선은 계획 100%, 빨간 숫자는 50% 미만</span></div><div class="dp-ch" data-draw="gmain" data-source="pairs"></div></div>
+
+<div class="dp-c" id="notes"><h2>핵심 내용</h2><ul class="dp-n" data-draw="notes" data-source="daily" style="margin-top:12px"></ul></div>
+
+<div class="dp-2">
+<div class="dp-c" id="g-dc" data-embeddable><h2>손실이 큰 설비</h2><p class="dp-m">환산 손실시간, 주간과 야간 합계</p><div class="dp-ch" data-draw="gdc" data-source="machines"></div></div>
+<div class="dp-c" id="g-cause" data-embeddable><h2>손실 원인</h2><p class="dp-m">환산 손실시간, 설비·교대마다 주원인 하나로 분류</p><div class="dp-ch" data-draw="gcause" data-source="causes"></div></div>
+</div>
+
+<div class="dp-c" id="g-trend" data-embeddable><h2>일별 추이</h2><p class="dp-m">설비당 평균 달성률. 막대를 누르면 그 날짜로 이동</p><div class="dp-ch" data-draw="gtrend" data-source="trend"></div></div>
+
+<div class="dp-c" id="detail"><h2>설비별 내용 대조</h2><p class="dp-m">손실이 큰 순서</p><div class="dp-w"><table class="dp-t" data-source="rows" data-row-key="key"><thead><tr><th data-field="key">설비</th><th data-field="model">모델</th><th class="r" data-field="plan">계획</th><th class="r" data-field="actual">실적</th><th class="r" data-field="rate">달성률</th><th class="r" data-field="loss">손실(h)</th><th data-field="main">주원인</th><th data-field="report">생산레포트</th><th data-field="check">라인수집기·OEE 확인</th></tr></thead><tbody data-draw="tb"></tbody></table></div></div>
+
+<div class="dp-c" id="add"><h2>생산레포트 엑셀 올리기</h2><p class="dp-m">Machine Performance Graph 엑셀이나 정리 엑셀을 고르고 날짜를 선택하면 구글시트에 저장됩니다. 같은 날짜는 새 값으로 바뀝니다.</p>
+<form class="dp-f" id="xf"><input type="file" id="xfile" accept=".xlsx,.xlsm,.xls" aria-label="엑셀 파일"><div id="xdays" class="dp-ck"></div><p id="xinfo" class="dp-m"></p><button type="submit" id="xgo" disabled>구글시트에 저장</button><p id="xmsg"></p></form></div>
+</section>
+<section class="dp-s" id="check" hidden>
+<div class="dp-c" id="routine"><h2>매일 확인할 것</h2><p class="dp-m"><span data-draw="rday">—</span> 생산분 기준</p><div class="dp-ck">
+<label><input type="checkbox" data-r="report">생산레포트 받음</label><label><input type="checkbox" data-r="minutes">조회 회의록 확인</label><label><input type="checkbox" data-r="line">LINE 이슈 확인</label><label><input type="checkbox" data-r="oee">OEE 입력 확인</label><label><input type="checkbox" data-r="tech">전기 기술자 확인</label></div></div>
+<div class="dp-k">
+<div class="dp-c" id="c-open"><p class="dp-m">미완료</p><p class="dp-v" data-draw="copen" data-source="ckpi" data-field="open" data-row="0">—</p></div>
+<div class="dp-c" id="c-conf"><p class="dp-m">그중 확인 필요</p><p class="dp-v" data-draw="cconf" data-source="ckpi" data-field="conf" data-row="0">—</p></div>
+<div class="dp-c" id="c-own"><p class="dp-m">그중 담당 없음</p><p class="dp-v" data-draw="cown" data-source="ckpi" data-field="noowner" data-row="0">—</p></div>
+<div class="dp-c" id="c-done"><p class="dp-m">완료 누계</p><p class="dp-v" data-draw="cdone" data-source="ckpi" data-field="done" data-row="0">—</p></div></div>
+<div class="dp-c" id="issues"><div class="dp-top"><div><h2>설비 이슈 점검</h2><p class="dp-m">상태를 바꾸면 바로 저장됩니다. 담당과 조치는 수정을 누르세요.</p></div>
+<label class="dp-m">보기 <select class="dash-select" id="cview"><option value="open">미완료 전체</option><option value="day">선택한 날짜</option><option value="all">전체</option></select></label></div>
+<p id="s-err" hidden style="color:var(--color-bad)">저장되지 않았습니다. 연결 설정의 주소와 비밀번호를 확인하세요. <span class="why"></span></p>
+<div class="dp-w"><table class="dp-t"><thead><tr><th>발생일</th><th>설비</th><th>이슈</th><th>상태</th><th>담당</th><th>조치·메모</th><th></th></tr></thead><tbody data-draw="ctb" data-source="checks"></tbody></table></div></div>
+<div class="dp-c" id="edit"><h2>이슈 추가·수정</h2><form class="dp-f" id="cf"><input type="hidden" name="key"><div class="dp-g">
+<label class="dp-m">발생일 <input type="date" name="day" required min="2026-01-01" max="2035-12-31"></label><label class="dp-m">설비 <input name="dc" required placeholder="DC05"></label>
+<label class="dp-m">상태 <select name="st"><option value="확인 필요">확인 필요</option><option value="대기">대기</option><option value="진행">진행</option><option value="완료">완료</option></select></label><label class="dp-m">담당 <input name="owner"></label>
+<label class="dp-m w">이슈 <input name="issue" required></label><label class="dp-m w">조치·메모 <input name="memo"></label></div>
+<button type="submit">저장</button><p id="c-ok" hidden>저장했습니다.</p><p id="c-err" hidden>저장되지 않았습니다. 연결 설정의 주소와 비밀번호를 확인하세요. <span class="why"></span></p></form></div>
+</section>
+</div>
+</div>
+<script>
+/* ===== 설정: 배포한 웹 앱 URL 을 여기에 넣으면 모든 PC 에서 바로 연결된다 (비밀번호는 넣지 말 것) ===== */
+const API_URL = '';
+const LS = { get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}} };
+const api = () => LS.get('stc_daily_url') || API_URL;
+const okUrl = u => /^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/.test(u);
+let S = { status:'loading', daily:[], checks:[], routine:[] }, HOURS = 10.5;
+function take(j){ HOURS = j.hours || 10.5; const m = {};
+  j.rows.forEach(r=>{ const d = m[r.date] = m[r.date] || { date:r.date, R:[], N:[] }; d.R.push(r); });
+  j.notes.forEach(n=>{ if(m[n.date]) m[n.date].N.push({ t:n.t, b:n.b }); });
+  S = { status:'ok', daily:Object.values(m).map(d=>({ date:d.date, rows:JSON.stringify(d.R), notes:JSON.stringify(d.N) })), checks:j.checks, routine:j.routine }; }
+function conn(t, bad){ const e = document.getElementById('cst'); e.textContent = t; e.className = bad ? 'err' : ''; if(bad) document.getElementById('conn').open = true; }
+async function load(){ const u = api(); if(!okUrl(u)){ S.status = 'error'; conn('웹 앱 URL을 넣으세요', true); redraw(); return; }
+  try{ const r = await fetch(u + '?t=' + Date.now()); const j = await r.json(); if(!j.ok) throw new Error(j.err); take(j); conn('연결됨 · ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})); }
+  catch(e){ if(S.status !== 'ok') S.status = 'error'; conn('읽지 못했습니다: ' + e.message, true); }
+  redraw(); }
+async function send(o){ let j; try{ const u = api(); if(!okUrl(u)) throw new Error('웹 앱 URL이 없습니다.'); if(!LS.get('stc_daily_pass')) throw new Error('저장 비밀번호를 넣으세요.');
+    const r = await fetch(u, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ pass:LS.get('stc_daily_pass') }, o)) }); j = await r.json(); if(!j.ok) throw new Error(j.err); }
+  catch(e){ document.querySelectorAll('.why').forEach(x=>{ x.textContent = '(' + e.message + ')'; }); throw e; }
+  take(j); conn('저장됨 · ' + new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})); setTimeout(redraw, 0); }
+const calcs = {}, draws = [], subs = []; let P = { date:'' };
+const dash = { colors:['#2a5298'], params:()=>P, setLink:h=>{ try{ history.replaceState(null,'','#'+h); }catch(e){} }, setParams:o=>{ P = Object.assign({}, P, o); redraw(); },
+  calc:(i,o)=>{ calcs[i] = o; },
+  data:i=>{ if(calcs[i]){ if(S.status !== 'ok') return { status:S.status, data:null }; return { status:'ok', data:calcs[i].fn(...calcs[i].inputs.map(x=>dash.data(x).data)) }; } return { status:S.status, data:S.status === 'ok' ? S[i] : [] }; },
+  draw:(n,f)=>{ if(f) draws.push([n,f]); else run(n); }, onData:f=>{ subs.push(f); } };
+function run(n){ draws.filter(d=>d[0]===n).forEach(([k,f])=>document.querySelectorAll('[data-draw="'+k+'"]').forEach(e=>{ if(!e.closest('[hidden]')) try{ f(e); }catch(x){ console.error(k,x); } })); }
+function redraw(){ subs.forEach(f=>f()); [...new Set(draws.map(d=>d[0]))].forEach(run); }
+const claude = { use:async()=>({ doc:p=>({ set:row=>{ const [, , k, id] = p.split('/'); if(k === 'checks') return send({ action:'check', row:Object.assign({ id }, row) }); if(k === 'routine') return send({ action:'routine', row }); return Promise.reject(new Error('unsupported')); } }) }) };
+
+const parse=(s)=>{try{return JSON.parse(s||'[]')}catch{return []}};
+dash.calc('rows',{inputs:['daily'],title:'선택일 설비별 실적',description:'선택한 날짜의 설비·교대별 계획과 실적. 손실(h) = 미달률 × 10.5시간.',fn:(daily)=>{
+  const ds=[...daily].sort((a,b)=>a.date<b.date?-1:1);const pick=dash.params().date;const d=ds.find(x=>x.date===pick)||ds[ds.length-1];if(!d)return [];
+  const R=JSON.parse(d.rows||'[]');return R.map(r=>({key:r.dc+' '+r.shift+(R.filter(x=>x.dc===r.dc&&x.shift===r.shift).length>1?' '+r.model:''),dc:r.dc,shift:r.shift,model:r.model,plan:r.plan,actual:r.actual,rate:Math.round(r.actual/r.plan*1000)/10,loss:Math.round(Math.max(0,r.plan-r.actual)/r.plan*HOURS*10)/10,lossRaw:Math.max(0,r.plan-r.actual)/r.plan*HOURS,main:r.main||'',report:r.report||'',check:r.check||''})).sort((a,b)=>b.lossRaw-a.lossRaw)}});
+dash.calc('kpi',{inputs:['rows'],title:'선택일 요약',fn:(rows)=>{if(!rows.length)return [];const s=(f)=>rows.reduce((t,r)=>t+f(r),0);const p=s(r=>r.plan),a=s(r=>r.actual);
+  return [{plan:p,actual:a,rate:Math.round(a/p*1000)/10,avg:Math.round(s(r=>Math.min(1,r.actual/r.plan))/rows.length*1000)/10,loss:Math.round(s(r=>r.lossRaw)*10)/10,miss:rows.filter(r=>r.actual<r.plan).length,n:rows.length}]}});
+dash.calc('causes',{inputs:['rows'],title:'주원인별 손실시간',fn:(rows)=>{const m={};rows.forEach(r=>{if(r.lossRaw>0){const k=r.main||'미분류';m[k]=(m[k]||0)+r.lossRaw}});return Object.keys(m).map(k=>({name:k,loss:Math.round(m[k]*10)/10})).sort((a,b)=>b.loss-a.loss)}});
+dash.calc('machines',{inputs:['rows'],title:'설비별 손실시간',fn:(rows)=>{const m={};rows.forEach(r=>{m[r.dc]=(m[r.dc]||0)+r.lossRaw});return Object.keys(m).map(k=>({name:k,loss:Math.round(m[k]*10)/10})).filter(r=>r.loss>0).sort((a,b)=>b.loss-a.loss)}});
+dash.calc('pairs',{inputs:['rows'],title:'설비별 주간·야간 달성률',description:'설비와 교대별 실적 합계 ÷ 계획 합계',fn:(rows)=>{const m={};rows.forEach(r=>{const o=m[r.dc]=m[r.dc]||{dc:r.dc,dp:0,da:0,np:0,na:0};if(r.shift==='주간'){o.dp+=r.plan;o.da+=r.actual}else{o.np+=r.plan;o.na+=r.actual}});return Object.values(m).sort((a,b)=>a.dc<b.dc?-1:1).map(o=>({dc:o.dc,day:o.dp?Math.round(o.da/o.dp*100):null,night:o.np?Math.round(o.na/o.np*100):null,dayPlan:o.dp,dayActual:o.da,nightPlan:o.np,nightActual:o.na}))}});
+dash.calc('trend',{inputs:['daily'],title:'일별 추이',fn:(daily)=>[...daily].sort((a,b)=>a.date<b.date?-1:1).slice(-31).map(d=>{const r=JSON.parse(d.rows||'[]');const p=r.reduce((t,x)=>t+x.plan,0),a=r.reduce((t,x)=>t+x.actual,0);return {date:d.date,avg:Math.round(r.reduce((t,x)=>t+Math.min(1,x.actual/x.plan),0)/r.length*1000)/10,rate:Math.round(a/p*1000)/10,plan:p,actual:a}})});
+const f0=d3.format(','),cur=()=>{const g=dash.data('daily');if(g.status!=='ok')return null;const ds=[...g.data].sort((a,b)=>a.date<b.date?-1:1);return ds.find(x=>x.date===dash.params().date)||ds[ds.length-1]||null};
+const k=(n,fn)=>dash.draw(n,el=>{const g=dash.data('kpi');el.textContent=g.status==='ok'&&g.data[0]?fn(g.data[0]):'—'});
+k('rate',d=>d.rate+'%');k('avg',d=>d.avg+'%');k('havg',d=>d.avg+'%');k('act',d=>f0(d.actual));k('plan',d=>f0(d.plan));k('loss',d=>d.loss+'h');k('hhit',d=>String(d.miss));
+dash.draw('hd',el=>{const d=cur();el.textContent=d?+d.date.slice(5,7)+'월 '+ +d.date.slice(8)+'일':'—'});
+dash.draw('hworst',el=>{const g=dash.data('machines');el.textContent=g.status==='ok'&&g.data[0]?g.data.filter(x=>x.loss===g.data[0].loss).map(x=>x.name).join('·'):'—'});
+dash.draw('date',sel=>{const g=dash.data('daily');const ds=g.status==='ok'?g.data.map(d=>d.date).sort().reverse():[];sel.replaceChildren(...ds.map(d=>new Option(d,d)));const c=cur();if(c)sel.value=c.date;sel.onchange=()=>dash.setParams({date:sel.value})});
+dash.draw('notes',el=>{const d=cur();el.replaceChildren();const ns=d?parse(d.notes):[];if(!ns.length){el.append(Object.assign(document.createElement('li'),{textContent:d?'아직 분석 내용이 없습니다.':'—'}));return}
+  ns.forEach(n=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=n.t;s.textContent=n.b;li.append(b,s);el.append(li)})});
+function bars(el,data,o){el.replaceChildren();if(!data.length){el.textContent='—';return}
+  const W=el.clientWidth||340,rh=26,L=o.left,R=o.right,H=data.length*rh+8,x=d3.scaleLinear([0,o.max],[0,Math.max(40,W-L-R)]);
+  const s=d3.select(el).append('svg').attr('height',H).attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',o.label);
+  const tip=d3.select(el).append('div').attr('class','dp-tip').attr('hidden','');
+  const g=s.selectAll('g').data(data).join('g').attr('transform',(d,i)=>`translate(0,${i*rh+4})`);
+  g.append('rect').attr('width',W).attr('height',rh).style('fill','transparent');
+  g.append('text').attr('x',0).attr('y',17).text(o.name);
+  g.append('rect').attr('x',L).attr('y',4).attr('height',18).attr('rx',2).attr('width',d=>Math.max(1,x(Math.min(o.max,o.val(d))))).style('fill',o.color);
+  g.append('text').attr('class','q').attr('x',W).attr('y',17).attr('text-anchor','end').text(o.text);
+  if(o.ref)s.append('line').attr('x1',L+x(o.ref)).attr('x2',L+x(o.ref)).attr('y1',0).attr('y2',H).style('stroke','var(--cds-chart-reference)').style('stroke-width',1.5);
+  if(o.tip)g.on('pointerenter pointermove',(e,d)=>{const b=el.getBoundingClientRect();tip.attr('hidden',null).html('');o.tip(d).filter(Boolean).forEach(t=>tip.append('div').text(t));const n=tip.node();n.style.left=Math.max(0,Math.min(e.clientX-b.left+12,W-n.offsetWidth))+'px';n.style.top=(e.clientY-b.top+14)+'px'}).on('pointerleave',()=>tip.attr('hidden',''));
+}
+const CD='var(--dp-d)',CN='var(--dp-n)';
+document.querySelectorAll('.dp').forEach(e=>{e.style.setProperty('--dp-d',dash.colors[0]);e.style.setProperty('--dp-n','var(--cds-chart-muted)')});
+dash.draw('gmain',el=>{const g=dash.data('pairs');el.replaceChildren();if(g.status!=='ok'||!g.data.length){el.textContent='—';return}
+  const r=g.data,W=el.clientWidth||700,wide=W/r.length>=56,top=120,K=[['day','주간',CD,'dayActual','dayPlan'],['night','야간',CN,'nightActual','nightPlan']];
+  const H=wide?300:r.length*46+20,s=d3.select(el).append('svg').attr('height',H).attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','설비별 주간·야간 계획 대비 달성률'),tip=d3.select(el).append('div').attr('class','dp-tip').attr('hidden','');
+  const b=wide?d3.scaleBand(r.map(d=>d.dc),[0,W]).padding(.22):d3.scaleBand(r.map(d=>d.dc),[14,H]).padding(.24),v=wide?d3.scaleLinear([0,top],[H-28,22]):d3.scaleLinear([0,top],[48,W-46]),h=b.bandwidth()/2;
+  const c=s.selectAll('g').data(r).join('g');
+  c.append('rect').attr('x',d=>wide?b(d.dc)-b.step()*.11:0).attr('y',d=>wide?0:b(d.dc)-4).attr('width',wide?b.step():W).attr('height',wide?H:b.step()).style('fill','transparent');
+  K.forEach(([k,n,col],q)=>{const e=c.filter(d=>d[k]!==null),z=d=>Math.min(top,d[k]);
+    const x=e.append('rect').attr('rx',2).style('fill',col);wide?x.attr('x',d=>b(d.dc)+q*h+1).attr('width',h-2).attr('y',d=>v(z(d))).attr('height',d=>v(0)-v(z(d))):x.attr('x',v(0)).attr('width',d=>v(z(d))-v(0)).attr('y',d=>b(d.dc)+q*h+1).attr('height',h-2);
+    const t=e.append('text').attr('class',d=>d[k]<50?'bad':'').text(d=>d[k]+(wide?'':'%'));wide?t.attr('text-anchor','middle').attr('x',d=>b(d.dc)+q*h+h/2).attr('y',d=>v(z(d))-5):t.attr('x',d=>v(z(d))+5).attr('y',d=>b(d.dc)+q*h+h/2+4)});
+  const n=c.append('text').text(d=>d.dc);wide?n.attr('text-anchor','middle').attr('x',d=>b(d.dc)+h).attr('y',H-8):n.attr('x',0).attr('y',d=>b(d.dc)+h+4);
+  const l=s.append('line').style('stroke','var(--cds-chart-reference)').style('stroke-dasharray','4 3').style('pointer-events','none');wide?l.attr('x1',0).attr('x2',W).attr('y1',v(100)).attr('y2',v(100)):l.attr('x1',v(100)).attr('x2',v(100)).attr('y1',4).attr('y2',H);
+  c.on('pointerenter pointermove',(e,d)=>{const o=el.getBoundingClientRect(),rs=dash.data('rows').data.filter(x=>x.dc===d.dc);tip.attr('hidden',null).html('');tip.append('div').style('font-weight',600).text(d.dc);K.forEach(([k,n,,a,p])=>{if(d[k]!==null){tip.append('div').text(`${n} ${d[k]}%  ${f0(d[a])} / ${f0(d[p])}`);rs.filter(x=>x.shift===n&&x.main).forEach(x=>tip.append('div').text(x.main+(x.report?': '+x.report:'')))}});const m=tip.node();m.style.left=Math.max(0,Math.min(e.clientX-o.left+12,W-m.offsetWidth))+'px';m.style.top=(e.clientY-o.top+14)+'px'}).on('pointerleave',()=>tip.attr('hidden',''))});
+const hrs=(n,id,left)=>dash.draw(n,el=>{const g=dash.data(id),r=g.status==='ok'?g.data.slice(0,7):[];bars(el,r,{left,right:52,max:d3.max(r,d=>d.loss)||1,label:'환산 손실시간',name:d=>d.name,val:d=>d.loss,color:()=>dash.colors[0],text:d=>d.loss.toFixed(1)+'h',tip:d=>[d.name,'손실 '+d.loss.toFixed(1)+'h']})});
+hrs('gcause','causes',104);hrs('gdc','machines',46);
+dash.draw('gtrend',el=>{const g=dash.data('trend');el.replaceChildren();if(g.status!=='ok'||!g.data.length){el.textContent='—';return}
+  const W=el.clientWidth||340,H=190,r=g.data,x=d3.scaleBand(r.map(d=>d.date),[0,W]).padding(.35),y=d3.scaleLinear([0,100],[H-24,18]),bw=Math.min(64,x.bandwidth()),c=cur(),step=Math.ceil(r.length*44/W);
+  const s=d3.select(el).append('svg').attr('height',H).attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','일별 설비당 평균 달성률');const tip=d3.select(el).append('div').attr('class','dp-tip').attr('hidden','');
+  s.append('line').attr('x2',W).attr('y1',y(0)).attr('y2',y(0)).style('stroke','var(--cds-chart-axis)');
+  const b=s.selectAll('g').data(r).join('g').attr('transform',d=>`translate(${x(d.date)+x.bandwidth()/2},0)`).style('cursor','pointer').on('click',(e,d)=>dash.setParams({date:d.date}));
+  b.append('rect').attr('x',-bw/2).attr('width',bw).attr('y',d=>y(d.avg)).attr('height',d=>y(0)-y(d.avg)).attr('rx',2).style('fill',d=>c&&d.date===c.date?dash.colors[0]:'var(--cds-chart-muted)');
+  b.filter((d,i)=>i%step===0||i===r.length-1&&step===1).append('text').attr('text-anchor','middle').attr('y',H-6).attr('class','q').text(d=>+d.date.slice(5,7)+'/'+ +d.date.slice(8));
+  if(step===1)b.append('text').attr('text-anchor','middle').attr('y',d=>y(d.avg)-5).text(d=>d.avg+'%');
+  b.on('pointerenter',(e,d)=>{tip.attr('hidden',null).html('');[d.date,'설비당 평균 '+d.avg+'%','전체 '+d.rate+'%',f0(d.actual)+' / '+f0(d.plan)].forEach(t=>tip.append('div').text(t));const n=tip.node();n.style.left=Math.max(0,Math.min(x(d.date),W-n.offsetWidth))+'px';n.style.top='30px'}).on('pointerleave',()=>tip.attr('hidden',''))});
+dash.draw('tb',tb=>{const g=dash.data('rows');tb.replaceChildren();if(g.status!=='ok')return;g.data.forEach(r=>{const tr=document.createElement('tr');tr.dataset.key=encodeURIComponent(r.key);
+  [[r.key,'nw'],[r.model],[f0(r.plan),'r'],[f0(r.actual),'r'],[r.rate.toFixed(1)+'%','r'+(r.rate<50?' bad':'')],[r.loss.toFixed(1),'r'],[r.main,'nw'],[r.report],[r.check]].forEach(([t,c])=>{const td=document.createElement('td');td.textContent=t;if(c)td.className=c;tr.append(td)});tb.append(tr)})});
+// 일일점검
+const cs=()=>{const g=dash.data('checks');return g.status==='ok'?g.data:[]};
+dash.calc('ckpi',{inputs:['checks'],title:'이슈 점검 요약',fn:(checks)=>{const o=checks.filter(c=>c.status!=='완료');return [{open:o.length,conf:o.filter(c=>c.status==='확인 필요').length,noowner:o.filter(c=>!c.owner).length,done:checks.length-o.length}]}});
+const ck=(n,f)=>dash.draw(n,el=>{const g=dash.data('ckpi');el.textContent=g.status==='ok'&&g.data[0]?String(g.data[0][f]):'—'});ck('copen','open');ck('cconf','conf');ck('cown','noowner');ck('cdone','done');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const put=async(path,row)=>{const db=await claude.use('db');await db.doc(path).set(row)};
+const pickC=c=>({date:c.date,dc:c.dc,issue:c.issue,status:c.status,owner:c.owner||'',memo:c.memo||'',done:c.done||''});
+let view='open';
+dash.draw('ctb',tb=>{tb.replaceChildren();const c=cur(),o={'확인 필요':0,'대기':1,'진행':2,'완료':3};const L=cs().filter(x=>view==='all'||(view==='open'?x.status!=='완료':c&&x.date===c.date)).sort((a,b)=>(o[a.status]-o[b.status])||(a.date<b.date?-1:a.date>b.date?1:0)||(a.dc<b.dc?-1:1));
+  if(!L.length){const tr=tb.insertRow(),td=tr.insertCell();td.colSpan=7;td.textContent=dash.data('checks').status==='ok'?'해당하는 이슈가 없습니다.':'—';return}
+  L.forEach(x=>{const tr=tb.insertRow();[x.date.slice(5).replace('-','/'),x.dc,x.issue].forEach((t,i)=>{const td=tr.insertCell();td.textContent=t;if(i<2)td.className='nw'});
+    const se=document.createElement('select');se.setAttribute('aria-label',x.dc+' 상태');['확인 필요','대기','진행','완료'].forEach(v=>se.add(new Option(v,v)));se.value=x.status;se.onchange=async()=>{let ok=true;try{await put('data/team/checks/'+x.id,{...pickC(x),status:se.value,done:se.value==='완료'?today():''})}catch{ok=false;se.value=x.status}document.querySelectorAll('#s-err').forEach(p=>{p.hidden=ok})};tr.insertCell().append(se);
+    [x.owner||'미정',x.memo||''].forEach(t=>{tr.insertCell().textContent=t});
+    const bt=document.createElement('button');bt.type='button';bt.textContent='수정';bt.onclick=()=>document.querySelectorAll('#cf').forEach(f=>{const e=f.elements;e.key.value=x.id;e.day.value=x.date;e.dc.value=x.dc;e.st.value=x.status;e.owner.value=x.owner||'';e.issue.value=x.issue;e.memo.value=x.memo||'';f.scrollIntoView({block:'center'});e.owner.focus()});tr.insertCell().append(bt)})});
+document.querySelectorAll('#cview').forEach(e=>e.addEventListener('change',()=>{view=e.value;dash.draw('ctb')}));
+document.querySelectorAll('#cf').forEach(f=>f.addEventListener('submit',async ev=>{ev.preventDefault();const e=f.elements,old=cs().find(x=>x.id===e.key.value),id=old?old.id:e.day.value+'-'+Date.now().toString(36);let ok=true;
+  try{await put('data/team/checks/'+id,{date:e.day.value,dc:e.dc.value.trim().toUpperCase(),issue:e.issue.value.trim(),status:e.st.value,owner:e.owner.value.trim(),memo:e.memo.value.trim(),done:e.st.value==='완료'?((old&&old.done)||today()):''});f.reset();e.key.value=''}catch{ok=false}
+  document.querySelectorAll('#c-ok').forEach(p=>{p.hidden=!ok});document.querySelectorAll('#c-err').forEach(p=>{p.hidden=ok})}));
+dash.draw('rday',el=>{const c=cur();el.textContent=c?+c.date.slice(5,7)+'월 '+ +c.date.slice(8)+'일':'—'});
+const rdoc=()=>{const c=cur(),g=dash.data('routine');return c&&g.status==='ok'?g.data.find(x=>x.date===c.date)||{date:c.date}:null};
+dash.onData(()=>{const r=rdoc();document.querySelectorAll('[data-r]').forEach(i=>{i.checked=!!(r&&r[i.dataset.r])})});
+document.querySelectorAll('[data-r]').forEach(i=>i.addEventListener('change',async()=>{const r=rdoc();if(!r){i.checked=false;return}const n={date:r.date};document.querySelectorAll('[data-r]').forEach(x=>{n[x.dataset.r]=x.checked});let ok=true;try{await put('data/team/routine/'+r.date,n)}catch{ok=false;i.checked=!i.checked}document.querySelectorAll('#s-err').forEach(p=>{p.hidden=ok})}));
+const go=t=>{['prod','check'].forEach(k=>document.querySelectorAll('#'+k).forEach(e=>{e.hidden=k!==t}));document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)))};
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{go(b.dataset.tab);dash.setLink(b.dataset.tab)}));if(location.hash==='#check')go('check');
+// 엑셀 붙여넣기
+function tsv(t){const out=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"'&&c==='')q=true;else if(ch==='\t'){row.push(c);c=''}else if(ch==='\n'){row.push(c);out.push(row);row=[];c=''}else if(ch!=='\r')c+=ch}row.push(c);out.push(row);return out}
+function cause(s){s=s.toLowerCase();const r=[['용해·전기로',/melt|furnace|หลอม/],['노즐',/nozzle|หัวฉีด/],['플런저·슬리브',/plunger|sleeve|piston|ลูกสูบ/],['스프레이·취출',/spray|gripper|สเปรย์|มือจับ/],['금형',/mold face|pin|polish|spec|insert|โมล|พิน/],['점검·금형교체',/audit|changeover/]];let best='',at=1e9;r.forEach(([n,x])=>{const m=s.search(x);if(m>=0&&m<at){at=m;best=n}});return best}
+function read(text){const T=tsv(text),h=T.findIndex(r=>r.some(c=>/machine no/i.test(c)));if(h<0)return [];const H=T[h].map(c=>c.trim()),out=[];
+  [['DAY','주간'],['NIGHT','야간']].forEach(([w,sh])=>{const a=H.findIndex(c=>c.toUpperCase()===w);if(a<1)return;let b=a;while(b>=0&&!/machine no/i.test(H[b]))b--;if(b<0)return;const p=a-1,mi=p-b>=2?b+1:-1,pr=[];for(let j=a+1;j<H.length&&/problem/i.test(H[j]);j++)pr.push(j);
+    T.slice(h+1).forEach(r=>{const n=/\d+/.exec(r[b]||''),pl=Number(String(r[p]||'').replace(/,/g,'')),ac=Number(String(r[a]||'').replace(/,/g,''));if(!n||!(pl>0)||!Number.isFinite(ac))return;const ps=pr.map(j=>(r[j]||'').trim()).filter(Boolean),txt=ps[ps.length-1]||'';out.push({shift:sh,dc:'DC'+n[0].padStart(2,'0'),model:mi<0?'':(r[mi]||'').trim(),plan:pl,actual:ac,main:ac<pl?(cause(txt)||'미분류'):'',report:txt,check:''})})});return out}
+
+// ===== 엑셀 올리기 =====
+let X = {};
+const isoD = v => v instanceof Date ? v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0') : (/^\d{4}-\d{2}-\d{2}/.exec(String(v||''))||[''])[0];
+function sheetDay(n){ const m = /^(\d{1,2})\D(\d{1,2})\D(\d{2}|\d{4})$/.exec(n.trim()); return m ? (m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0') : ''; }
+function readBook(wb){ const o = {}; let ck = [];
+  wb.SheetNames.forEach(n=>{ const A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:'' });
+    if(n === '일일점검'){ const h = A.findIndex(r=>r[0]==='발생일'); if(h>=0) A.slice(h+1).forEach(r=>{ const d = isoD(r[0]); if(d && r[1] && r[2]) ck.push({ date:d, dc:String(r[1]), issue:String(r[2]), status:String(r[3]||'확인 필요'), owner:String(r[4]||''), memo:String(r[5]||''), done:isoD(r[6]) }); }); return; }
+    const d = sheetDay(n); if(!d) return;
+    const t = A.findIndex(r=>r[0]==='설비' && r[1]==='교대');
+    if(t >= 0){ const rows = []; for(const r of A.slice(t+1)){ if(!/^DC\d+/.test(String(r[0]))) break; rows.push({ dc:r[0], shift:r[1], model:String(r[2]), plan:Number(r[3]), actual:Number(r[4]), main:String(r[7]||''), report:String(r[8]||''), check:String(r[9]||'') }); }
+      const k = A.findIndex(r=>r[0]==='핵심 내용'), notes = []; if(k>=0) for(const r of A.slice(k+1,t)){ if(!r[0]) break; if(r[0] !== '분석 내용 없음') notes.push({ t:String(r[0]), b:String(r[3]) }); }
+      if(rows.length) o[d] = { rows, notes }; return; }
+    const rows = read(A.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join('\t')).join('\n')); if(rows.length) o[d] = { rows };
+  }); return { days:o, checks:ck }; }
+const el = i => document.getElementById(i);
+function pick(){ const ds = [...el('xdays').querySelectorAll('input:checked')].map(i=>i.value); el('xgo').disabled = !ds.length;
+  el('xinfo').textContent = ds.map(d=>{ const r = X.days[d].rows, dup = r.filter((x,i)=>r.findIndex(y=>y.dc===x.dc&&y.shift===x.shift)!==i).map(x=>x.dc+' '+x.shift); return d+': '+r.length+'건, 계획 '+f0(d3.sum(r,x=>x.plan))+', 실적 '+f0(d3.sum(r,x=>x.actual))+(dup.length?' (모델이 둘 이상: '+dup.join(', ')+', 계획이 이중인지 확인)':''); }).join(' / '); }
+el('xfile').addEventListener('change', async e=>{ el('xmsg').textContent = ''; el('xdays').replaceChildren(); X = { days:{}, checks:[] }; const f = e.target.files[0]; if(!f){ pick(); return; }
+  try{ X = readBook(XLSX.read(await f.arrayBuffer(), { cellDates:true })); }catch(x){ el('xmsg').textContent = '파일을 읽지 못했습니다: ' + x.message; }
+  const ds = Object.keys(X.days).sort(); if(!ds.length && !el('xmsg').textContent) el('xmsg').textContent = '날짜 시트를 찾지 못했습니다. 시트 이름이 24.12.26 형식인지 확인하세요.';
+  ds.forEach((d,i)=>{ const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = d; c.checked = i === ds.length-1; c.onchange = pick; l.append(c, d); el('xdays').append(l); }); pick(); });
+el('xf').addEventListener('submit', async e=>{ e.preventDefault(); const ds = [...el('xdays').querySelectorAll('input:checked')].map(i=>i.value); el('xgo').disabled = true; el('xmsg').textContent = '저장 중입니다.';
+  try{ for(const d of ds){ const o = { action:'day', date:d, rows:X.days[d].rows, checks:X.checks.filter(c=>c.date===d) }; if(X.days[d].notes && X.days[d].notes.length) o.notes = X.days[d].notes; await send(o); } el('xmsg').textContent = ds.join(', ') + ' 저장했습니다.'; dash.setParams({ date:ds[ds.length-1] }); }
+  catch(x){ el('xmsg').textContent = '저장되지 않았습니다: ' + x.message; } pick(); });
+el('connf').elements.url.value = api(); el('connf').elements.pass.value = LS.get('stc_daily_pass');
+el('connf').addEventListener('submit', e=>{ e.preventDefault(); const u = e.target.elements.url.value.trim(); if(!okUrl(u)){ conn('URL이 .../exec 로 끝나는지 확인하세요', true); return; } LS.set('stc_daily_url', u); LS.set('stc_daily_pass', e.target.elements.pass.value); conn('확인 중'); load(); });
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click', redraw));
+let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(redraw, 150); });
+// ===== 한국어·태국어 — 설비보전 매니지먼트 화면의 언어 설정(stc_mm_lang)을 그대로 따른다 =====
+const EMB = new URLSearchParams(location.search).has('embed'); if(EMB) document.documentElement.classList.add('embed');
+const LK = EMB ? 'stc_mm_lang' : 'stc_daily_lang', LANG = LS.get(LK) || (EMB ? 'th' : 'ko');
+const TH = {"다이캐스팅 일일 생산 현황": "สถานะการผลิตประจำวัน Die Casting", "생산 현황": "สถานะการผลิต", "일일점검": "ตรวจเช็คประจำวัน", "건이 계획 미달, 설비당 평균 달성률": " รายการต่ำกว่าแผน, อัตราบรรลุเฉลี่ยต่อเครื่อง", ". 손실이 가장 큰 설비는": " เครื่องที่สูญเสียมากที่สุดคือ", "입니다.": "", "전체 달성률": "อัตราบรรลุรวม", "실적 합계 ÷ 계획 합계": "ผลิตจริงรวม ÷ แผนรวม", "설비당 평균 달성률": "อัตราบรรลุเฉลี่ยต่อเครื่อง", "대당 100%까지만 인정": "นับสูงสุดเครื่องละ 100%", "실적": "ผลิตจริง", "계획": "แผน", "환산 손실시간, 주간과 야간 합계": "ชั่วโมงสูญเสียเทียบเท่า รวมกะเช้าและกะดึก", "환산 손실시간, 설비·교대마다 주원인 하나로 분류": "ชั่วโมงสูญเสียเทียบเท่า แยกตามสาเหตุหลัก 1 ข้อต่อเครื่องต่อกะ", "환산 손실시간": "ชั่วโมงสูญเสียเทียบเท่า", "미달률 × 정규시간": "อัตราที่ขาด × เวลาทำงานปกติ", "설비별 계획 대비 달성률": "อัตราบรรลุเทียบแผนรายเครื่อง", "점선은 계획 100%, 빨간 숫자는 50% 미만": "เส้นประ = แผน 100%, ตัวเลขสีแดง = ต่ำกว่า 50%", "핵심 내용": "ประเด็นสำคัญ", "아직 분석 내용이 없습니다.": "ยังไม่มีข้อมูลวิเคราะห์", "손실이 큰 설비": "เครื่องที่สูญเสียมาก", "손실 원인": "สาเหตุการสูญเสีย", "일별 추이": "แนวโน้มรายวัน", "막대를 누르면 그 날짜로 이동": "กดที่แท่งเพื่อไปยังวันนั้น", "설비별 내용 대조": "เปรียบเทียบรายละเอียดรายเครื่อง", "손실이 큰 순서": "เรียงตามการสูญเสียมากไปน้อย", "설비당 평균": "เฉลี่ยต่อเครื่อง", "전체": "ทั้งหมด", "설비": "เครื่อง", "모델": "รุ่น", "달성률": "อัตราบรรลุ", "손실(h)": "สูญเสีย (ชม.)", "손실": "สูญเสีย", "주원인": "สาเหตุหลัก", "생산레포트": "รายงานการผลิต", "라인수집기·OEE 확인": "ตรวจจาก LINE · OEE", "날짜": "วันที่", "주간": "กะเช้า", "야간": "กะดึก", "금형": "แม่พิมพ์", "스프레이·취출": "สเปรย์ · มือจับ", "플런저·슬리브": "ลูกสูบ · สลิป", "용해·전기로": "หลอม · เตาไฟฟ้า", "노즐": "หัวฉีด", "점검·금형교체": "ตรวจสอบ · เปลี่ยนแม่พิมพ์", "조건·기타": "เงื่อนไข · อื่นๆ", "미분류": "ยังไม่จัดประเภท", "매일 확인할 것": "รายการตรวจประจำวัน", "생산분 기준": "(วันที่ผลิต)", "생산레포트 받음": "ได้รับรายงานการผลิต", "조회 회의록 확인": "ตรวจรายงานประชุมเช้า", "LINE 이슈 확인": "ตรวจปัญหาใน LINE", "OEE 입력 확인": "ตรวจการบันทึก OEE", "전기 기술자 확인": "ตรวจสอบกับช่างไฟฟ้า", "미완료 전체": "ค้างทั้งหมด", "미완료": "ยังไม่เสร็จ", "그중 확인 필요": "ในนั้น: ต้องตรวจสอบ", "그중 담당 없음": "ในนั้น: ไม่มีผู้รับผิดชอบ", "완료 누계": "เสร็จสะสม", "설비 이슈 점검": "ติดตามปัญหาเครื่องจักร", "상태를 바꾸면 바로 저장됩니다. 담당과 조치는 수정을 누르세요.": "เปลี่ยนสถานะแล้วบันทึกทันที แก้ผู้รับผิดชอบและการดำเนินการให้กด แก้ไข", "보기": "แสดง", "선택한 날짜": "วันที่เลือก", "발생일": "วันที่เกิด", "이슈 추가·수정": "เพิ่ม · แก้ไขปัญหา", "이슈": "ปัญหา", "상태": "สถานะ", "담당": "ผู้รับผิดชอบ", "조치·메모": "การดำเนินการ · บันทึก", "확인 필요": "ต้องตรวจสอบ", "대기": "รอ", "진행": "กำลังดำเนินการ", "완료": "เสร็จ", "미정": "ยังไม่กำหนด", "수정": "แก้ไข", "해당하는 이슈가 없습니다.": "ไม่มีรายการ", "생산레포트 엑셀 올리기": "อัปโหลด Excel รายงานการผลิต", "Machine Performance Graph 엑셀이나 정리 엑셀을 고르고 날짜를 선택하면 구글시트에 저장됩니다. 같은 날짜는 새 값으로 바뀝니다.": "เลือกไฟล์ Machine Performance Graph หรือไฟล์สรุป แล้วเลือกวันที่ ข้อมูลจะบันทึกลง Google Sheet วันเดิมจะถูกแทนที่ด้วยค่าใหม่", "구글시트에 저장": "บันทึกลง Google Sheet", "저장 중입니다.": "กำลังบันทึก", "저장했습니다.": "บันทึกแล้ว", "저장되지 않았습니다. 연결 설정의 주소와 비밀번호를 확인하세요.": "บันทึกไม่สำเร็จ ตรวจสอบ URL และรหัสผ่านในการตั้งค่าการเชื่อมต่อ", "저장되지 않았습니다": "บันทึกไม่สำเร็จ", "날짜 시트를 찾지 못했습니다. 시트 이름이 24.12.26 형식인지 확인하세요.": "ไม่พบชีตวันที่ ชื่อชีตต้องเป็นรูปแบบ 24.12.26", "파일을 읽지 못했습니다": "อ่านไฟล์ไม่ได้", "연결 설정": "ตั้งค่าการเชื่อมต่อ", "Apps Script 웹 앱 URL": "URL ของ Apps Script Web App", "저장 비밀번호 (볼 때는 비워 두세요)": "รหัสผ่านสำหรับบันทึก (ดูอย่างเดียวไม่ต้องใส่)", "비밀번호는 이 브라우저에만 보관됩니다.": "รหัสผ่านเก็บไว้ในเบราว์เซอร์นี้เท่านั้น", "연결됨": "เชื่อมต่อแล้ว", "저장됨": "บันทึกแล้ว", "확인 중": "กำลังตรวจสอบ", "웹 앱 URL을 넣으세요": "กรุณาใส่ URL", "읽지 못했습니다": "อ่านไม่ได้", "비밀번호가 맞지 않습니다.": "รหัสผ่านไม่ถูกต้อง", "저장 비밀번호를 넣으세요.": "กรุณาใส่รหัสผ่าน", "연결": "เชื่อมต่อ", "저장": "บันทึก", "오전": "", "오후": "", "월": "/", "일": ""};
+const TK = Object.keys(TH).filter(k=>k!=='월'&&k!=='일').sort((a,b)=>b.length-a.length), KO = /[가-힣]/, FREE = '[data-draw=notes] span,[data-draw=notes] b,[data-draw=tb] td:nth-child(n+8),[data-draw=ctb] td:nth-child(3),[data-draw=ctb] td:nth-child(6),.dp-lang';
+function tr(t){ if(!KO.test(t)) return t; t = t.replace(/(\d+)월 (\d+)일/g,'$2/$1').replace(/(\d+)건/g,'$1 รายการ'); for(const k of TK) if(t.includes(k)) t = t.split(k).join(TH[k]); return t; }
+function trAll(){ const w = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT), L = []; while(w.nextNode()) L.push(w.currentNode); L.forEach(n=>{ if(!KO.test(n.nodeValue) || (n.parentElement && n.parentElement.closest(FREE))) return; const t = tr(n.nodeValue); if(t !== n.nodeValue) n.nodeValue = t; }); }
+document.querySelectorAll('#lang button').forEach(b=>{ b.classList.toggle('on', b.dataset.l === LANG); b.onclick = ()=>{ LS.set(LK, b.dataset.l); location.reload(); }; });
+addEventListener('storage', e=>{ if(e.key === LK && e.newValue && e.newValue !== LANG) location.reload(); });
+if(LANG === 'th'){ document.documentElement.lang = 'th'; document.title = tr(document.title); trAll(); new MutationObserver(trAll).observe(document.querySelector('.wrap'), { childList:true, subtree:true, characterData:true }); }
+load(); setInterval(()=>{ if(!document.hidden && !document.activeElement.closest('#cf,#xf,#connf')) load(); }, 300000);
+</script></body></html>
