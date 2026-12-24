@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STC 다이캐스팅 일일 생산 레포트</title>
-<!-- 데이터: 구글시트 STC_일일생산_DATA (Apps Script 웹 앱으로 읽고 저장) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<!-- 데이터: 구글시트 「STC_일일 생산 점검」 (Apps Script 웹 앱으로 읽고 저장) -->
 <style>
 :root{--navy:#16305e;--ink:#1a2230;--ink2:#3d4a59;--ink3:#5f6c7b;--line:#dde3ea;--soft:#eef1f5;--bg:#f4f6f9;--day:#c9791a;--night:#1e4f9c;--bad:#c22f26;--badbg:#fbe6e4;--mid:#8a5a00;--midbg:#fdf1d8;--ok:#0b7a51;--okbg:#e2f4ec}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.5 -apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic","Noto Sans Thai",sans-serif}
@@ -49,10 +48,10 @@
 .rp{font-size:12px;font-weight:800;color:#fff;background:var(--bad);border-radius:4px;padding:1px 7px;margin-left:6px}.ok{background:var(--okbg);color:var(--ok);font-weight:700;border-radius:8px;padding:9px 16px;margin:12px 0}.dt{margin-bottom:10px}.dt>summary{cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 16px;font-weight:800;color:#14284b}.dt[open]>summary{margin-bottom:10px}
 .k4{grid-template-columns:repeat(4,1fr)}#ban{padding:28px;text-align:center;font-weight:700}
 @media screen and (max-width:1000px){.hero{grid-template-columns:1fr 1fr}.hero .v{font-size:34px}.hero>div{padding:11px 14px}.bd,.bd tbody,.bd tr,.bd td{display:block;min-width:0!important;width:auto!important}.bd{min-width:0}.bd thead{display:none}.bd tr{border-bottom:8px solid var(--soft);padding:4px 0}.bd td{border:0;padding:6px 14px}.bd td[data-h]:before{content:attr(data-h);display:block;font-size:12px;font-weight:800;color:var(--ink3)}.bd td.dc{border-left:7px solid var(--line)}.c2,.c3,.c3b{grid-template-columns:minmax(0,1fr)}.k{grid-template-columns:repeat(2,1fr)}.k>div{border-left:0;border-bottom:1px solid var(--line)}.k .v{font-size:24px}.fm{grid-template-columns:repeat(2,1fr)}.fm .w2{grid-column:span 2}.top{padding:12px 14px}.top h1{font-size:18px;width:100%}.tabs{padding:0}.tabs button{flex:1;padding:10px 4px}}
-@media print{@page{size:A4 landscape;margin:7mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;zoom:.62}.wrap{padding:0;max-width:none}.tabs,.top button,.top select,#sync,#tip,.np{display:none!important}.top{border-radius:6px;padding:9px 16px;margin-bottom:9px}.g{gap:9px;margin-bottom:9px}.p{padding:10px 13px;break-inside:avoid}.k .v{font-size:24px}.k>div{padding:8px 14px}td{padding:4px 8px}.nt li{padding-bottom:7px}.c2{grid-template-columns:1.75fr 1fr!important}.c3,.c3b{grid-template-columns:repeat(3,1fr)!important}.bd td{padding:6px 12px}.bd tr{break-inside:avoid}.hero>div{padding:8px 16px}.hero .v{font-size:36px}.bd-w{overflow:visible}#rep{display:block!important}#chk,#dat{display:none!important}#pd{display:inline!important}}
+@media print{@page{size:A4 landscape;margin:7mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;zoom:.62}.wrap{padding:0;max-width:none}.tabs,.top button,.top select,#sync,#tip,.np{display:none!important}.top{border-radius:6px;padding:9px 16px;margin-bottom:9px}.g{gap:9px;margin-bottom:9px}.p{padding:10px 13px;break-inside:avoid}.k .v{font-size:24px}.k>div{padding:8px 14px}td{padding:4px 8px}.nt li{padding-bottom:7px}.c2{grid-template-columns:1.75fr 1fr!important}.c3,.c3b{grid-template-columns:repeat(3,1fr)!important}.bd td{padding:6px 12px}.bd tr{break-inside:avoid}.hero>div{padding:8px 16px}.hero .v{font-size:36px}.bd-w{overflow:visible}#rep{display:block!important}#chk{display:none!important}#pd{display:inline!important}}
 </style></head><body><div class="wrap">
 <div class="top"><h1>다이캐스팅 일일 생산 레포트 <span id="pd" hidden></span></h1><div class="dn"><button type="button" id="pv" aria-label="이전 날짜">‹</button><select id="day" aria-label="날짜"></select><button type="button" id="nx" aria-label="다음 날짜">›</button></div><span class="sp"></span><span id="sync">확인 중</span><span id="lang"><button type="button" data-l="ko">한국어</button> <button type="button" data-l="th">ไทย</button></span><button type="button" id="pr">인쇄</button></div>
-<div class="tabs" role="tablist"><button type="button" role="tab" data-t="rep">생산레포트</button><button type="button" role="tab" data-t="chk">일일점검</button><button type="button" role="tab" data-t="dat">데이터 관리</button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" data-t="rep">생산레포트</button><button type="button" role="tab" data-t="chk">일일점검</button></div>
 
 <section id="rep"><div class="p" id="ban">데이터를 불러오는 중입니다.</div><div id="body" hidden>
 <div class="hero" id="kpi"></div>
@@ -72,22 +71,21 @@
 <div class="g"><div class="p"><div class="hd"><h2>설비 이슈 점검</h2><span class="s">상태를 바꾸면 바로 저장됩니다. 담당과 조치는 수정을 누르세요.</span><span class="sp" style="flex:1"></span><select id="cv" aria-label="보기" style="width:auto"><option value="open">미완료 전체</option><option value="day">선택한 날짜</option><option value="all">전체</option></select></div><p class="msg e" id="cm" hidden></p><div class="tw"><table style="min-width:820px"><thead><tr><th>발생일</th><th>경과</th><th>설비</th><th>이슈</th><th>상태</th><th>담당</th><th>조치·메모</th><th></th></tr></thead><tbody id="ct"></tbody></table></div></div></div>
 <div class="g"><div class="p"><div class="hd"><h2>이슈 추가·수정</h2></div><form id="cf"><input type="hidden" name="key"><div class="fm"><label>발생일<input type="date" name="day" required min="2026-01-01" max="2035-12-31"></label><label>설비<input name="dc" required placeholder="DC05"></label><label>상태<select name="st"><option value="확인 필요">확인 필요</option><option value="대기">대기</option><option value="진행">진행</option><option value="완료">완료</option></select></label><label>담당<input name="owner"></label><label class="w2">이슈<input name="issue" required></label><label class="w2">조치·메모<input name="memo"></label></div><button class="bt">저장</button><p class="msg" id="fm" hidden></p></form></div></div></section>
 
-<section id="dat" hidden><div class="g c2"><div class="p"><div class="hd"><h2>생산레포트 엑셀 올리기</h2></div><p class="s" style="margin:0 0 10px">Machine Performance Graph 엑셀이나 정리 엑셀을 고르고 날짜를 선택하면 구글시트에 저장됩니다. 같은 날짜는 새 값으로 바뀝니다.</p><form id="xf"><input type="file" id="xfile" accept=".xlsx,.xlsm,.xls" aria-label="엑셀 파일"><div id="xdays" class="ck" style="margin-top:12px"></div><p id="xinfo" class="s"></p><button class="bt" id="xgo" disabled>구글시트에 저장</button><p id="xmsg" class="msg"></p></form></div>
-<div class="p"><div class="hd"><h2>구글시트 연결</h2></div><form id="connf"><div class="fm" style="grid-template-columns:1fr"><label>Apps Script 웹 앱 URL<input name="url"></label><label>저장 비밀번호 (볼 때는 비워 두세요)<input name="pass" type="password" autocomplete="off"></label></div><button class="bt">연결</button><p class="s">비밀번호는 이 브라우저에만 보관됩니다.</p></form></div></div></section>
 </div><div id="tip" hidden></div>
 <script>
-/* ===== 설정: 웹 앱 URL (비밀번호는 여기에 넣지 말 것) ===== */
+/* ===== 설정: 웹 앱 URL ===== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxPXoHIx7btVjoWXpCGj1Jzvq_b8JpJR6u-fmSXfH7RhGBp6Njm8vDY1pq7OrtHu6pd/exec';
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const $=i=>document.getElementById(i),api=()=>LS.get('stc_daily_url')||API_URL,okUrl=u=>/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/.test(u);
+const $=i=>document.getElementById(i),api=()=>API_URL;try{localStorage.removeItem('stc_daily_pass');localStorage.removeItem('stc_daily_url')}catch(e){}
+const isoD=v=>v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)[].concat(x).forEach(n=>e.append(n));return e},f0=n=>Math.round(n).toLocaleString('en-US'),f1=n=>(Math.round(n*10)/10).toFixed(1),sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
 const FAC=dc=>{const n=+dc.slice(2);return n<=10?'FAC C':n<=19?'FAC E':'FAC D'},FO=['FAC C','FAC E','FAC D'],SH=['주간','야간'],ST=['확인 필요','대기','진행','완료'],CL=v=>v<50?'lo':v<80?'md':'hi';
 let D=null,H=10.5,DAYS=[],cur='',view='open',open=new Set();
 const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},today=()=>isoD(new Date());
 function conn(t,bad){$('sync').textContent=t;$('sync').className=bad?'err':''}
 function take(j){D=j;H=j.hours||10.5;DAYS=[...new Set(j.rows.map(r=>r.date))].sort();if(!DAYS.includes(cur))cur=DAYS[DAYS.length-1]||''}
-async function load(){const u=api();try{if(!okUrl(u))throw new Error('웹 앱 URL을 넣으세요');const r=await fetch(u+'?t='+Date.now()),j=await r.json();if(!j.ok)throw new Error(j.err);take(j);conn('연결됨 · '+clock())}catch(e){conn('읽지 못했습니다: '+e.message,true);if(!D)$('ban').textContent='읽지 못했습니다: '+e.message}if(D)render()}
-async function send(o){const u=api();if(!okUrl(u))throw new Error('웹 앱 URL을 넣으세요');if(!LS.get('stc_daily_pass'))throw new Error('저장 비밀번호를 넣으세요. (데이터 관리)');const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pass:LS.get('stc_daily_pass')},o))}),j=await r.json();if(!j.ok)throw new Error(j.err);take(j);conn('저장됨 · '+clock());render()}
+async function load(){const u=api();try{const r=await fetch(u+'?t='+Date.now()),j=await r.json();if(!j.ok)throw new Error(j.err);take(j);conn('연결됨 · '+clock())}catch(e){conn('읽지 못했습니다: '+e.message,true);if(!D)$('ban').textContent='읽지 못했습니다: '+e.message}if(D)render()}
+async function send(o){const r=await fetch(api(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}),j=await r.json();if(!j.ok)throw new Error(j.err);take(j);conn('저장됨 · '+clock());render()}
 /* ----- 집계 ----- */
 const lossOf=r=>Math.max(0,r.plan-r.actual)/r.plan*H,rowsOf=d=>D.rows.filter(r=>r.date===d),rate=a=>{const p=sum(a,r=>r.plan);return p?sum(a,r=>r.actual)/p*100:null},uniq=a=>[...new Set(a.filter(Boolean))];
 function mach(R){const m={};R.forEach(r=>(m[r.dc]=m[r.dc]||[]).push(r));return Object.keys(m).sort().map(dc=>{const a=m[dc],s=SH.map(h=>a.filter(r=>r.shift===h));return{dc,a,s,rate:rate(a),loss:sum(a,lossOf)}})}
@@ -150,37 +148,10 @@ async function act(m,f,bad){m.hidden=true;try{await f();return true}catch(e){m.t
 $('cv').onchange=e=>{view=e.target.value;checks()};
 document.querySelectorAll('[data-r]').forEach(i=>i.onchange=()=>{if(!cur){i.checked=false;return}const n={date:cur};document.querySelectorAll('[data-r]').forEach(x=>{n[x.dataset.r]=x.checked});act($('cm'),()=>send({action:'routine',row:n}),()=>{i.checked=!i.checked})});
 $('cf').onsubmit=async ev=>{ev.preventDefault();const e=ev.target.elements,o=D&&D.checks.find(c=>c.id===e.key.value),row={date:e.day.value,dc:e.dc.value.trim().toUpperCase(),issue:e.issue.value.trim(),status:e.st.value,owner:e.owner.value.trim(),memo:e.memo.value.trim(),done:e.st.value==='완료'?((o&&o.done)||today()):''};if(o)row.id=o.id;if(await act($('fm'),()=>send({action:'check',row}))){$('cf').reset();e.key.value='';$('fm').textContent='저장했습니다.';$('fm').className='msg';$('fm').hidden=false}};
-/* ----- 엑셀 ----- */
-function tsv(t){const out=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"'&&c==='')q=true;else if(ch==='\t'){row.push(c);c=''}else if(ch==='\n'){row.push(c);out.push(row);row=[];c=''}else if(ch!=='\r')c+=ch}row.push(c);out.push(row);return out}
-function cause(s){s=s.toLowerCase();const r=[['용해·전기로',/melt|furnace|หลอม/],['노즐',/nozzle|หัวฉีด/],['플런저·슬리브',/plunger|sleeve|piston|ลูกสูบ/],['스프레이·취출',/spray|gripper|สเปรย์|มือจับ/],['금형',/mold face|pin|polish|spec|insert|โมล|พิน/],['점검·금형교체',/audit|changeover/]];let best='',at=1e9;r.forEach(([n,x])=>{const m=s.search(x);if(m>=0&&m<at){at=m;best=n}});return best}
-function read(text){const T=tsv(text),h=T.findIndex(r=>r.some(c=>/machine no/i.test(c)));if(h<0)return [];const H=T[h].map(c=>c.trim()),out=[];
-  [['DAY','주간'],['NIGHT','야간']].forEach(([w,sh])=>{const a=H.findIndex(c=>c.toUpperCase()===w);if(a<1)return;let b=a;while(b>=0&&!/machine no/i.test(H[b]))b--;if(b<0)return;const p=a-1,mi=p-b>=2?b+1:-1,pr=[];for(let j=a+1;j<H.length&&/problem/i.test(H[j]);j++)pr.push(j);
-    T.slice(h+1).forEach(r=>{const n=/\d+/.exec(r[b]||''),pl=Number(String(r[p]||'').replace(/,/g,'')),ac=Number(String(r[a]||'').replace(/,/g,''));if(!n||!(pl>0)||!Number.isFinite(ac))return;const ps=pr.map(j=>(r[j]||'').trim()).filter(Boolean),txt=ps[ps.length-1]||'';out.push({shift:sh,dc:'DC'+n[0].padStart(2,'0'),model:mi<0?'':(r[mi]||'').trim(),plan:pl,actual:ac,main:ac<pl?(cause(txt)||'미분류'):'',report:txt,check:''})})});return out}
-
-let X={};
-const isoD = v => v instanceof Date ? v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0') : (/^\d{4}-\d{2}-\d{2}/.exec(String(v||''))||[''])[0];
-function sheetDay(n){ const m = /^(\d{1,2})\D(\d{1,2})\D(\d{2}|\d{4})$/.exec(n.trim()); return m ? (m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0') : ''; }
-function readBook(wb){ const o = {}; let ck = [];
-  wb.SheetNames.forEach(n=>{ const A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:'' });
-    if(n === '일일점검'){ const h = A.findIndex(r=>r[0]==='발생일'); if(h>=0) A.slice(h+1).forEach(r=>{ const d = isoD(r[0]); if(d && r[1] && r[2]) ck.push({ date:d, dc:String(r[1]), issue:String(r[2]), status:String(r[3]||'확인 필요'), owner:String(r[4]||''), memo:String(r[5]||''), done:isoD(r[6]) }); }); return; }
-    const d = sheetDay(n); if(!d) return;
-    const t = A.findIndex(r=>r[0]==='설비' && r[1]==='교대');
-    if(t >= 0){ const rows = []; for(const r of A.slice(t+1)){ if(!/^DC\d+/.test(String(r[0]))) break; rows.push({ dc:r[0], shift:r[1], model:String(r[2]), plan:Number(r[3]), actual:Number(r[4]), main:String(r[7]||''), report:String(r[8]||''), check:String(r[9]||'') }); }
-      const k = A.findIndex(r=>r[0]==='핵심 내용'), notes = []; if(k>=0) for(const r of A.slice(k+1,t)){ if(!r[0]) break; if(r[0] !== '분석 내용 없음') notes.push({ t:String(r[0]), b:String(r[3]) }); }
-      if(rows.length) o[d] = { rows, notes }; return; }
-    const rows = read(A.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join('\t')).join('\n')); if(rows.length) o[d] = { rows };
-  }); return { days:o, checks:ck }; }
-
-const picked=()=>[...$('xdays').querySelectorAll('input:checked')].map(i=>i.value);
-function pick(){const ds=picked();$('xgo').disabled=!ds.length;$('xinfo').textContent=ds.map(d=>{const r=X.days[d].rows,u=r.filter((x,i)=>r.findIndex(y=>y.dc===x.dc&&y.shift===x.shift)!==i).map(x=>x.dc+' '+x.shift);return d+': '+r.length+'건, 계획 '+f0(sum(r,x=>x.plan))+', 실적 '+f0(sum(r,x=>x.actual))+(u.length?' (모델이 둘 이상: '+u.join(', ')+', 계획이 이중인지 확인)':'')}).join(' / ')}
-$('xfile').onchange=async e=>{$('xmsg').textContent='';$('xdays').replaceChildren();X={days:{},checks:[]};const f=e.target.files[0];if(!f){pick();return}try{X=readBook(XLSX.read(await f.arrayBuffer(),{cellDates:true}))}catch(x){$('xmsg').textContent='파일을 읽지 못했습니다: '+x.message}const ds=Object.keys(X.days).sort();if(!ds.length&&!$('xmsg').textContent)$('xmsg').textContent='날짜 시트를 찾지 못했습니다. 시트 이름이 24.12.26 형식인지 확인하세요.';ds.forEach((d,i)=>{const c=E('input');c.type='checkbox';c.value=d;c.checked=i===ds.length-1;c.onchange=pick;$('xdays').append(E('label','',[c,d]))});pick()};
-$('xf').onsubmit=async e=>{e.preventDefault();const ds=picked();$('xgo').disabled=true;$('xmsg').textContent='저장 중입니다.';try{for(const d of ds){const o={action:'day',date:d,rows:X.days[d].rows,checks:X.checks.filter(c=>c.date===d)};if(X.days[d].notes&&X.days[d].notes.length)o.notes=X.days[d].notes;await send(o)}$('xmsg').textContent=ds.join(', ')+' 저장했습니다.';go(ds[ds.length-1])}catch(x){$('xmsg').textContent='저장되지 않았습니다: '+x.message}pick()};
-$('connf').elements.url.value=api();$('connf').elements.pass.value=LS.get('stc_daily_pass');
-$('connf').onsubmit=e=>{e.preventDefault();const u=e.target.elements.url.value.trim();if(!okUrl(u)){conn('URL이 .../exec 로 끝나는지 확인하세요',true);return}LS.set('stc_daily_url',u===API_URL?'':u);LS.set('stc_daily_pass',e.target.elements.pass.value);conn('확인 중');load()};
 /* ----- 화면 ----- */
 function go(d){cur=d;open.clear();render()}
 $('day').onchange=e=>go(e.target.value);$('pv').onclick=()=>go(DAYS[DAYS.indexOf(cur)-1]);$('nx').onclick=()=>go(DAYS[DAYS.indexOf(cur)+1]);$('pr').onclick=()=>{tab('rep');window.print()};
-function tab(t){['rep','chk','dat'].forEach(k=>{$(k).hidden=k!==t});document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(t==='rep'&&D&&cur)chart(mach(rowsOf(cur)))}
+function tab(t){['rep','chk'].forEach(k=>{$(k).hidden=k!==t});document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(t==='rep'&&D&&cur)chart(mach(rowsOf(cur)))}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(location.hash==='#check'?'chk':'rep');$('d1').ontoggle=()=>{if(D&&cur)chart(mach(rowsOf(cur)))};
 const EMB=new URLSearchParams(location.search).has('embed');if(EMB)document.documentElement.classList.add('embed');
 let lw=0;new ResizeObserver(()=>{const w=document.querySelector('.wrap'),x=w.clientWidth;if(x!==lw){lw=x;if(D&&cur&&!$('rep').hidden)chart(mach(rowsOf(cur)))}if(EMB)try{const f=window.frameElement;if(f){f.style.minHeight='500px';f.style.height=Math.ceil(w.getBoundingClientRect().height)+16+'px'}}catch(e){}}).observe(document.querySelector('.wrap'));
@@ -193,5 +164,5 @@ function trAll(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW
 document.querySelectorAll('#lang button').forEach(b=>{b.classList.toggle('on',b.dataset.l===LANG);b.onclick=()=>{LS.set(LK,b.dataset.l);location.reload()}});
 addEventListener('storage',e=>{if(e.key===LK&&e.newValue&&e.newValue!==LANG)location.reload()});
 if(LANG==='th'){document.documentElement.lang='th';trAll();new MutationObserver(trAll).observe(document.body,{childList:true,subtree:true,characterData:true})}
-load();setInterval(()=>{const a=document.activeElement;if(!document.hidden&&!(a&&a.closest&&a.closest('#cf,#xf,#connf,#ct')))load()},300000);
+load();setInterval(()=>{const a=document.activeElement;if(!document.hidden&&!(a&&a.closest&&a.closest('#cf,#ct,#bb')))load()},300000);
 </script></body></html>
