@@ -35,7 +35,12 @@
   .preset-group { gap:5px; }
   .wk-preset { padding:6px 12px; border:1px solid rgba(255,255,255,.45); border-radius:14px;
                background:rgba(255,255,255,.12); color:#fff; font-size:12px; cursor:pointer; }
-  .wk-preset:hover { background:rgba(255,255,255,.28); }
+  .wk-preset.on { background:#fff; color:#1e3c72; border-color:#fff; font-weight:800; }
+  #grpBtns .wk-preset { min-width:62px; font-size:13px; }
+  .dp-grp { flex:0 0 100%; font-size:12px; font-weight:800; color:#1e3c72; margin-top:4px; }
+  .dp-grp small { font-weight:600; color:#8b929b; margin-left:6px; }
+  table.mini tr.grp td { background:#fafbfc; }
+  .wk-preset:not(.on):hover { background:rgba(255,255,255,.28); }
   .down-panel { margin-top:16px; border-top:1px dashed #dfe3e8; padding-top:13px; }
   .down-panel .dp-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
   .down-panel .dp-title { font-size:13px; font-weight:800; color:#333; }
@@ -89,7 +94,7 @@
   .card { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.08); padding:18px 20px 22px; margin-bottom:20px; }
   .card-title { font-size:16px; font-weight:800; margin-bottom:14px; padding-bottom:8px; border-bottom:3px solid #2196F3; }
   .chart-title { text-align:center; font-size:14px; font-weight:700; margin-bottom:6px; }
-  .chart-wrap { position:relative; height:320px; margin-bottom:10px; }
+  .chart-wrap { position:relative; height:350px; margin-bottom:10px; }
   .chart-wrap canvas { width:100%; height:100%; display:block; }
 
   .top3-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
@@ -124,6 +129,14 @@
     </div>
     <div class="status-line" id="statusLine">데이터를 불러오는 중...</div>
 
+    <div class="controls">
+      <div class="control-group preset-group" id="grpBtns">
+        <label>설비 구분:</label>
+        <button class="wk-preset" data-g="ALL" onclick="setGroup('ALL')">전체</button>
+        <button class="wk-preset" data-g="MC" onclick="setGroup('MC')">MC</button>
+        <button class="wk-preset" data-g="MCT" onclick="setGroup('MCT')">MCT</button>
+      </div>
+    </div>
     <div class="controls">
       <div class="control-group">
         <label>기간:</label>
@@ -180,7 +193,7 @@
       <span><i class="keyline"></i>주차별 종합 가동율 가로 점선 (선택 시)</span>
     </div>
     <div class="footnote">※ 선택한 기간 <span id="weekRangeLabel">-</span> (<span id="weekCountLabel1">-</span>일) 데이터를 합산한 설비별 가동율입니다. 목표(<span id="targetLabel">-</span>%) 미달 설비는 주황색, 그중 <b>가동율이 가장 낮은 4곳은 붉은색 TOP1~TOP4 뱃지</b>로 표시됩니다.<br>
-    ※ 고장/정지 설비(<b id="downEquipLabel">-</b>)는 구글시트에 가동 데이터가 없어 자동 집계에서 누락되므로, 차트에는 <b>전체 보유 설비(MC02~MC08 · MC11~MC18 · MCT6)가 항상 표시</b>됩니다. 해당 주차에 가동 데이터가 없는 설비는 0%로 나오며, 아래 <b>고장/정지 설비 선택</b>에서 체크한 설비는 붉은 점선(고장 정지), 체크하지 않은 설비는 회색 점선(데이터 없음)으로 구분됩니다.<br>
+    ※ 고장/정지 설비(<b id="downEquipLabel">-</b>)는 구글시트에 가동 데이터가 없어 자동 집계에서 누락되므로, 차트에는 <b>구글시트 「MC」·「MCT」 탭에 등록된 설비가 항상 표시</b>(품명이 X 인 설비는 제외, 생산 데이터가 들어오면 자동 추가)됩니다. 해당 주차에 가동 데이터가 없는 설비는 0%로 나오며, 아래 <b>고장/정지 설비 선택</b>에서 체크한 설비는 붉은 점선(고장 정지), 체크하지 않은 설비는 회색 점선(데이터 없음)으로 구분됩니다.<br>
     ※ <b>주차별 가동율 점선 추가</b>에서 주차를 클릭하면, 그 주차의 <b>전체 설비 종합 가동율이 가로 점선</b>으로 차트에 그려집니다(우측에 주차·가동율 라벨 표시). 여러 주차를 동시에 켜서 주차 간 수준 비교가 가능하며, 하늘색 배경 칩은 현재 선택 기간에 포함된 주차입니다.</div>
   </div>
 
@@ -352,7 +365,7 @@ function equipmentAvailability(rows, downList, roster) {
   });
 
   list.sort((a,b)=>{
-    return eqNo(a.equip)-eqNo(b.equip) || (a.equip<b.equip?-1:1);
+    return eqSort(a.equip, b.equip);
   });
   return { filtered, list };
 }
@@ -426,7 +439,7 @@ function drawRankChart(canvasId, list, target, overlays){
     return;
   }
 
-  const left = 48, right = W - 12, top = 30, bottom = H - 30;
+  const left = 48, right = W - 12, top = 30, bottom = H - 58;
   const plotW = right-left, plotH = bottom-top;
   const yMax = 100;
   const yToPix = v => bottom - (v/yMax)*plotH;
@@ -520,6 +533,19 @@ function drawRankChart(canvasId, list, target, overlays){
     ctx.fillText(item.equip, cx, bottom+6);
   }
 
+  /* MC · MCT 묶음 표시 — 설비명 아래 괄호선 + 묶음 가동률, 묶음 사이 세로 구분선 */
+  groupsShown().forEach(k => {
+    const ix = list.map((x,i)=>kindOf(x.equip)===k ? i : -1).filter(i=>i>=0); if (!ix.length) return;
+    const x0 = left + ix[0]*catW + catW*0.12, x1 = left + (ix[ix.length-1]+1)*catW - catW*0.12, gy = bottom + 25, st = (GROUP_STAT||{})[k] || {};
+    ctx.save();
+    ctx.strokeStyle = '#1e3c72'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, gy-4); ctx.lineTo(x0, gy); ctx.lineTo(x1, gy); ctx.lineTo(x1, gy-4); ctx.stroke();
+    ctx.fillStyle = '#1e3c72'; ctx.font = 'bold 12.5px "Malgun Gothic", "Segoe UI", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(`${k}  ${ix.length}대 · ` + (st.A != null ? `가동률 ${st.A.toFixed(1)}% · 로스 ${(st.loss/60).toFixed(1)}h` : '데이터 없음'), (x0+x1)/2, gy+7);
+    if (ix[0] > 0) { const sx = left + ix[0]*catW; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, top-14); ctx.lineTo(sx, bottom+22); ctx.stroke(); }
+    ctx.restore();
+  });
+
   const ty = yToPix(target);
   ctx.strokeStyle = 'rgba(244,67,54,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
   ctx.beginPath(); ctx.moveTo(left,ty); ctx.lineTo(right,ty); ctx.stroke(); ctx.setLineDash([]);
@@ -570,7 +596,7 @@ function drawRankChart(canvasId, list, target, overlays){
 }
 
 /* ---------- 막대 위 마우스 툴팁 (기간 합산 vs 선택 주차 비교) ---------- */
-let _rankGeom = null;
+let _rankGeom = null, GROUP_STAT = {};
 function bindRankTooltip(canvas){
   if (canvas._tipBound) return;
   canvas._tipBound = true;
@@ -724,12 +750,27 @@ function renderWeekPanel(metaList, colorMap, inRangeSet, valMap){
 /* ---------- 고장/정지 설비 선택 (하단 체크 패널 · 브라우저에 저장) ---------- */
 const DOWN_KEY = 'stc_f2loss_down_equip_v1';
 const DEFAULT_DOWN = [];
-/* FAC2 보유 설비 — 통합 대시보드 F2_MC_ALL 과 같은 목록 (기록이 없어도 자리를 둔다 · 목록에 없어도 데이터가 들어오면 자동 추가) */
-const EQUIP_ALL = ['MC02','MC03','MC04','MC05','MC06','MCT6','MC07','MC08','MC11','MC12','MC13','MC14','MC15','MC16','MC17','MC18'];
+/* FAC2 설비는 MC · MCT 두 가지 — 목록은 구글시트 「MC」·「MCT」 탭에서 읽고, 못 읽으면 아래 기본값 */
+let EQUIP_ALL = ['MC02','MC03','MC04','MC05','MC06','MC07','MC08','MC11','MC12','MC13','MC14','MC15','MC16',
+                 'MCT1','MCT2','MCT3','MCT4','MCT5','MCT6','MCT8','MCT9','MCT10'];
+const kindOf = eq => /^MCT/i.test(eq) ? 'MCT' : 'MC';
+const GROUP_KEY = 'stc_f2loss_group_v1';
+let GROUP = 'ALL'; try { const g = localStorage.getItem(GROUP_KEY); if (g==='MC' || g==='MCT') GROUP = g; } catch(e){}
+function setGroup(g){ GROUP = g; try { localStorage.setItem(GROUP_KEY, g); } catch(e){} renderAll(); }
+const inGroup = eq => GROUP === 'ALL' || kindOf(eq) === GROUP;
+const groupsShown = () => GROUP === 'ALL' ? ['MC','MCT'] : [GROUP];
+const eqSort = (a,b) => (kindOf(a) > kindOf(b)) - (kindOf(a) < kindOf(b)) || eqNo(a)-eqNo(b) || (a<b?-1:1);   /* MC 먼저 · 그다음 MCT */
+async function loadRoster(){
+  const get = async gid => { const res = await fetch(`https://docs.google.com/spreadsheets/d/e/${SHEET_PUB_KEY}/pub?gid=${gid}&single=true&output=csv&_=${Date.now()}`, { cache:'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return parseCSV(await res.text()).rows.filter(x => String(x['Part name']||'').trim().toUpperCase() !== 'X').map(x => canonEquip(x['MC'])).filter(x => /^MCT?\d+$/.test(x)); };
+  const L = (await Promise.allSettled([get('1156816246'), get('1074086409')])).flatMap(x => x.status==='fulfilled' ? x.value : []);
+  ['MC','MCT'].forEach(k => { const got = L.filter(x => kindOf(x)===k); if (got.length) EQUIP_ALL = EQUIP_ALL.filter(x => kindOf(x)!==k).concat([...new Set(got)]); });
+}
 let DOWN_SET = new Set(DEFAULT_DOWN);
 
 function eqNo(name){ const m = String(name).match(/\d+/); return m ? parseInt(m[0],10) : 0; }
-function getDownEquipList(){ return [...DOWN_SET]; }
+function getDownEquipList(){ return [...DOWN_SET].filter(inGroup); }
 
 function restoreDownEquip(){
   try {
@@ -757,14 +798,14 @@ function equipRoster(dataEquips){
   const set = new Set(EQUIP_ALL);
   dataEquips.forEach(e => set.add(e));
   DOWN_SET.forEach(e => set.add(e));
-  return [...set].sort((a,b)=> eqNo(a)-eqNo(b) || (a<b?-1:1));
+  return [...set].filter(inGroup).sort(eqSort);
 }
 
 function renderDownPanel(dataEquips, availMap){
   const grid = document.getElementById('downChipGrid');
   if (!grid) return;
   const roster = equipRoster(dataEquips);
-  grid.innerHTML = roster.map(eq => {
+  grid.innerHTML = groupsShown().map(k => { const L = roster.filter(eq => kindOf(eq)===k); return `<div class="dp-grp">${k}<small>${L.length}대 · 데이터 ${L.filter(eq=>dataEquips.has(eq)).length}대</small></div>` + L.map(eq => {
     const on = DOWN_SET.has(eq);
     const has = dataEquips.has(eq);
     const av = has && availMap[eq]!=null ? availMap[eq].toFixed(1)+'%' : '데이터 없음';
@@ -772,7 +813,7 @@ function renderDownPanel(dataEquips, availMap){
       <input type="checkbox" ${on?'checked':''} onchange="toggleDownEquip('${eq}', this.checked)">
       <span class="eq">${eq}</span><span class="av">${av}</span>
     </label>`;
-  }).join('');
+  }).join(''); }).join('');
 
   // 데이터도 없고 체크도 안 된 설비 → 차트에 아예 안 나오므로 안내
   const ghosts = roster.filter(eq => !dataEquips.has(eq) && !DOWN_SET.has(eq));
@@ -817,12 +858,13 @@ function sheetUrls(){
 let LAST_A = null; // { header, rows }
 async function syncFromGoogleSheets(){
   let last = null;
+  const rosterJob = loadRoster().catch(()=>{});
   for (const u of sheetUrls()) {
     try {
       const res = await fetch(u + '&_=' + Date.now(), { cache:'no-store' });
       if (!res.ok) throw new Error('시트 응답 오류: ' + res.status);
       const d = toLossRows(parseCSV(await res.text()));
-      if (d && d.rows.length) { LAST_A = d; return d; }
+      if (d && d.rows.length) { await rosterJob; LAST_A = d; return d; }
       last = new Error('F2_생산실적 탭의 머리글을 찾지 못했습니다.');
     } catch(e){ last = e; }
   }
@@ -948,6 +990,9 @@ function renderAll(){
     return;
   }
   populateWeekControls(LAST_A.rows);
+  const G_ROWS = LAST_A.rows.filter(x => inGroup(x['설비명']));
+  document.querySelectorAll('#grpBtns button').forEach(b => b.classList.toggle('on', b.dataset.g===GROUP));
+  const grpTxt = GROUP==='ALL' ? 'MC · MCT' : GROUP;
   const { start, end } = getDateRange();
   const weeks = weeksInRange(LAST_A.rows);
   const rangeTxt = rangeText();
@@ -959,13 +1004,13 @@ function renderAll(){
   document.getElementById('weekRangeLabel2').textContent = rangeTxt;
   document.getElementById('weekCountLabel1').textContent = nDays;
   document.getElementById('weekCountLabel2').textContent = nDays;
-  document.getElementById('rankTitle').textContent = `FAC2 설비별 가동률 (%) — ${rangeTxt}`;
-  document.getElementById('ttlTitle').textContent = `TTL ${rangeTxt} Top5`;
+  document.getElementById('rankTitle').textContent = `FAC2 ${grpTxt} 설비별 가동률 (%) — ${rangeTxt}`;
+  document.getElementById('ttlTitle').textContent = `${grpTxt} · TTL ${rangeTxt} Top5`;
 
   const downList = getDownEquipList();
 
   // 선택 기간에 실제 데이터가 존재하는 설비
-  const inRange = rowsInRange(LAST_A.rows);
+  const inRange = rowsInRange(G_ROWS);
   const dataEquips = new Set();
   for (const r of inRange) { if (r['설비명']) dataEquips.add(canonEquip(r['설비명'])); }
   const roster = equipRoster(dataEquips);   // 전체 보유 설비 (항상 차트에 표시)
@@ -982,10 +1027,15 @@ function renderAll(){
   const selWeeks = metaList.map(w=>w.label).filter(w => WEEK_SET.has(w));
   const colorMap = {};
   selWeeks.forEach((w,i) => { colorMap[w] = WK_COLORS[i % WK_COLORS.length]; });
-  const wkAvgMap = weeklyOverallAll(LAST_A.rows);
+  const wkAvgMap = weeklyOverallAll(G_ROWS);
   const overlays = selWeeks.map(w => ({ label:w, color:colorMap[w], value: wkAvgMap[w] || 0 }));
   renderWeekPanel(metaList, colorMap, new Set(weeks), wkAvgMap);
 
+  const lossCols = reasonColumns(LAST_A.header);
+  GROUP_STAT = {};
+  groupsShown().forEach(k => { const R = inRange.filter(x => kindOf(x['설비명'])===k); if (!R.length) return;
+    const pl = R.reduce((a,x)=>a+x['계획시간_분'],0), ru = R.reduce((a,x)=>a+x['가동시간_분'],0);
+    GROUP_STAT[k] = { A: pl>0 ? ru/pl*100 : null, loss: lossBreakdown(R, lossCols, 1).total }; });
   drawRankChart('chart-rank', list, TARGET, overlays);
 
   const availMap = {};
@@ -1003,6 +1053,7 @@ function renderAll(){
   const worst3 = opList.slice(0,4);
   const restList = opList.slice(4);
   const container = document.getElementById('top3Container');
+  container.style.gridTemplateColumns = worst3.length===1 ? '1fr' : (worst3.length===3 && window.innerWidth>1000) ? 'repeat(3,1fr)' : '';   /* 빈 칸이 남지 않게 */
   container.innerHTML = worst3.map((w,i)=>`
     <div class="equip-card">
       <div class="equip-name"><span style="display:inline-block; background:#E03131; color:#fff; font-size:9px; font-weight:800; border-radius:7px; padding:2px 6px; margin-right:5px; vertical-align:middle;">TOP${i+1}</span>${w.equip} <span style="color:#999; font-weight:400; font-size:11px;">(A ${w.A.toFixed(1)}%)</span></div>
@@ -1022,6 +1073,7 @@ function renderAll(){
   const restCntEl= document.getElementById('restCount');
   const restBtn  = document.getElementById('btnToggleRest');
   if (restCntEl) restCntEl.textContent = restList.length;
+  if (restEl) restEl.closest('.card').style.display = restList.length ? '' : 'none';   /* 나머지 설비가 없으면 칸을 숨긴다 */
   if (restBtn)   restBtn.textContent = REST_OPEN ? '접기' : '펼치기';
   if (restEl) {
     restEl.style.display = REST_OPEN ? '' : 'none';
@@ -1051,8 +1103,12 @@ function renderAll(){
   const bdAll = lossBreakdown(filtered, cols, 5);
   drawPieChart('chart-ttl', bdAll.ranked, 'TTL '+Math.round(bdAll.total).toLocaleString());
   buildLossTable('table-ttl', 'TTL '+Math.round(bdAll.total).toLocaleString(), bdAll.total, bdAll.ranked);
+  /* 전체 보기에서는 같은 원인을 MC · MCT 로 나눠 함께 보여 준다 */
+  if (GROUP==='ALL' && bdAll.ranked.length) document.querySelector('#table-ttl tbody').insertAdjacentHTML('beforeend', ['MC','MCT'].map(k => {
+    const R = filtered.filter(x => kindOf(x['설비명'])===k);
+    return `<tr class="grp"><td class="rowlabel">${k} (m)</td>` + bdAll.ranked.map(x => `<td>${Math.round(R.reduce((a,y)=>a+num(y[x.reason]),0)).toLocaleString()}</td>`).join('') + '</tr>'; }).join(''));
 
-  setStatus(`동기화 완료 — 분석 기간: ${rangeTxt} (${nDays}일 · ${wkTxt}) · 데이터 ${inRange.length}행`);
+  setStatus(`동기화 완료 — ${grpTxt} · 분석 기간: ${rangeTxt} (${nDays}일 · ${wkTxt}) · 데이터 ${inRange.length}행`);
 }
 
 async function onRefreshClick(){
@@ -1091,7 +1147,7 @@ async function exportPPT(){
   setStatus('PPT 생성 중... (차트 캡처에 몇 초 걸릴 수 있습니다)');
 
   try {
-    const cards = Array.from(document.querySelectorAll('.card'));
+    const cards = Array.from(document.querySelectorAll('.card')).filter(c => c.style.display !== 'none');
     const weekRange = document.getElementById('weekRangeLabel').textContent || '-';
 
     const pptx = new PptxGenJS();
@@ -1102,7 +1158,7 @@ async function exportPPT(){
     const title = pptx.addSlide();
     title.background = { color: '1E3C72' };
     title.addText('STC FAC2 설비 / Loss Time 분석', { x:0.6, y:2.6, w:12, h:1, fontSize:36, bold:true, color:'FFFFFF' });
-    title.addText(`분석 기간: ${weekRange}`, { x:0.6, y:3.6, w:12, h:0.6, fontSize:18, color:'DCE6F5' });
+    title.addText(`${GROUP==='ALL' ? 'MC · MCT' : GROUP} · 분석 기간: ${weekRange}`, { x:0.6, y:3.6, w:12, h:0.6, fontSize:18, color:'DCE6F5' });
     title.addText(new Date().toLocaleString('ko-KR'), { x:0.6, y:4.2, w:12, h:0.5, fontSize:12, color:'B0C4DE' });
 
     // One slide per card section
@@ -1125,7 +1181,7 @@ async function exportPPT(){
     }
 
     const dateStr = new Date().toISOString().slice(0,10);
-    await pptx.writeFile({ fileName: `STC_FAC2_LossAnalysis_${weekRange.replace(/\s+/g,'')}_${dateStr}.pptx` });
+    await pptx.writeFile({ fileName: `STC_FAC2_LossAnalysis_${GROUP}_${weekRange.replace(/\s+/g,'')}_${dateStr}.pptx` });
     setStatus('PPT 다운로드가 시작되었습니다.');
   } catch(e) {
     console.error(e);
