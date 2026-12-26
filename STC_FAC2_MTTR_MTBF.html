@@ -16,7 +16,7 @@ window.F2_MCS = [];          /* 설비 번호 목록 (MC01→1 · MCT6→106) �
 window.F2_RATE = {};         /* 설비별 M/C Rate (THB/분) 기본값 */
 window.F2_UDT_DEF = [];      /* 고장(UDT) 기본 로스 */
 window.F2_CODES = [];
-window.F2_TYPE4 = { '설비-전기':[], '설비-라인':[], '금형':[], '관리':[] };
+window.F2_TYPE4 = { '설비고장':[], '공구·셋업':[], '지그·피더':[], '검사·대기':[] };
 function MCL(m){ m = +m; return m >= 100 ? 'MCT' + (m - 100) : 'MC' + String(m).padStart(2,'0'); }
 function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[-_ ]?0*(\d{1,2})$/i); return x ? (x[1] ? 100 + parseInt(x[2],10) : parseInt(x[2],10)) : null; }
 </script>
@@ -1093,7 +1093,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
 
   <header>
     <div class="title-block">
-      <div class="eyebrow">STC · FAC2 MCT Maintenance</div>
+      <div class="eyebrow">STC · FAC2 MC · MCT Maintenance</div>
       <h1>FAC2 MC · MCT  MTTR / MTBF Report</h1>
       <div class="sub">FAC2 MC · MCT &middot; F2_생산실적 로스 기준 고장 지표 &middot; 구글시트 실시간 연동</div>
     </div>
@@ -1125,26 +1125,29 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
     <label><input type="radio" name="stdmode" value="0" id="stdOff"> 전체 로스 (구 방식)</label>
     <span class="lb">고장 인정 최소 정지</span>
     <input type="number" id="minStop" step="1" min="0" style="width:64px"> <span class="lb">분</span>
-    <span class="lb">고장횟수(NOF)</span>
+    <span style="display:none">
     <label><input type="radio" name="nofsrc" value="auto" id="nofAuto"> 로스행 자동집계 (기존 방식·계통 구분 가능)</label>
     <label><input type="radio" name="nofsrc" value="sheet" id="nofSheet"> 시트 NOF 열 (A_가동률·전체 합계용)</label>
     <span class="lb">시트 NOF 범위</span>
     <select id="nofScope" style="width:190px">
       <option value="prorate">전체 고장 기준 → 계통별 안분</option>
       <option value="direct">이미 설비고장만 집계 → 그대로 사용</option>
-    </select>
+    </select></span>
+    <span class="lb" style="margin-left:6px">M/C Rate (THB/분)</span>
+    <label>MC <input type="number" id="f2RateMC" step="0.01" min="0" style="width:74px"></label>
+    <label>MCT <input type="number" id="f2RateMCT" step="0.01" min="0" style="width:74px"></label>
     <button type="button" class="udt-btn" id="udtPickBtn">UDT 코드 선택</button>
     <span class="lb" style="margin-left:auto" id="stdNote"></span>
   </div>
   <div class="stdbar rep-bar">
-    <span class="lb">주간보고 항목별 고장유형</span>
+    <span class="lb">주간보고 항목별 로스 유형</span>
     <span id="rpItems" style="flex:1 1 auto;min-width:0"></span>
     <span class="lb" id="rpNote" style="flex-basis:100%;text-align:right"></span>
   </div>
   <div class="udt-panel" id="udtPanel">
     <div id="udtBody"></div>
     <div class="udt-act">
-      <button type="button" id="udtEq">설비 계통 전체</button>
+      <button type="button" id="udtEq">설비고장 + 공구·셋업</button>
       <button type="button" id="udtDef">초기값</button>
       <button type="button" id="udtNone">전체 해제</button>
       <span class="note">체크한 코드만 고장(UDT)으로 집계됩니다 · 괄호는 전 기간 건수·로스시간</span>
@@ -1186,10 +1189,10 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
       <span class="wk-dept"><label for="wkDept">부서</label>
         <select id="wkDept" title="부서를 고르면 보고서 전체(①②④⑦⑧)가 그 계통 기준으로 맞춰집니다">
           <option value="ALL">전체 (공무팀)</option>
-          <option value="금형">금형</option>
-          <option value="설비-전기">설비-전기</option>
-          <option value="설비-라인">설비-라인</option>
-          <option value="관리">관리</option>
+          <option value="지그·피더">지그·피더</option>
+          <option value="설비고장">설비고장</option>
+          <option value="공구·셋업">공구·셋업</option>
+          <option value="검사·대기">검사·대기</option>
         </select></span>
       <button type="button" class="wk-focus" id="wkFocus" title="좌측 메뉴와 상단을 숨기고 보고서만 봅니다 (ESC 로 복귀)">⛶ 보고서 보기</button>
       <span class="wk-lang" id="wkLang">
@@ -1253,11 +1256,11 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
       </div>
 
       <div class="wk-blk">
-        <h4>⑤ 계통별 주차 추이<span class="wk-tgt" id="wkCatTrendSub"></span></h4>
+        <h4>⑤ MC · MCT 주차 추이<span class="wk-tgt" id="wkCatTrendSub"></span></h4>
         <div class="wk-2col">
-          <div class="wk-canv"><h5>계통별 MTTR (h/건) — 낮을수록 좋음</h5>
+          <div class="wk-canv"><h5>MC · MCT MTTR (h/건) — 낮을수록 좋음</h5>
             <div style="height:230px"><canvas id="wkCatMttrChart"></canvas></div></div>
-          <div class="wk-canv"><h5>계통별 MTBF (h/건) — 높을수록 좋음</h5>
+          <div class="wk-canv"><h5>MC · MCT MTBF (h/건) — 높을수록 좋음</h5>
             <div style="height:230px"><canvas id="wkCatMtbfChart"></canvas></div></div>
         </div>
         <div class="wk-issue" id="wkCatIssue"></div>
@@ -1270,17 +1273,17 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
         <div class="wk-ppt-note" id="wkPptNote2" style="margin-bottom:2px"></div>
         <div class="wk-ppt-note">PPT=계획생산시간 · NOT=고장정지시간 · NOF=설비고장횟수 · AOT=PPT−NOT ·
           MTBF=실가동시간÷NOF · MTTR=NOT÷NOF · NOR=NOT÷PPT
-          <br><b>NOF·NOT 은 계획외 고장(UDT)만 집계</b> — 금형교체·청소·휴식·조건변경 등 계획정지는 제외</div>
+          <br><b>NOF·NOT 은 설비고장(Machine · Alarm)만 집계</b> — 예열(Worm M/C) · 셋업 · 공구 · 검사(CMM) · 5S · 소재 대기는 제외</div>
       </div>
 
       <div class="wk-blk">
         <h4>⑦ 로스 비용 현황 (F-COST)<span class="wk-tgt" id="wkCostSub"></span></h4>
         <div class="wkc-bar">
-          <span class="lb">계통</span>
-          <label><input type="checkbox" class="wkcCat" value="설비-전기">설비-전기</label>
-          <label><input type="checkbox" class="wkcCat" value="설비-라인">설비-라인</label>
-          <label><input type="checkbox" class="wkcCat" value="금형">금형</label>
-          <label><input type="checkbox" class="wkcCat" value="관리">관리</label>
+          <span class="lb">유형</span>
+          <label><input type="checkbox" class="wkcCat" value="설비고장">설비고장</label>
+          <label><input type="checkbox" class="wkcCat" value="공구·셋업">공구·셋업</label>
+          <label><input type="checkbox" class="wkcCat" value="지그·피더">지그·피더</label>
+          <label><input type="checkbox" class="wkcCat" value="검사·대기">검사·대기</label>
           <span class="lb" style="margin-left:14px">누계 시작</span>
           <select id="wkCostFrom"></select>
           <span class="lb" style="margin-left:auto" id="wkCostFilterNote"></span>
@@ -1290,7 +1293,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
           <div class="wk-canv"><h5>주차별 로스시간 · 손실비용</h5>
             <div style="height:180px"><canvas id="wkCostTrendChart"></canvas></div></div>
           <div>
-            <div class="mini-title" style="font-size:10.5px;margin-bottom:5px;">계통별 손실비용 (금주)</div>
+            <div class="mini-title" style="font-size:10.5px;margin-bottom:5px;">MC · MCT 손실비용 (금주)</div>
             <div class="wkc-cat" id="wkCostCat"></div>
             <div class="mini-title" style="font-size:10.5px;margin:6px 0 4px;">설비 워스트 (손실금액 TOP 10)</div>
             <div class="wkc-w" id="wkCostWorst"></div>
@@ -1306,7 +1309,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
       <div class="wk-blk">
         <div class="wk-2col">
           <div>
-            <h4>⑨ 계통별 로스 증감 (전주 대비)</h4>
+            <h4>⑨ 로스 유형별 증감 (전체 로스 · 전주 대비)</h4>
             <table class="wk-t" id="wkCatTable"></table>
           </div>
           <div>
@@ -1388,7 +1391,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
       </div>
 
       <div class="wk-foot">
-        <span id="wkFootL">STC Co., Ltd. · FAC2 MCT · 공무팀</span>
+        <span id="wkFootL">STC Co., Ltd. · FAC2 MC · MCT · 공무팀</span>
         <span id="wkFootR"></span>
       </div>
     </div>
@@ -1427,7 +1430,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
     </div>
     <div class="wk-sheet" id="km1Sheet">
       <div id="km1Cover"></div>
-      <div class="wk-foot"><span>STC Co., Ltd. · FAC2 MCT · 공무팀</span><span id="km1FootR"></span></div>
+      <div class="wk-foot"><span>STC Co., Ltd. · FAC2 MC · MCT · 공무팀</span><span id="km1FootR"></span></div>
       <div id="kwMonthly1" class="kw-host"></div>
     </div>
   </section>
@@ -1451,15 +1454,15 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
       <div class="hero-head">
         <div>
           <h2>설비별 MTTR / MTBF</h2>
-          <div class="desc">DC1~DC23 · 위 주차 칩과 카테고리로 기간·범위를 고르면 그 기준 설비별 값으로 갱신됩니다 · MTTR/MTBF 별도 차트</div>
+          <div class="desc">위 주차 칩과 카테고리로 기간·범위를 고르면 그 기준 설비별 값으로 갱신됩니다 · MTTR/MTBF 별도 차트</div>
         </div>
         <div>
           <div class="cat-chips" id="heroCatChips">
             <button class="cat-chip active" data-cat="ALL">1.전체</button>
-            <button class="cat-chip" data-cat="금형">2.금형</button>
-            <button class="cat-chip" data-cat="설비-전기">3.설비-전기</button>
-            <button class="cat-chip" data-cat="설비-라인">4.설비-라인</button>
-            <button class="cat-chip" data-cat="관리">5.관리</button>
+            <button class="cat-chip" data-cat="지그·피더">2.지그·피더</button>
+            <button class="cat-chip" data-cat="설비고장">3.설비고장</button>
+            <button class="cat-chip" data-cat="공구·셋업">4.공구·셋업</button>
+            <button class="cat-chip" data-cat="검사·대기">5.검사·대기</button>
           </div>
           <div class="week-chips" id="weekChips" style="margin-top:8px;"><!-- populated by JS --></div>
         </div>
@@ -1561,10 +1564,10 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
           <div class="cat-chips" id="trendCatChips">
             <span style="font-size:12px; color:#5a6674; align-self:center; margin-right:4px;">계통(복수선택)</span>
             <button class="cat-chip active" data-cat="ALL">전체</button>
-            <button class="cat-chip" data-cat="금형">금형</button>
-            <button class="cat-chip" data-cat="설비-전기">설비-전기</button>
-            <button class="cat-chip" data-cat="설비-라인">설비-라인</button>
-            <button class="cat-chip" data-cat="관리">관리</button>
+            <button class="cat-chip" data-cat="지그·피더">지그·피더</button>
+            <button class="cat-chip" data-cat="설비고장">설비고장</button>
+            <button class="cat-chip" data-cat="공구·셋업">공구·셋업</button>
+            <button class="cat-chip" data-cat="검사·대기">검사·대기</button>
             <button class="cat-chip" id="trendAllCats" style="border-style:dashed;">모두 겹쳐보기</button>
           </div>
         </div>
@@ -1661,10 +1664,10 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
         </div>
         <div class="cat-chips" id="dcCatChips">
           <button class="cat-chip active" data-cat="ALL">1.전체</button>
-          <button class="cat-chip" data-cat="금형">2.금형</button>
-          <button class="cat-chip" data-cat="설비-전기">3.설비-전기</button>
-          <button class="cat-chip" data-cat="설비-라인">4.설비-라인</button>
-          <button class="cat-chip" data-cat="관리">5.관리</button>
+          <button class="cat-chip" data-cat="지그·피더">2.지그·피더</button>
+          <button class="cat-chip" data-cat="설비고장">3.설비고장</button>
+          <button class="cat-chip" data-cat="공구·셋업">4.공구·셋업</button>
+          <button class="cat-chip" data-cat="검사·대기">5.검사·대기</button>
         </div>
       </div>
       <div class="hero-split" style="margin-top:14px;">
@@ -1693,7 +1696,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
           <button class="cat-chip" data-basis="ALL">전체 로스</button>
           <button class="cat-chip" data-basis="NOMGMT">금형+설비</button>
           <button class="cat-chip active" data-basis="EQ">설비(전기+라인)</button>
-          <button class="cat-chip" data-basis="ELEC">설비-전기</button>
+          <button class="cat-chip" data-basis="ELEC">설비고장</button>
         </div>
       </div>
       <div class="filters" style="margin:12px 0 16px;">
@@ -1808,10 +1811,10 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
           </select>
           <span class="cost-cats" id="costCats">
             <span class="cc-label">유형</span>
-            <label class="cc-chip"><input type="checkbox" class="ccBox" value="설비-전기" checked>1.설비-전기</label>
-            <label class="cc-chip"><input type="checkbox" class="ccBox" value="설비-라인" checked>2.설비-라인</label>
-            <label class="cc-chip"><input type="checkbox" class="ccBox" value="금형">3.금형</label>
-            <label class="cc-chip"><input type="checkbox" class="ccBox" value="관리">4.관리</label>
+            <label class="cc-chip"><input type="checkbox" class="ccBox" value="설비고장" checked>1.설비고장</label>
+            <label class="cc-chip"><input type="checkbox" class="ccBox" value="공구·셋업" checked>2.공구·셋업</label>
+            <label class="cc-chip"><input type="checkbox" class="ccBox" value="지그·피더">3.지그·피더</label>
+            <label class="cc-chip"><input type="checkbox" class="ccBox" value="검사·대기">4.검사·대기</label>
             <button type="button" class="cat-chip cc-btn" id="ccAll">전체</button>
             <button type="button" class="cat-chip cc-btn" id="ccEq">설비만</button>
             <label class="cc-chip cc-udt"><input type="checkbox" id="ccUdt">계획외 고장(UDT)만</label>
@@ -1861,7 +1864,7 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
 
         <div class="lx-top">
           <div class="lx-brand">
-            <div class="k">STC Co., Ltd. · FAC2 MCT · 공무팀</div>
+            <div class="k">STC Co., Ltd. · FAC2 MC · MCT · 공무팀</div>
             <div class="t">비가동 로스 손실 대시보드</div>
           </div>
           <div class="lx-fld"><label>기간 단위</label>
@@ -1959,10 +1962,10 @@ function f2McId(v){ var s = String(v||'').trim(), x = s.match(/^M\s*C\s*(T?)\s*[
         </div>
         <div class="cat-chips" id="paretoCatChips">
           <button class="cat-chip active" data-cat="ALL">1.전체</button>
-          <button class="cat-chip" data-cat="금형">2.금형</button>
-          <button class="cat-chip" data-cat="설비-전기">3.설비-전기</button>
-          <button class="cat-chip" data-cat="설비-라인">4.설비-라인</button>
-          <button class="cat-chip" data-cat="관리">5.관리</button>
+          <button class="cat-chip" data-cat="지그·피더">2.지그·피더</button>
+          <button class="cat-chip" data-cat="설비고장">3.설비고장</button>
+          <button class="cat-chip" data-cat="공구·셋업">4.공구·셋업</button>
+          <button class="cat-chip" data-cat="검사·대기">5.검사·대기</button>
         </div>
       </div>
       <div class="filters" style="margin:12px 0 16px;">
@@ -2092,11 +2095,11 @@ const normCode = t => String(t||'').replace(/\s+/g,'').trim();
 const UDT_DEFAULT = window.F2_UDT_DEF;
 let UDT_SET = new Set(UDT_DEFAULT);
 try{
-  const sv = JSON.parse(localStorage.getItem('stc_udt_codes')||'null');
+  const sv = JSON.parse(localStorage.getItem('stc_udt_codes_f2v2')||'null');
   if(Array.isArray(sv) && sv.length) UDT_SET = new Set(sv);
 }catch(e){}
 function udtSave(){
-  try{ localStorage.setItem('stc_udt_codes', JSON.stringify([...UDT_SET])); }catch(e){}
+  try{ localStorage.setItem('stc_udt_codes_f2v2', JSON.stringify([...UDT_SET])); }catch(e){}
 }
 function isUDT(code){ return UDT_SET.has(normCode(code)); }
 let STD_MODE = true;      // true = 표준(UDT만) · false = 전체 로스(구 방식)
@@ -2118,7 +2121,7 @@ function fails(arr){ return arr.filter(isFail); }
 /* ── 고장횟수(NOF) 원천 ─────────────────────────────────────────────
    A_가동률 시트에 기록된 "NOF 설비고장횟수" 열을 정본으로 쓸 수 있게 한다.
    시트 NOF 는 교대(행) 단위 실제 기록값이라 로스코드별 내역이 없다.
-   따라서 계통(금형/설비-전기/…) 필터가 걸린 화면에서는
+   따라서 계통(금형/설비고장/…) 필터가 걸린 화면에서는
    자동집계(로스행 카운트) 비율로 안분(按分)하여 배분한다.               */
 let NOF_MODE = 'auto';       // 기본값 = 기존 방식(로스행 자동집계) · 'sheet' 선택 시에만 시트 NOF 사용
 let HAS_SHEET_NOF = false;   // 시트에 NOF 열이 실제로 있고 값이 있는지
@@ -2167,8 +2170,8 @@ function cntTxt(n){
 }
 const CODE_LOOKUP = {};
 Object.keys(CODE_MAP).forEach(k=>{ CODE_LOOKUP[normCode(k)] = CODE_MAP[k]; });
-function catOf(code){ return (CODE_LOOKUP[normCode(code)] || ['기타','관리'])[0]; }
-function subOf(code){ return (CODE_LOOKUP[normCode(code)] || ['기타','관리'])[1]; }
+function catOf(code){ return (CODE_LOOKUP[normCode(code)] || ['기타','검사·대기'])[0]; }
+function subOf(code){ return (CODE_LOOKUP[normCode(code)] || ['기타','검사·대기'])[1]; }
 function machineNo(v){
   const n = parseInt(String(v==null?'':v).replace(/[^0-9]/g,''), 10);
   return isNaN(n) ? null : n;
@@ -2426,13 +2429,19 @@ function F2_URLS(){
           `https://docs.google.com/spreadsheets/d/e/${KEY}/pub?output=csv&sheet=${n}`,
           `https://docs.google.com/spreadsheets/d/${ID}/gviz/tq?tqx=out:csv&sheet=${n}`];
 }
-const F2_BRK = /break|repair|m\/?c\b|machine|mechan|electric|hydraul|spindle|alarm|trouble|고장|수리|เสีย|ซ่อม/i;
-const F2_NOTBRK = /setting|set ?up|change|meeting|5s|clean|mat'?l|material|cmm|inspect|wait|plan|rest|lunch|no work|no order/i;
+/* FAC2 로스 분류 — 시트의 로스 이름 기준 (표에 없는 새 이름은 아래 규칙으로)
+   Worm M/C = Warm-up(예열) : 대부분 월요일·휴무 다음 날에 10~60분씩 기록 → 고장이 아니라 셋업
+   Power outage · Air drop 은 설비 고장이 아닌 유틸리티 정지 → 고장 기본값에서 제외 (필요하면 [UDT 코드 선택]에서 체크) */
+const F2_TYPE_OF = { 'machine':'설비고장', 'alarm':'설비고장',
+  'wormm/c':'공구·셋업', 'warmm/c':'공구·셋업', 'adjust&setting':'공구·셋업', 'tool':'공구·셋업', 'jig&feeder':'지그·피더',
+  'cmm&inspection':'검사·대기', '5s':'검사·대기', "nomat'l":'검사·대기', "waitmat'l":'검사·대기', 'poweroutage':'검사·대기', 'airdrop':'검사·대기', 'other':'검사·대기' };
 function f2Type(n){
-  if(F2_BRK.test(n) && !F2_NOTBRK.test(n)) return '설비-전기';
-  if(/jig|fixture|지그|치구/i.test(n)) return '금형';
-  if(/tool|setting|set ?up|change ?over|adjust|program|cmm|inspect|quality|tip|insert/i.test(n)) return '설비-라인';
-  return '관리';
+  const k = String(n).toLowerCase().replace(/\s+/g,'').replace(/\.$/,'');
+  if(F2_TYPE_OF[k]) return F2_TYPE_OF[k];
+  if(/break|repair|spindle|hydraul|electric|고장|수리|เสีย|ซ่อม/i.test(n)) return '설비고장';
+  if(/jig|fixture|feeder|지그|치구/i.test(n)) return '지그·피더';
+  if(/tool|setting|set ?up|change ?over|adjust|program|warm|worm|tip|insert/i.test(n)) return '공구·셋업';
+  return '검사·대기';
 }
 function f2SetCodes(names){
   Object.keys(CODE_MAP).forEach(k=>delete CODE_MAP[k]);
@@ -2440,34 +2449,45 @@ function f2SetCodes(names){
   F2_CODES.length = 0; F2_UDT_DEF.length = 0;
   Object.keys(F2_TYPE4).forEach(k=>F2_TYPE4[k].length = 0);
   names.forEach(n=>{
-    const t = f2Type(n), cat = t.indexOf('설비') === 0 ? '설비' : t;
+    const t = f2Type(n), cat = t;
     CODE_MAP[n] = [cat, t]; CODE_LOOKUP[normCode(n)] = [cat, t];
     F2_CODES.push(n); F2_TYPE4[t].push(n);
-    if(t === '설비-전기') F2_UDT_DEF.push(n);
+    if(t === '설비고장') F2_UDT_DEF.push(n);
   });
   /* 저장된 선택이 없으면 고장 기본값 */
-  let sv = null; try{ sv = JSON.parse(localStorage.getItem('stc_udt_codes')||'null'); }catch(e){}
+  let sv = null; try{ sv = JSON.parse(localStorage.getItem('stc_udt_codes_f2v2')||'null'); }catch(e){}
   UDT_SET = new Set((Array.isArray(sv) && sv.length ? sv : F2_UDT_DEF).map(normCode));
 }
 function f2Build(rows){
   const keys = Object.keys(rows[0]);
-  const LK = keys.filter(k=>/^로스_/.test(k)).map(k=>({ k, n:k.replace(/^로스_/,'').replace(/\(분\)$/,'').trim() }));
+  const LK = keys.filter(k=>/^로스_/.test(k)).map(k=>({ k, n:k.replace(/^로스_/,'').replace(/\(분\)$/,'').replace(/\.$/,'').trim() }));
   f2SetCodes(LK.map(x=>x.n));
   const run = {}, loss = {}, mcs = new Set();
+  /* 한 설비의 하루 계획이 24시간을 넘으면 같은 시간을 품번마다 겹쳐 적은 것 (MCT6 : HS-15 F·R 동시 가공)
+     → 그날 행들을 (가장 긴 계획 ÷ 계획 합계) 비율로 줄여 설비 시간·로스가 두 번 세어지지 않게 한다 */
+  const dp = {}; rows.forEach(r=>{ const d = normDate(r['일자']), m = f2McId(r['설비']); if(!d || m == null) return;
+    const h = toNum(r['계획(h)']), o = dp[d+'|'+m] || (dp[d+'|'+m] = { s:0, x:0 }); o.s += h; o.x = Math.max(o.x, h); });
+  const part = {};
   rows.forEach(r=>{
     const d = normDate(r['일자']); const m = f2McId(r['설비']);
     if(!d || m == null) return;
-    const p = toNum(r['계획(h)'])*60, a = toNum(r['실가동(h)'])*60;
+    const dk = dp[d+'|'+m], q = dk && dk.s > 24.01 ? dk.x/dk.s : 1;
+    const p = toNum(r['계획(h)'])*60*q, a = toNum(r['실가동(h)'])*60*q;
+    const pn = String(r['Part name']||'').trim(); if(pn){ const z = part[m] || (part[m] = { d:'', L:new Set() }); if(d > z.d){ z.d = d; z.L = new Set(); } if(d === z.d) z.L.add(pn); }
     const w = weekLabel(String(r['주차']||'').trim().toUpperCase(), d);
     let any = p > 0 || a > 0;
     const kR = d + '|' + m;
-    LK.forEach(x=>{ const v = toNum(r[x.k]); if(v > 0){ any = true; const kk = kR + '|' + x.n;
+    LK.forEach(x=>{ const v = toNum(r[x.k])*q; if(v > 0){ any = true; const kk = kR + '|' + x.n;
       const o = loss[kk] || (loss[kk] = { d, m, c:CODE_MAP[x.n][0], i:x.n, l:0, s:CODE_MAP[x.n][1], w, u:isUDT(x.n) }); o.l += v; } });
     if(!any) return;
     const o = run[kR] || (run[kR] = { d, m, r:0, p:0, w, nf:0 }); o.r += a; o.p += p;
     mcs.add(m);
   });
   F2_MCS.length = 0; [...mcs].sort((a,b)=>a-b).forEach(m=>{ F2_MCS.push(m); if(F2_RATE[m] == null) F2_RATE[m] = 14.159583; });
+  /* 설비별 가공 품목 (가장 최근 생산 기준) — FAC1 의 형체력(Ton) 칸 대신 */
+  Object.keys(MC_TYPE).forEach(k=>delete MC_TYPE[k]);
+  Object.keys(part).forEach(m=>{ const L = [...part[m].L].map(x=>x.replace(/^HSG-/i,'').replace(/^CYLINDER\s+/i,''));
+    MC_TYPE[m] = L.length === 2 && L[0].replace(/ [FR]$/,'') === L[1].replace(/ [FR]$/,'') ? L[0].replace(/ [FR]$/,' F/R') : L.join(', '); });
   return { run:Object.values(run), loss:Object.values(loss) };
 }
 
@@ -2486,6 +2506,7 @@ async function loadData(){
     if(!f2rows) throw new Error('[FAC2] 구글시트 F2_생산실적 탭을 읽지 못했습니다 — ' + (f2err ? f2err.message : ''));
     const f2b = f2Build(f2rows); RUN = f2b.run; LOSS = f2b.loss;
     DATA_SOURCE = 'FAC2 F2_생산실적 자동집계';
+    stdApplyUI();   /* 로스 목록을 읽은 뒤 UDT 코드 수를 다시 표시 */
 
     if(RUN.length===0 || LOSS.length===0){
       throw new Error('데이터가 비어있습니다. 시트 공유 설정(웹에 게시)을 확인하세요.');
@@ -2526,7 +2547,7 @@ async function loadData(){
       `MTTR = 고장정지시간 ÷ 고장건수 &nbsp;·&nbsp; MTBF = 가동시간 ÷ 고장건수 &nbsp;·&nbsp; 가용도 = MTBF ÷ (MTBF+MTTR) &nbsp;·&nbsp; ` +
       `${STD_MODE?'국제표준: 계획외 고장(UDT)만 · '+MIN_STOP+'분 이상':'전체 로스 기준'} &nbsp;·&nbsp; ` +
       `가동률 = 가동시간 ÷ (가동시간+로스시간) × 100 &nbsp;·&nbsp; 원천: ${DATA_SOURCE} — OEE 원본만 갱신하면 자동 반영  &nbsp;·&nbsp; ` +
-      `DC1·DC7·DC17은 고장으로 가동 중단된 설비, DC14는 결번`;
+      `하루 계획이 24시간을 넘는 설비(품번 동시 가공)는 한 번만 셈`;
 
     try{ gpApply(true); }catch(e){ console.error(e); }
     render();
@@ -2615,11 +2636,11 @@ function gpApply(init){
 })();
 /* ===== 주간보고 항목별 고장유형 (지표 산출 기준 아래 줄) =====
    · 주간 요약 · 지표 주간 추이 : 「위 기준」(UDT/전체 로스 라디오) 또는 고장유형(4계통) 골라서
-   · FAC별 종합 성과 : 기본 = 종합 로스(4계통 전체) · 설비 KPI 페이지 설정과 따로 관리
+   · FAC별 종합 성과 : 기본 = 종합 로스(전체 유형) · 설비 KPI 페이지 설정과 따로 관리
    · 기간은 셋 다 주간보고의 보고 주차 · FAC 누적 1위는 보고 주차까지 N주 */
-const REP_KEY = 'stc_rep_types_v1', REP_TYPES = ['설비-전기','설비-라인','금형','관리'];
-/* 설정이 한 번도 저장되지 않은 PC(새 PC · 다른 직원) 기본값 = 공무팀 기준 「설비-전기」 → 어느 PC에서 열어도 같은 Worst */
-const REP_DEFAULT = { s1:['설비-전기'], s2:['설비-전기'], s4:['설비-전기'] };
+const REP_KEY = 'stc_rep_types_f2v2', REP_TYPES = ['설비고장','공구·셋업','지그·피더','검사·대기'];
+/* 설정이 한 번도 저장되지 않은 PC(새 PC · 다른 직원) 기본값 = 공무팀 기준 「설비고장」 → 어느 PC에서 열어도 같은 Worst */
+const REP_DEFAULT = { s1:['설비고장'], s2:['설비고장'], s4:['설비고장'], s3:['설비고장'] };
 function repGet(){ let o=null; try{ o=JSON.parse(localStorage.getItem(REP_KEY)||'null'); }catch(e){} o = o||JSON.parse(JSON.stringify(REP_DEFAULT));
   ['s1','s2','s3','s4','b1','b2','b3','b5'].forEach(k=>{ if(!Array.isArray(o[k])) o[k]=[]; o[k]=o[k].filter(x=>REP_TYPES.includes(x)); }); if(!o.rk) o.rk='4'; return o; }
 /* 유형을 골라도 기준은 「지표 산출 기준」 UDT 체크 코드 — 그 유형에 체크한 코드가 있으면 체크한 코드만,
@@ -2631,7 +2652,7 @@ function repUdtOk(r){
   return !has || isUDT(r.i);
 }
 function repSet(o){ try{ localStorage.setItem(REP_KEY, JSON.stringify(o)); }catch(e){} }
-function repLabel(k, a){ return a.length ? a.join(' + ') : (k==='s3' ? '종합 로스(4계통 전체)' : (STD_MODE ? '계획외 고장(UDT)' : '전체 로스')); }
+function repLabel(k, a){ return a.length ? a.join(' + ') : (k==='s3' ? '종합 로스(전체 유형)' : (STD_MODE ? '계획외 고장(UDT)' : '전체 로스')); }
 /* 보고서 섹션(data-unit) ↔ 설정 키 — 고장유형을 고를 수 있는 항목만 (나머지는 칸이 회색) */
 const REP_MAP = { b0:'s1', b1:'b1', b2:'b2', b3:'b3', b5:'b5', k0:'s4', k3:'s2', k4:'s3' };
 let REP_SEL = null;   // 지금 고른 항목(설정 키) 목록
@@ -2651,7 +2672,7 @@ function repUI(){
   const keys = [...new Set(IT.filter(x=>x.k).map(x=>x.k))];
   if(!REP_SEL || !REP_SEL.some(k=>keys.includes(k))) REP_SEL = keys.slice(0,1);
   REP_SEL = REP_SEL.filter(k=>keys.includes(k));
-  const tag = k => { const a = o[k]||[]; return a.length ? a.map(x=>x.replace('설비-','')).join('+') : (k==='s3' ? '종합' : ''); };
+  const tag = k => { const a = o[k]||[]; return a.length ? a.map(x=>x.replace('설비고장','고장')).join('+') : (k==='s3' ? '종합' : ''); };
   /* 1행 : 항목 번호 칸 */
   let h = `<div class="rp-row"><span class="rp-lb">항목</span><span class="rp-nums">` + IT.map(x=>{
       const on = x.k && REP_SEL.includes(x.k), tg = x.k ? tag(x.k) : '';
@@ -2682,7 +2703,7 @@ function repUI(){
   const rk = document.getElementById('rpRk');
   if(rk) rk.onchange = ()=>{ const O = repGet(); O.rk = rk.value; repSet(O); if(typeof renderWeekly==='function') renderWeekly(); };
   const n = document.getElementById('rpNote');
-  if(n) n.textContent = '번호 = 지금 주간보고 순서 (▲▼로 바꾸면 따라 바뀜) · 번호를 누르고 아래에서 유형 선택 (Ctrl+클릭 = 여러 항목) · 회색 = 유형 선택 없는 항목 · 기간 = 보고 주차 · 「위 기준」 = 지표 산출 기준(UDT/전체 로스) · 유형을 고르면 그 유형 안에서 UDT 체크 코드만 고장 (체크 코드가 없는 유형은 유형 전체) · FAC 「종합」은 모든 로스';
+  if(n) n.textContent = '번호 = 지금 주간보고 순서 (▲▼로 바꾸면 따라 바뀜) · 번호를 누르고 아래에서 유형 선택 (Ctrl+클릭 = 여러 항목) · 회색 = 유형 선택 없는 항목 · 기간 = 보고 주차 · 「위 기준」 = 지표 산출 기준(UDT/전체 로스) · 유형을 고르면 그 유형 안에서 UDT 체크 코드만 고장 (체크 코드가 없는 유형은 유형 전체) · MC · MCT 「종합」은 모든 로스';
 }
 document.addEventListener('wk-ordered', ()=>{ clearTimeout(window.__rpT); window.__rpT = setTimeout(repUI, 50); });
 repUI();
@@ -2797,13 +2818,12 @@ function fmt(n, dp=2){
   return n.toLocaleString('en-US', {minimumFractionDigits:dp, maximumFractionDigits:dp});
 }
 
-const MC_TYPE = {1:200,2:125,3:350,4:350,5:350,6:350,7:350,8:250,9:350,10:350,11:500,12:500,
-  13:350,14:650,15:650,16:125,17:125,18:50,19:90,20:800,21:650,22:350,23:350};
+const MC_TYPE = {};   /* FAC2 : 설비별 가공 품목 — f2Build 에서 채움 */
 const BASIS_SET = {
-  ALL:    ['금형','설비-전기','설비-라인','관리'],
-  NOMGMT: ['금형','설비-전기','설비-라인'],
-  EQ:     ['설비-전기','설비-라인'],
-  ELEC:   ['설비-전기']
+  ALL:    ['지그·피더','설비고장','공구·셋업','검사·대기'],
+  NOMGMT: ['지그·피더','설비고장','공구·셋업'],
+  EQ:     ['설비고장','공구·셋업'],
+  ELEC:   ['설비고장']
 };
 let pptBasis = 'ALL';     // 계통 선택 폐지 : 전 계통 고정
 
@@ -2845,7 +2865,7 @@ function renderPptTable(){
     const dash = v => (v ? v : null);
     rows.push(`<tr class="${dead?'dead':''}">`+
       `<td class="mc">${MCL(mc)}${tag}</td>`+
-      `<td class="ty">${MC_TYPE[mc]||'-'} Ton</td>`+
+      `<td class="ty">${MC_TYPE[mc]||'-'}</td>`+
       `<td>${dash(ppt)!==null?fmt(ppt,1):'-'}</td>`+
       `<td>${dash(not)!==null?fmt(not,1):'-'}</td>`+
       `<td>${nof?cntTxt(nof):'-'}</td>`+
@@ -2888,8 +2908,8 @@ document.querySelectorAll('#pptBasisChips .cat-chip').forEach(btn=>{
 let trendChart;
 let trendCats = new Set(['ALL']);   // 계통 선택 폐지 : 고정
 let trendMetric = 'MTTR';
-const CAT_COLOR = { 'ALL':'#33404f', '금형':'#c00000', '설비-전기':'#ed7d31', '설비-라인':'#2e75b6', '관리':'#7f7f7f' };
-const CAT_ORDER = ['ALL','금형','설비-전기','설비-라인','관리'];
+const CAT_COLOR = { 'ALL':'#33404f', 'MC':'#2980B9', 'MCT':'#E67E22', '지그·피더':'#c00000', '설비고장':'#ed7d31', '공구·셋업':'#2e75b6', '검사·대기':'#7f7f7f' };
+const CAT_ORDER = ['ALL','지그·피더','설비고장','공구·셋업','검사·대기'];
 try{
   const mm = localStorage.getItem('stc_trend_metric'); if(mm) trendMetric = mm;
   const cc = localStorage.getItem('stc_trend_cats');   if(cc) trendCats = new Set(JSON.parse(cc));
@@ -2913,7 +2933,7 @@ function weekStats(cat, byType){
     const RT = getRates();
     /* 비용도 계획외 고장(UDT) 기준으로 통일 — ⑦·⑧·⑩ 과 같은 값이 나오도록 */
     const costAll = L.reduce((a,x)=>a+x.l*(RT[x.m]||0),0);
-    const costEq  = L.filter(x=>x.s==='설비-전기'||x.s==='설비-라인')
+    const costEq  = L.filter(x=>x.s==='설비고장'||x.s==='공구·셋업')
                      .reduce((a,x)=>a+x.l*(RT[x.m]||0),0);
     return { w:w, runH:runH, lossH:lossH, cnt:n,
       mttr: n? lossH/n : 0, mtbf: mtbfBasis(runH, lossH, n, planH, nMc),
@@ -3113,7 +3133,7 @@ function renderTrend(){
   if(nb) nb.innerHTML = trendCommentary(base);
 }
 
-/* ----- 점 클릭 시 : 전체/금형/설비-전기/설비-라인/관리 계통별 전주 대비 원인 분석 ----- */
+/* ----- 점 클릭 시 : 전체/금형/설비고장/공구·셋업/관리 계통별 전주 대비 원인 분석 ----- */
 function showTrendPointAnalysis(wk){
   const panel = document.getElementById('trendPointPanel');
   if(!panel) return;
@@ -3281,13 +3301,14 @@ document.querySelectorAll('#trendMetricChips .cat-chip').forEach(btn=>{
 });
 
 /* ================= 주간 원인분석 리포트 ================= */
-const MIN_N = 5;                    // 워스트 선정 최소 로스건수
+const MIN_N = 1;                    // 워스트 선정 최소 로스건수
 let lastReportCtx = null;
 
 // 탭1(설비별 MTTR/MTBF)의 "MTBF 기준" 설정(heroPptMode/heroPptHours)을
 // 다른 탭(원인분석 리포트·주차별 추이·워스트 랭킹·설비 등급)에도 동일하게 적용해
 // 탭 간 MTBF/워스트 순위가 어긋나지 않도록 한다.
 function mtbfBasis(runH, lossH, cnt, planH, nMc){
+  if(!cnt) return runH;   /* 고장 0건 = 가동시간 전체 (실제 MTBF 는 그 이상) */
   if(!cnt) return 0;
   const md = (document.getElementById('heroPptMode')||{value:'run'}).value;
   const ph = parseFloat((document.getElementById('heroPptHours')||{}).value) || 630;
@@ -3434,11 +3455,11 @@ document.getElementById('repWeek').addEventListener('change', buildReport);
 
 function aiPrompt(ctx){
   return [
-    '당신은 다이캐스팅 공장 설비보전 분석가입니다. 아래 JSON만 근거로 한국어 보고서를 쓰세요.',
+    '당신은 가공(MC·MCT) 공장 설비보전 분석가입니다. 아래 JSON만 근거로 한국어 보고서를 쓰세요.',
     '',
     '[작성 규칙 — 반드시 지킬 것]',
     '· JSON에 없는 수치·설비·원인을 만들어내지 마세요. 추정은 "추정" 이라고 명시하고 근거 수치를 함께 쓰세요.',
-    '· 모든 주장 뒤에 근거 수치를 괄호로 답니다. 예: 노즐막힘 54.8h/19건(로스의 55%).',
+    '· 모든 주장 뒤에 근거 수치를 괄호로 답니다. 예: Machine 6.3h/2건(로스의 55%).',
     '· 화면에는 이미 [MTTR·MTBF 워스트 금주vs전주 막대], [로스유형 증감 TOP10], [워스트 설비 주차별 MTTR 추이],',
     '  [워스트 설비 로스유형 구성 누적막대] 4개 차트가 있습니다. 본문에서 "위 증감 차트에서" 처럼 차트를 지목해 설명하세요.',
     '· 개선/악화 판정은 반드시 전주 값과 비교해 숫자로 제시합니다.',
@@ -3510,7 +3531,7 @@ async function runAI(){
 }
 
 let repMttrChart, repMtbfChart, repDeltaChart, repTrendChart, repMixChart;
-const CAT_C = { '금형':'#c00000', '설비-전기':'#ed7d31', '설비-라인':'#2e75b6', '관리':'#7f7f7f' };
+const CAT_C = { '지그·피더':'#c00000', '설비고장':'#ed7d31', '공구·셋업':'#2e75b6', '검사·대기':'#7f7f7f' };
 
 function renderReportCharts(wk, pw, wMttr, wMtbf, prev, deltas){
   const mk = (ref, id, cfg)=>{ if(ref) ref.destroy(); return new Chart(document.getElementById(id), cfg); };
@@ -3568,7 +3589,7 @@ function renderReportCharts(wk, pw, wMttr, wMtbf, prev, deltas){
       scales:{ y:{ beginAtZero:true, title:{display:true,text:'MTTR (h/건)', font:{size:12}} } } }
   });
 
-  const gs = ['금형','설비-전기','설비-라인','관리'];
+  const gs = ['지그·피더','설비고장','공구·셋업','검사·대기'];
   repMixChart = mk(repMixChart,'repMixChart', {
     type:'bar',
     data:{ labels: mcs.map(m=>MCL(m)),
@@ -3752,42 +3773,19 @@ document.getElementById('gradeMonth').addEventListener('change', renderGrade);
 let pmGanttChart, lastGradeRows = [], lastGradeMonth = '';
 /* 로스코드 → [문제(원인), 개선사항, 담당, 표준소요일] */
 const ACTION = {
- '금형수리':['금형 마모·파손 반복','금형 분해점검 및 마모부 보수, 예비금형 확보','금형',3],
- '금형파손':['금형 크랙/파손','정밀검사 후 육성용접·재가공, 형체력 재검토','금형',5],
- '핀파손':['이젝터핀 마모·절손','핀 재질 상향 및 교체주기 표준화, 윤활 점검','금형',2],
- '슬라이드코어수리':['슬라이드 코어 고착·마모','코어 가이드 마모 점검, 윤활·클리어런스 조정','금형',3],
- '청소':['형내 이물·카본 누적','형체 클리닝 주기 표준화, 이형제 분사조건 조정','생산',1],
- '금형냉각라인':['냉각수로 스케일·누수','냉각라인 세정·유량 점검, 스케일 방지제 적용','금형',2],
- '제품소착':['금형 소착(용착) 반복','금형 표면 폴리싱·코팅, 이형제 농도/분사 재설정, 탕온 조정','금형',3],
- '로트마크,사상':['사상 작업 과다','게이트·버 억제 조건 개선, 사상 지그 도입','생산',2],
- '설비수리':['설비 기계부 고장','정기점검 주기 단축, 마모부품 예방교체 리스트화','기계',3],
- '전기로수리':['전기로 히터·내화물 손상','히터 절연·저항 측정, 내화물 보수계획 수립','전기',4],
- '취출기수리':['취출로봇 이상','로봇 축 백래시·센서 점검, 그리퍼 정렬 교정','전기',3],
- '스프레이수리':['스프레이 장치 고장','노즐 막힘 세정, 배관·솔밸브 점검 및 예비품 확보','기계',2],
- '전기로회전':['용탕 회전·보온 관리 미흡','로 회전 주기 표준화, 탕온 모니터링 도입','전기',1],
- '래들수리':['래들 침식·구동부 이상','래들 내화물 교체주기 관리, 구동부 정렬 점검','기계',2],
- '펌프이상':['유압펌프 이상','유압유 오염도 측정, 펌프 압력·소음 진단, 필터 교체','기계',3],
- '컨베이어수리':['컨베이어 구동 이상','체인·벨트 장력 점검, 감속기 급유 주기 설정','기계',2],
- '진공설비':['진공 시스템 누설','진공배관 리크테스트, 밸브·필터 교체','기계',2],
- '히터수리':['히터 단선','히터 절연저항 정기측정, 예비품 확보','전기',2],
- '조건변경':['성형조건 변경 빈발','모델별 표준조건 DB화, 조건변경 승인절차 정립','생산',3],
- '팁교체':['플런저 팁 마모','팁 수명 관리대장 운영, 교체주기 표준화','기계',2],
- '스크랩용해':['스크랩 용해 대기','용해 일정 사전계획, 투입량·시점 관리','생산',2],
- '스프레이조정':['이형제 분사 조정 빈발','분사 패턴 표준화 및 자동화 검토','생산',2],
- '노즐막힘':['노즐·탕구 막힘','노즐 정기세정 주기 설정, 탕온·보온 관리 강화','기계',2],
- '플런저오일막힘':['플런저 급유 불량','급유라인 필터 교체, 급유량 자동화','기계',2],
- '탈산처리':['용탕 탈산 처리 시간','탈산 주기·투입량 표준화','생산',1],
- '바가지교체':['래들컵 마모','예비품 확보 및 교체주기 관리','기계',1],
- '설비냉각수':['설비 냉각수 이상','냉각수 수질관리, 열교환기 세정','기계',2],
- '금형교체':['금형교체 시간 과다','SMED 적용, 교체 표준작업서 및 사전준비 체계화','생산',3],
- '휴식,설비교대':['교대·휴식 정지 과다','교대 인수인계 표준화, 무정지 교대 검토','생산',2],
- '미팅/정전':['미팅·정전 손실','미팅시간 조정, 정전 대비 UPS·발전기 검토','관리',1],
- '기타':['원인 미분류','로스 입력 표준 재정의 및 작업자 교육','관리',1]
+ 'Machine':['설비 본체 고장 (스핀들·ATC·유압·쿨런트 등)','고장 부위 기록, 스핀들 진동·ATC·유압·쿨런트 점검 후 PM 항목에 추가','보전',3],
+ 'Alarm':['설비 알람 정지 반복','알람 번호 기록, 많은 순으로 원인 제거 · 센서·도어·에어압 점검','보전',2],
+ 'Tool':['공구 마모·파손','공구 수명 카운터 관리, 교체주기·예비 공구 세팅 표준화','생산',2],
+ 'Adjust&Setting':['셋업·보정 시간 과다','셋업 순서 표준화, 외부 셋업 분리(SMED), 보정값 기록','생산',3],
+ 'WormM/C':['휴무 뒤 예열','예열 프로그램 자동 운전(근무 시작 전 타이머)','생산',1],
+ 'Jig&Feeder':['지그·피더 이상','클램프·위치핀 마모 점검, 칩 제거, 피더 센서 청소','보전',2],
+ 'CMM&Inspection':['측정 대기','측정 순서·주기 조정, 현장 게이지로 대체 가능한 항목 분리','품질',3],
+ 'Other':['원인 미분류','로스 입력 기준을 정하고 세부 원인을 적게 함','생산',1]
 };
 const normA = t => String(t||'').replace(/\s+/g,'');
 function actOf(code){
   const k = normA(code);
-  return ACTION[k] || ['원인 확인 필요','현장 확인 후 조치 수립','관리',2];
+  return ACTION[k] || ['원인 확인 필요','현장 확인 후 조치 수립','생산',2];
 }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 function ymd(d){ return d.toISOString().slice(0,10); }
@@ -3855,7 +3853,7 @@ function buildPM(){
 
   /* 간트 미리보기 */
   const minD = new Date(Math.min(...tasks.map(t=>new Date(t.st+'T00:00:00'))));
-  const OWN_C = { '금형':'#c00000','기계':'#2e75b6','전기':'#ed7d31','생산':'#2fb18a','관리':'#7f7f7f' };
+  const OWN_C = { '보전':'#ed7d31','생산':'#2fb18a','품질':'#2e75b6' };
   if(pmGanttChart) pmGanttChart.destroy();
   pmGanttChart = new Chart(document.getElementById('pmGantt'),{
     type:'bar',
@@ -3941,7 +3939,7 @@ function udtPanelFill(){
     (agg[k] = agg[k] || {s:r.s||'기타', n:0, h:0, label:r.i});
     agg[k].n++; agg[k].h += r.l/60;
   });
-  const grps = ['설비-전기','설비-라인','금형','관리','기타'];
+  const grps = ['설비고장','공구·셋업','지그·피더','검사·대기','기타'];
   const out = [];
   grps.forEach(g=>{
     const ks = Object.keys(agg).filter(k=>agg[k].s===g).sort((a,b)=>agg[b].h-agg[a].h);
@@ -3968,7 +3966,7 @@ function udtPanelFill(){
   const eq = document.getElementById('udtEq');
   if(eq) eq.onclick = ()=>{
     const ks = new Set();
-    LOSS.forEach(r=>{ if(r.s==='설비-전기'||r.s==='설비-라인') ks.add(normCode(r.i)); });
+    LOSS.forEach(r=>{ if(r.s==='설비고장'||r.s==='공구·셋업') ks.add(normCode(r.i)); });
     setAll([...ks]);
   };
   const df = document.getElementById('udtDef');
@@ -3989,7 +3987,7 @@ function nofApplyUI(){
   const n = document.getElementById('nofNote');
   if(n){
     n.textContent = !HAS_SHEET_NOF
-      ? 'FAC2 : F2_생산실적의 고장 로스(UDT 코드 선택) 기준으로 설비×일자×로스 단위 자동집계 — 원본에 고장 건수가 없어 하루 1건으로 셉니다.'
+      ? 'FAC2 : F2_생산실적의 고장 로스(UDT 코드 선택) 기준으로 설비×일자×로스 단위 자동집계 — 원본에 고장 건수가 없어 설비·일자·로스마다 1건으로 셉니다. 고장 = Machine · Alarm (예열 Worm M/C 은 셋업으로 분류) · 하루 계획이 24시간을 넘는 설비(MCT6 F/R 동시 가공)는 시간을 한 번만 셉니다.'
       : (useSheet
          ? `NOF = 시트 「${NOF_COL}」 열의 기록값 · MTTR = 로스시간 ÷ NOF · MTBF = 가동(또는 계획)시간 ÷ NOF · `
            + (NOF_SCOPE === 'direct'
@@ -4020,7 +4018,15 @@ function getRates(){
   try{ const j=JSON.parse(localStorage.getItem('stc_mc_rate')||'null'); if(j) r=Object.assign(r,j); }catch(e){}
   return r;
 }
+function f2RateUI(){   /* MC · MCT 단가 — 바꾸면 F-COST 전체에 바로 반영 (이 브라우저에 저장) */
+  const cur = getRates();
+  [['f2RateMC', m=>m<100], ['f2RateMCT', m=>m>=100]].forEach(([id,ok])=>{ const el = document.getElementById(id); if(!el) return;
+    const ms = Object.keys(RATE_DEF).filter(m=>ok(+m)); el.value = ms.length ? +(+cur[ms[0]]).toFixed(4) : '';
+    el.onchange = ()=>{ const v = parseFloat(el.value); if(!(v > 0)) return f2RateUI(); const c = getRates(); ms.forEach(m=>{ c[m] = v; });
+      try{ localStorage.setItem('stc_mc_rate', JSON.stringify(c)); }catch(e){} buildRateGrid(); render(); }; });
+}
 function buildRateGrid(){
+  f2RateUI();
   const r = getRates(), g = document.getElementById('rateGrid');
   g.innerHTML = Object.keys(RATE_DEF).map(k=>
     `<div><span style="width:40px;display:inline-block;font-weight:700;color:#1f3864">${MCL(k)}</span>
@@ -4053,8 +4059,8 @@ function costRange(){
   const a=document.getElementById('costStart').value, b=document.getElementById('costEnd').value;
   return { s:a, e:b, f:r=>(!a||r.d>=a)&&(!b||r.d<=b) };
 }
-const COST_G = ['설비-전기','설비-라인','금형','관리'];
-// 체크된 유형 목록 (1.설비-전기 / 2.설비-라인 / 3.금형 / 4.관리 자유 조합)
+const COST_G = ['설비고장','공구·셋업','지그·피더','검사·대기'];
+// 체크된 유형 목록 (1.설비고장 / 2.공구·셋업 / 3.금형 / 4.관리 자유 조합)
 function selectedCostCats(){
   return COST_G.slice();     // 계통 선택 폐지 : 항상 전체 계통
 }
@@ -4070,7 +4076,7 @@ function refreshCostCats(){
     const box = lb.querySelector('input');
     lb.classList.toggle('on', !!(box && box.checked));
   });
-  /* UDT 는 계통과 다른 축이므로 더 이상 계통 칩을 잠그지 않는다 (예: 설비-전기 ∩ UDT) */
+  /* UDT 는 계통과 다른 축이므로 더 이상 계통 칩을 잠그지 않는다 (예: 설비고장 ∩ UDT) */
   document.querySelectorAll('.ccBox').forEach(b=>{ b.disabled = false; });
   document.querySelectorAll('#costCats .cc-chip:not(.cc-udt)').forEach(lb=>{ lb.style.opacity = 1; });
   ['ccAll','ccEq'].forEach(id=>{ const b=document.getElementById(id); if(b) b.disabled = false; });
@@ -4095,7 +4101,7 @@ function renderCost(){
   COST_RANGE_LABEL = (rg.s||'전체') + ' ~ ' + (rg.e||'전체');
   const per   = periodsOf(mode, RUNr);
   const keep  = basisSet();
-  /* 계통(금형/설비-전기/설비-라인/관리)으로 먼저 거른 뒤, UDT 체크 시 그 안에서 계획외 고장만 남긴다.
+  /* 계통(금형/설비고장/공구·셋업/관리)으로 먼저 거른 뒤, UDT 체크 시 그 안에서 계획외 고장만 남긴다.
      두 필터는 서로 다른 축이므로 교집합으로 적용한다. */
   const selRows = LOSSr.filter(r=>keep.has(r.s));
   const src   = (basis==='udt') ? fails(selRows) : selRows;
@@ -4111,7 +4117,7 @@ function renderCost(){
     const v = idx[m+'|'+p]||0; cell[m+'|'+p]=v; rowT[m]+=v; colT[p]=(colT[p]||0)+v; grand+=v; }); });
 
   /* KPI */
-  const eqC  = LOSSr.filter(r=>r.s==='설비-전기'||r.s==='설비-라인').reduce((a,x)=>a+cost(x),0);
+  const eqC  = LOSSr.filter(r=>r.s==='설비고장'||r.s==='공구·셋업').reduce((a,x)=>a+cost(x),0);
   const allC = LOSSr.reduce((a,x)=>a+cost(x),0) || 1;
   const udtC = fails(LOSSr).reduce((a,x)=>a+cost(x),0);
   const nP = per.length||1;
@@ -4128,7 +4134,7 @@ function renderCost(){
   document.querySelector('#costTable thead').innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>';
   const ov = v => (scope==='mcweek' && tgt>0 && v>tgt) ? 'over' : (v===0?'zero':'');
   document.querySelector('#costTable tbody').innerHTML = mcs.map(m=>
-    `<tr><td class="mc">${MCL(m)}</td><td class="ty">${(MC_TYPE[m]||'-')} Ton</td><td class="ty">${(+RATE[m]).toFixed(1)}</td>`
+    `<tr><td class="mc">${MCL(m)}</td><td class="ty">${(MC_TYPE[m]||'-')}</td><td class="ty">${(+RATE[m]).toFixed(1)}</td>`
     + per.map(p=>{const v=cell[m+'|'+p]; return `<td class="${ov(v)}">${v?Math.round(v).toLocaleString():'-'}</td>`;}).join('')
     + `<td><b>${Math.round(rowT[m]).toLocaleString()}</b></td></tr>`).join('');
   let tf=document.querySelector('#costTable tfoot');
@@ -4194,7 +4200,7 @@ function renderCost(){
   const eqP={}, alP={};
   LOSSr.forEach(r=>{ const p=periodKey(r,mode);
     alP[p]=(alP[p]||0)+cost(r);
-    if(r.s==='설비-전기'||r.s==='설비-라인') eqP[p]=(eqP[p]||0)+cost(r); });
+    if(r.s==='설비고장'||r.s==='공구·셋업') eqP[p]=(eqP[p]||0)+cost(r); });
   if(costCmpChart) costCmpChart.destroy();
   costCmpChart = new Chart(document.getElementById('costCmpChart'),{
     type:'line',
@@ -4246,7 +4252,7 @@ function renderCost(){
    데이터만 하드코딩 대신 구글시트 실시간 RUN / LOSS 로 재계산합니다.
    · 금액        : 선택 유형(유형 칩 / UDT) 기준
    · 가동률·회수 : 전체 로스 기준 (생산 관점 유지)                                 */
-const LX_CATS = ['금형','설비-전기','설비-라인','관리'];
+const LX_CATS = ['지그·피더','설비고장','공구·셋업','검사·대기'];
 const LX_CC   = ['#C0281F','#C7860B','#2E5F8A','#98A0A8'];
 const LX_DEF  = { wage:10400, pph:137.4, availTgt:90, fx:32.8 };
 let LX_SIG = '', LX_I1 = 0, LX_I2 = 0;
@@ -4587,7 +4593,7 @@ function renderLossX(ctx){
 
   /* ---------- 설비별 상세 ---------- */
   const rows = ALL_MACHINES.map(m=>({
-    m, ty:(MC_TYPE[m]||'-')+'T', rate:+RATE[m]||0,
+    m, ty:(MC_TYPE[m]||'-'), rate:+RATE[m]||0,
     c:mcC[m].slice(), thb:mcT(m), min:mcM[m] }));
   rows.forEach(r=> r.top = r.thb ? LX_CATS[r.c.indexOf(Math.max(...r.c))] : '—');
   const sk = LX_SORT.k, asc = LX_SORT.asc;
@@ -4702,7 +4708,7 @@ function costCsvDown(){
   const lines=[['MC','Type','M/C Rate(THB/min)'].concat(per).concat(['TTL']).join(',')];
   ALL_MACHINES.forEach(m=>{
     let tot=0; const row=per.map(p=>{const v=idx[m+'|'+p]||0; tot+=v; return Math.round(v);});
-    lines.push([`${MCL(m)}`,(MC_TYPE[m]||'')+' Ton',(+RATE[m]).toFixed(4)]
+    lines.push([`${MCL(m)}`,(MC_TYPE[m]||''),(+RATE[m]).toFixed(4)]
       .concat(row).concat([Math.round(tot)]).map(esc).join(','));
   });
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
@@ -4720,7 +4726,7 @@ document.getElementById('ccAll').addEventListener('click', ()=>{
   refreshCostCats(); renderCost();
 });
 document.getElementById('ccEq').addEventListener('click', ()=>{
-  document.querySelectorAll('.ccBox').forEach(b=>b.checked = (b.value==='설비-전기'||b.value==='설비-라인'));
+  document.querySelectorAll('.ccBox').forEach(b=>b.checked = (b.value==='설비고장'||b.value==='공구·셋업'));
   refreshCostCats(); renderCost();
 });
 refreshCostCats();
@@ -4786,7 +4792,7 @@ let wkMttrChart, wkMtbfChart, wkTrendChart, wkCatMttrChart, wkCatMtbfChart, wkCo
 let wkDeepKpiChart, wkDeepTypeChart;
 let WK_SEL_MC = null;      // ② 차트에서 클릭한 설비
 let WK_SEL_WEEK = null;    // ③ 차트에서 클릭한 주차
-const WK_SUBS = ['금형','설비-전기','설비-라인','관리'];
+const WK_SUBS = ['설비고장','공구·셋업','지그·피더','검사·대기'];
 
 /* ===== 주간보고 N주 묶음 — 상단 분석 기간이 여러 주(2~13주)면 보고서를 그 주들 합산으로 (예: W43–W44)
    비교·추이도 같은 길이 묶음으로 (W41–W42 → W43–W44). 끝 주 = 보고 주차 선택값 ===== */
@@ -4871,7 +4877,7 @@ function renderWeekly(){
   }
 
   /* 계통 선택 : 칩을 눌러 여러 계통을 함께 볼 수 있다 (①·②·④ 각각 저장) */
-  const catName = c => (c==='ALL' ? '전체 로스' : c);
+  const catName = c => (c==='ALL' ? (STD_MODE ? '설비고장(UDT)' : '전체 로스') : c);
   /* UDT 단일기준 : 계통 선택을 폐지했으므로 항상 전체 계통으로 집계한다 */
   const catGet = n => { const k = {1:'s1',2:'b1',3:'b2',4:'b3',6:'b5'}[n]; const a = k ? (repGet()[k]||[]) : []; return a.length ? a : ['ALL']; };
   const catGetLegacy = n => {
@@ -4884,7 +4890,7 @@ function renderWeekly(){
     return (WK_SUBS.indexOf(v) >= 0) ? [v] : ['ALL'];   // 예전 형식: 단일 문자열
   };
   const catIsAll = a => !a.length || a.indexOf('ALL') >= 0;
-  const catLabel = a => catIsAll(a) ? '전체 로스' : a.join(' + ');
+  const catLabel = a => catIsAll(a) ? (STD_MODE ? '설비고장(UDT)' : '전체 로스') : a.join(' + ');
   const catArg   = a => catIsAll(a) ? 'ALL' : a;        // weekStats·mcStats 에 넘길 값
   const catSave  = (n, a)=>{ try{
       localStorage.setItem('stc_wk_cat'+n, catIsAll(a) ? 'ALL' : JSON.stringify(a));
@@ -4931,7 +4937,7 @@ function renderWeekly(){
   dept = catIsAll(cats1) ? 'ALL' : catLabel(cats1);   /* 예전 부서 저장값(stc_wk_dept)은 쓰지 않음 */
   const titleEl = document.getElementById('wkTitle');
   titleEl.innerHTML = `MC MTTR / MTBF Weekly Report ${seq ? '· '+seq : ''}`.trim()
-    + (dept==='ALL' ? '' : `<span class="wk-deptbadge">${dept} 계통</span>`);
+    + (dept==='ALL' ? '' : `<span class="wk-deptbadge">${dept}</span>`);
   const wkSpan = cur.from ? (WK_BLOCK && WK_BLOCK_IN ? { from: stcWeekSpan(cur.from).from, to: stcWeekSpan(cur.to).to } : stcWeekSpan(cur.from)) : null;
   const wkCov = document.getElementById('wkCover');
   if (wkCov) wkCov.innerHTML = mtCoverHtml('weekly', wk,
@@ -5021,6 +5027,8 @@ function renderWeekly(){
     return o;
   };
   const sc = subAgg(wk), sp = pw ? subAgg(pw) : null;
+  /* 유형별 증감표는 고장뿐 아니라 모든 로스 (최소정지 이상) */
+  const typAgg = week => { const o = {}; WK_SUBS.forEach(k=>o[k]={h:0,n:0}); LOSS.forEach(r=>{ if(r.w===week && r.l >= MIN_STOP && o[r.s]){ o[r.s].h += r.l/60; o[r.s].n++; } }); return o; };
   let drv = null;
   if(sp){
     WK_SUBS.forEach(k=>{ const d=(sc[k]?sc[k].h:0)-(sp[k]?sp[k].h:0);
@@ -5219,7 +5227,7 @@ function renderWeekly(){
   const wbox = document.getElementById('wkWorstBox');
   const wtgt = document.getElementById('wkWorstTgt');
   if(wtgt) wtgt.textContent =
-    `${catLabel(cats4)} · 목표 MTTR ${tM?fmt(tM,2):'–'} · MTBF ${tB?fmt(tB,2):'–'} h/건 · ${mtbfBasisLabel()} · 고장 ${MIN_N}건 이상 설비 대상`;
+    `${catLabel(cats4)} · 목표 MTTR ${tM?fmt(tM,2):'–'} · MTBF ${tB?fmt(tB,2):'–'} h/건 · ${mtbfBasisLabel()} · 고장이 있었던 설비 대상`;
 
   const wkCard = (x, rank, kind)=>{
     const p  = mcsP && mcsP[x.m] && mcsP[x.m].cnt>=1 ? mcsP[x.m] : null;
@@ -5258,16 +5266,17 @@ function renderWeekly(){
        <div class="wkw-grid">${wMttr.map((x,i)=>wkCard(x,i+1,'MTTR')).join('')}</div>
        <div class="wkw-band">MTBF 워스트 — 고장이 잦은 설비</div>
        <div class="wkw-grid">${wMtbf.map((x,i)=>wkCard(x,i+1,'MTBF')).join('')}</div>`
-    : `<div style="font-size:11px;color:#5a6674;">${wk} 최소 로스건수(${MIN_N}건)를 채운 설비가 없습니다.</div>`;
+    : `<div style="font-size:11px;color:#5a6674;">${wk} 고장이 기록된 설비가 없습니다.</div>`;
 
-  /* ---------- ⑤ 계통별 주차 추이 (탭2와 동일 구성, 보고 주차까지) ---------- */
+  /* ---------- ⑤ MC · MCT 주차 추이 (탭2와 동일 구성, 보고 주차까지) ---------- */
   {
     const upto  = allWeeks.slice(0, idx+1);          // 보고 주차까지만
-    const cats  = CAT_ORDER.filter(c=>c!=='ALL');
+    const cats  = ['MC','MCT'];                      /* FAC2 : 설비 구분별 (고장은 모두 같은 「설비고장」 기준) */
+    const inG   = (r,c) => (r.m >= 100 ? 'MCT' : 'MC') === c;
     const byCat = {};
     cats.forEach(c=>{
-      const s = weekStats(c);
-      byCat[c] = upto.map(w => s.find(x=>x.w===w) || {w:w, mttr:0, mtbf:0});
+      byCat[c] = upto.map(w => { const L = fails(LOSS.filter(r=>r.w===w && inG(r,c))), n = L.length, h = L.reduce((a,x)=>a+x.l,0)/60, run = RUN.filter(r=>r.w===w && inG(r,c)).reduce((a,x)=>a+x.r,0)/60;
+        return { w, mttr:n ? h/n : 0, mtbf:n ? run/n : null, n, run }; });
     });
     const sub = document.getElementById('wkCatTrendSub');
     if(sub) sub.textContent = `${upto[0]} ~ ${wk} · 오른쪽 끝 = ${wk} 값 및 전주 대비 증감`;
@@ -5284,7 +5293,7 @@ function renderWeekly(){
           if(last < 0 || a[last] === null || isNaN(a[last])) return;
           const sc = chart.scales[d.yAxisID||'y']; if(!sc) return;
           items.push({ y: sc.getPixelForValue(a[last]), v:a[last],
-                       dv: (last>0 && !isNaN(a[last-1])) ? a[last]-a[last-1] : null,
+                       dv: (last>0 && a[last-1]!==null && !isNaN(a[last-1])) ? a[last]-a[last-1] : null,
                        color:d.borderColor, goodUp:!!d.endLabel.goodUp });
         });
         if(!items.length) return;
@@ -5321,9 +5330,9 @@ function renderWeekly(){
       const el = document.getElementById(id); if(!el) return null;
       if(ref) ref.destroy();
       const dsets = cats.map(c=>({
-        type:'line', label:c, data: byCat[c].map(r=>+(r[key]||0).toFixed(2)),
+        type:'line', label:c, data: byCat[c].map(r=>+(r[key]||0).toFixed(2)).map((v,i)=>key==='mtbf' && byCat[c][i].mtbf===null ? null : v),
         borderColor: CAT_COLOR[c], backgroundColor: CAT_COLOR[c],
-        borderWidth:2, tension:.25, pointRadius: upto.map(w=>w===wk?4:2),
+        borderWidth:2, tension:.25, spanGaps:true, pointRadius: upto.map(w=>w===wk?4:2),
         endLabel:{goodUp: key==='mtbf'}, datalabels:{display:false}
       }));
       if(tgt) dsets.push({ type:'line', label:`목표 ${fmt(tgt,2)}`,
@@ -5342,7 +5351,7 @@ function renderWeekly(){
     wkCatMtbfChart = mkCatLine(wkCatMtbfChart, 'wkCatMtbfChart', 'mtbf', tB, '#1d7d60');
 
     /* ----- 계통별 이슈사항 (자동 서술) ----- */
-    const catRows = (week, c) => week ? fails(LOSS.filter(r=>r.w===week && matchCat(r,c))) : [];
+    const catRows = (week, c) => week ? fails(LOSS.filter(r=>r.w===week && inG(r,c))) : [];
     const sumH    = rs => rs.reduce((a,r)=>a+r.l/60, 0);
     const dlt = (rs, ps) => {                       // 로스유형별 전주 대비 증감
       const A={}, B={};
@@ -5359,7 +5368,7 @@ function renderWeekly(){
       const rs = catRows(wk, c), ps = catRows(pw, c);
       const lh = sumH(rs), lp = sumH(ps);
       const dM = pv ? cu.mttr - pv.mttr : null;
-      const dB = pv ? cu.mtbf - pv.mtbf : null;
+      const dB = pv && cu.mtbf!==null && pv.mtbf!==null ? cu.mtbf - pv.mtbf : null;
       const dL = pw ? lh - lp : null;
       const top  = topCodes(rs, 2);
       const mv   = dlt(rs, ps).filter(x=>Math.abs(x.d) >= 0.5)[0] || null;
@@ -5370,7 +5379,7 @@ function renderWeekly(){
       let vd = 'flat', vt = '보합', why = '';
       if(pv){
         const pM = pv.mttr ? (cu.mttr - pv.mttr)/pv.mttr : 0;
-        const pB = pv.mtbf ? (cu.mtbf - pv.mtbf)/pv.mtbf : 0;
+        const pB = dB!==null && pv.mtbf ? dB/pv.mtbf : 0;
         const TH = 0.03;
         const mBad = pM >  TH, mGood = pM < -TH;   // 수리시간
         const bBad = pB < -TH, bGood = pB >  TH;   // 고장간격
@@ -5396,13 +5405,13 @@ function renderWeekly(){
                             + (top[1] ? ` · ${top[1].code} ${fmt(top[1].h,1)}h/${top[1].n}건` : ''));
       const over = [];
       if(tM && cu.mttr > tM) over.push(`MTTR 목표 초과 ${sg(cu.mttr-tM,2)}`);
-      if(tB && cu.mtbf < tB) over.push(`MTBF 목표 미달 ${fmt(cu.mtbf-tB,2)}`);
+      if(tB && cu.mtbf!==null && cu.mtbf < tB) over.push(`MTBF 목표 미달 ${fmt(cu.mtbf-tB,2)}`);
       if(!L.length) L.push('특이 변동 없음');
 
       return `<div class="ic" style="border-left-color:${CAT_COLOR[c]}">
         <div><span class="nm">${c}</span><span class="vd ${vd}">${vt}</span></div>
         <div class="mt">MTTR ${fmt(cu.mttr,2)}${dM!==null?` (${sg(dM,2)})`:''}
-             · MTBF ${fmt(cu.mtbf,2)}${dB!==null?` (${sg(dB,2)})`:''}
+             · MTBF ${cu.mtbf===null ? '고장 없음' : fmt(cu.mtbf,2)}${dB!==null?` (${sg(dB,2)})`:''}
              · 로스 ${fmt(lh,1)}h${dL!==null?` (${sg(dL,1)}h)`:''} / ${rs.length}건</div>
         <div class="is">· ${L.join('<br>· ')}</div>
       </div>`;
@@ -5424,7 +5433,7 @@ function renderWeekly(){
     if(sub) sub.textContent = `${wk} · PPT ${mdTxt} · ${catLabel(cats6)} 기준 · 계획외 고장(UDT)`;
 
     const aotHead = (md === 'run') ? 'AOT (h)<br><small>=실가동</small>' : 'AOT (h)';
-    const head = ['MC','Ton','PPT (h)','NOT (h)','NOF',aotHead,'MTBF (h)','MTTR (h)','NOR'];
+    const head = ['설비','가공 품목','PPT (h)','NOT (h)','NOF',aotHead,'MTBF (h)','MTTR (h)','NOR'];
     let T = {ppt:0, not:0, nof:0, run:0};
     const body = ALL_MACHINES.concat([...MISSING]).sort((a,b)=>a-b).map(mc=>{
       const R = R0.filter(x=>x.m===mc);
@@ -5463,7 +5472,7 @@ function renderWeekly(){
       '<thead><tr>' + head.map(h=>`<th>${h}</th>`).join('') + '</tr></thead><tbody>' + body + '</tbody>'
       + `<tfoot><tr><td class="mc">TTL</td><td>—</td>
           <td>${fmt(T.ppt,1)}</td><td>${fmt(T.not,1)}</td><td>${cntTxt(T.nof)}</td>
-          <td>${fmt(aotT,1)}</td><td>${fmt(mtbfT,2)}</td><td>${fmt(mttrT,2)}</td>
+          <td>${fmt(aotT,1)}</td><td>${T.nof?fmt(mtbfT,2):'-'}</td><td>${T.nof?fmt(mttrT,2):'-'}</td>
           <td>${T.ppt?fmt(T.not/T.ppt*100,1)+'%':'-'}</td></tr></tfoot>`;
   }
 
@@ -5503,14 +5512,14 @@ function renderWeekly(){
     const fn = document.getElementById('wkCostFilterNote');
     if(fn) fn.textContent = '계획외 고장(UDT) 기준';
 
-    const catList = WK_SUBS.filter(s=>selCats.has(s));      // 표시 순서 고정
+    const catList = ['MC','MCT'], gOf = r => r.m >= 100 ? 'MCT' : 'MC';   // FAC2 : 설비 구분별
     const perW = span.map(w=>{
       const L = fails(LOSS.filter(r=>r.w===w)).filter(inCat);
       const R = RUN.filter(r=>r.w===w);
       const runH = R.reduce((a,x)=>a+x.r,0)/60;
       const lsH  = LOSS.filter(r=>r.w===w).reduce((a,x)=>a+x.l,0)/60;   // 가동률은 항상 전체 로스
       const hByCat = {};
-      catList.forEach(c=>{ hByCat[c] = L.filter(r=>r.s===c).reduce((a,x)=>a+x.l,0)/60; });
+      catList.forEach(c=>{ hByCat[c] = L.filter(r=>gOf(r)===c).reduce((a,x)=>a+x.l,0)/60; });
       return { w:w, h:L.reduce((a,x)=>a+x.l,0)/60, thb:L.reduce((a,x)=>a+cost(x),0), hByCat:hByCat,
                avail:(runH+lsH)>0 ? runH/(runH+lsH)*100 : 0, days:new Set(R.map(x=>x.d)).size||1 };
     });
@@ -5586,9 +5595,8 @@ function renderWeekly(){
 
     /* 계통별 손실비용 */
     const Lw = fails(LOSS.filter(r=>r.w===wk)).filter(inCat);
-    const byS = {}; [...selCats].forEach(s=>byS[s]={thb:0,h:0,n:0});
-    Lw.forEach(r=>{ if(!byS[r.s]) byS[r.s]={thb:0,h:0,n:0};
-      byS[r.s].thb += cost(r); byS[r.s].h += r.l/60; byS[r.s].n++; });
+    const byS = {}; catList.forEach(s=>byS[s]={thb:0,h:0,n:0});
+    Lw.forEach(r=>{ const z = byS[gOf(r)]; z.thb += cost(r); z.h += r.l/60; z.n++; });
     const totS = Object.values(byS).reduce((a,x)=>a+x.thb,0) || 1;
     document.getElementById('wkCostCat').innerHTML = Object.keys(byS)
       .sort((a,b)=>byS[b].thb-byS[a].thb)
@@ -5641,7 +5649,7 @@ function renderWeekly(){
       const mx = Math.max(...sp3.map(w=>row[w]||0), 0);
       return `<tr class="${tot?'':'dead'}">
         <td class="mc">${MCL(m)}${BROKEN.has(m)?' ⚠':''}</td>
-        <td>${MC_TYPE[m]||'-'} Ton</td>
+        <td>${MC_TYPE[m]||'-'}</td>
         <td>${(RT3[m]||0).toFixed(1)}</td>
         ${sp3.map(w=>{
           const v = row[w] || 0;
@@ -5701,9 +5709,10 @@ function renderWeekly(){
   }
 
   /* ---------- ⑨ 계통별 증감 ---------- */
+  { const sc = typAgg(wk), sp = pw ? typAgg(pw) : null;
   const ct = document.getElementById('wkCatTable');
   const totC = WK_SUBS.reduce((a,k)=>a+(sc[k]?sc[k].h:0),0);
-  ct.innerHTML = '<thead><tr><th>계통</th><th>금주 로스</th><th>건수</th><th>전주 로스</th><th>증감</th><th>비중</th></tr></thead><tbody>'+
+  ct.innerHTML = '<thead><tr><th>로스 유형</th><th>금주 로스</th><th>건수</th><th>전주 로스</th><th>증감</th><th>비중</th></tr></thead><tbody>'+
     WK_SUBS.map(k=>{
       const c = sc[k]||{h:0,n:0}, p = sp ? (sp[k]||{h:0,n:0}) : null;
       const d = p ? c.h-p.h : null;
@@ -5717,6 +5726,7 @@ function renderWeekly(){
     `<tr style="background:#f7f9fc;font-weight:700"><td class="l">합계</td><td>${fmt(totC,1)}h</td>`+
     `<td>${WK_SUBS.reduce((a,k)=>a+(sc[k]?sc[k].n:0),0)}</td>`+
     `<td>${sp?fmt(WK_SUBS.reduce((a,k)=>a+(sp[k]?sp[k].h:0),0),1)+'h':'-'}</td><td>–</td><td>100%</td></tr></tbody>`;
+  }
 
   /* ---------- ⑥ F-COST TOP5 ---------- */
   const RT = getRates();
@@ -5767,7 +5777,7 @@ function renderWeekly(){
     if(addSel){
       const rest = ALL_MACHINES.filter(m=>list.indexOf(m)<0);
       addSel.innerHTML = rest.length
-        ? rest.map(m=>`<option value="${m}">${MCL(m)} (${MC_TYPE[m]||'-'} Ton)</option>`).join('')
+        ? rest.map(m=>`<option value="${m}">${MCL(m)} (${MC_TYPE[m]||'-'})</option>`).join('')
         : '<option value="">추가할 설비 없음</option>';
       addSel.disabled = !rest.length;
       if(addBtn){
@@ -5794,7 +5804,7 @@ function renderWeekly(){
     if(sub) sub.textContent = `${wk} 기준 ${list.length}대 · 문제점·진행사항·계획은 주차별로 저장됩니다`;
 
     dt.innerHTML = list.length
-      ? '<thead><tr><th style="width:54px">설비</th><th style="width:44px">Ton</th>'
+      ? '<thead><tr><th style="width:54px">설비</th><th style="width:110px">가공 품목</th>'
         + '<th style="width:84px">최종 가동</th><th style="width:76px">상태</th>'
         + '<th>문제점</th><th>진행사항</th><th>계획</th><th style="width:74px">담당</th>'
         + '<th style="width:112px">복구 예정</th><th class="delcol" style="width:40px">삭제</th></tr></thead><tbody>'
@@ -7409,7 +7419,7 @@ function renderHeroWorst(){
     ? '전체 주차'
     : Array.from(selectedWeeks).sort((a,b)=>weekNum(a)-weekNum(b)).join(', ');
   if(sub) sub.textContent = `${scope} · 계획외 고장(UDT) 기준`
-    + (filtered ? ` · 고장 ${MIN_N}건 이상 설비 대상` : ' · 표본 부족으로 전체 설비 대상')
+    + (filtered ? ` · 고장이 있었던 설비 대상` : ' · 표본 부족으로 전체 설비 대상')
     + ` · MTBF ${mtbfBasisLabel()}`;
 
   const card = (x, rank, kind)=>{
@@ -7534,7 +7544,7 @@ function zoomAttach(){
 
 /* ===== 주간보고 태국어 병기 =====
    한국어 아래에 태국어를 한 줄 덧붙인다. 숫자·계산에는 손대지 않는다. */
-const WK_TH = {"선택": "เลือก", "고장 유형": "ประเภทการเสีย", "워스트 합계": "รวมเครื่องแย่สุด", "전체 설비": "ทุกเครื่อง", "문제 부위 · 원인": "จุดที่มีปัญหา · สาเหตุ", "발생": "เกิดขึ้น", "판정": "ผลตรวจ", "조치 내용": "การแก้ไข", "담당 / 완료일": "ผู้รับผิดชอบ / วันเสร็จ", "가용률": "อัตราความพร้อมใช้งาน (Availability)", "① 주간 요약": "สรุปประจำสัปดาห์", "② 설비별 MTTR / MTBF": "MTTR / MTBF รายเครื่องจักร", "③ 주차별 추이 (MTTR · MTBF · 가동률)": "แนวโน้มรายสัปดาห์ (MTTR · MTBF · อัตราเดินเครื่อง)", "④ 원인분석 워스트 3 및 조치": "วิเคราะห์สาเหตุ 3 อันดับแย่สุด และการแก้ไข", "⑤ 계통별 주차 추이": "แนวโน้มรายสัปดาห์ แยกตามระบบ", "⑥ 설비별 PPT 기준 지표 (NOR / AOT)": "ตัวชี้วัดตามเวลาผลิตตามแผน PPT (NOR / AOT)", "⑦ 로스 비용 현황 (F-COST)": "มูลค่าความสูญเสียจากการหยุดเครื่อง (F-COST)", "⑧ 설비별 주차 손실금액 (THB)": "มูลค่าความสูญเสียรายเครื่อง รายสัปดาห์ (บาท)", "⑨ 계통별 로스 증감 (전주 대비)": "การเปลี่ยนแปลงลอสแยกตามระบบ (เทียบสัปดาห์ก่อน)", "⑩ F-COST 손실비용 TOP 5": "มูลค่าความสูญเสีย 5 อันดับแรก", "⑪ 불가동 설비 현황": "สถานะเครื่องจักรที่หยุดใช้งาน", "⑫ 특이사항 · 익주 계획": "ข้อสังเกต · แผนสัปดาห์หน้า", "⑬ 심층 분석 — 증감 요인분해 · 로스유형 · 개선 우선순위": "⑬ วิเคราะห์เชิงลึก — แยกปัจจัย · ประเภทลอส · ลำดับความสำคัญ", "MTTR (평균 수리시간)": "เวลาซ่อมเฉลี่ยต่อครั้ง", "MTBF (평균 무고장시간)": "เวลาเฉลี่ยระหว่างการเสีย", "가동률": "อัตราการเดินเครื่อง", "로스시간 / 고장횟수": "เวลาลอส / จำนวนครั้งที่เสีย", "F-COST 손실비용": "มูลค่าความสูญเสีย (F-COST)", "금주 손실비용": "มูลค่าความสูญเสียสัปดาห์นี้", "로스시간": "เวลาลอส", "일평균 손실": "ความสูญเสียเฉลี่ยต่อวัน", "기간 누계": "ยอดสะสมในช่วง", "설비별 MTTR (h/건)": "MTTR รายเครื่องจักร (ชม./ครั้ง)", "설비별 MTBF (h/건)": "MTBF รายเครื่องจักร (ชม./ครั้ง)", "계통별 MTTR (h/건) — 낮을수록 좋음": "MTTR แยกตามระบบ (ยิ่งน้อยยิ่งดี)", "계통별 MTBF (h/건) — 높을수록 좋음": "MTBF แยกตามระบบ (ยิ่งมากยิ่งดี)", "주차별 로스시간 · 손실비용": "เวลาลอส · มูลค่าความสูญเสีย รายสัปดาห์", "계통별 손실비용 (금주)": "มูลค่าความสูญเสียแยกตามระบบ (สัปดาห์นี้)", "설비 워스트 (손실금액 TOP 10)": "10 อันดับเครื่องจักรที่สูญเสียสูงสุด", "MTTR 워스트 — 수리시간이 긴 설비": "MTTR แย่สุด — เครื่องที่ใช้เวลาซ่อมนาน", "MTBF 워스트 — 고장이 잦은 설비": "MTBF แย่สุด — เครื่องที่เสียบ่อย", "설비": "เครื่องจักร", "상태": "สถานะ", "문제점": "ปัญหา", "진행사항": "ความคืบหน้า", "계획": "แผนงาน", "담당": "ผู้รับผิดชอบ", "복구 예정": "กำหนดแล้วเสร็จ", "삭제": "ลบ", "주차": "สัปดาห์", "최종 가동": "เดินเครื่องล่าสุด", "계통": "ระบบ", "금주 로스": "ลอสสัปดาห์นี้", "건수": "จำนวนครั้ง", "전주 로스": "ลอสสัปดาห์ก่อน", "증감": "เปลี่ยนแปลง", "비중": "สัดส่วน", "순위": "อันดับ", "합계": "รวม", "주간 합계": "รวมทั้งสัปดาห์", "손실비용 (THB)": "มูลค่าความสูญเสีย (บาท)", "실가동률": "อัตราเดินเครื่องจริง", "고장정지시간": "เวลาหยุดเพราะเสีย", "계획생산시간": "เวลาผลิตตามแผน", "설비고장횟수": "จำนวนครั้งที่เครื่องเสีย", "보고 주차": "สัปดาห์ที่รายงาน", "작성": "ผู้จัดทำ", "차수": "ครั้งที่", "부서": "แผนก", "인쇄 / PDF 저장": "พิมพ์ / บันทึก PDF", "집계 계통": "ระบบที่นำมารวม", "주차 범위": "ช่วงสัปดาห์", "누계 시작": "เริ่มสะสม", "설비 추가": "เพิ่มเครื่องจักร", "이력": "ประวัติ", "지움": "ล้างข้อมูล", "＋ 추가": "＋ เพิ่ม", "해제": "ยกเลิก", "⤢ 확대": "⤢ ขยาย", "전 주차 보기": "ดูทุกสัปดาห์", "기록 있는 주차만": "เฉพาะสัปดาห์ที่มีบันทึก", "전체 로스": "ลอสทั้งหมด", "금형": "แม่พิมพ์", "설비-전기": "เครื่องจักร-ไฟฟ้า", "설비-라인": "เครื่องจักร-ไลน์", "관리": "บริหารจัดการ", "전체 (공무팀)": "ทั้งหมด (ฝ่ายซ่อมบำรุง)", "불가동": "หยุดใช้งาน", "수리중": "กำลังซ่อม", "부품 대기": "รออะไหล่", "외주 수리": "ส่งซ่อมภายนอก", "복구 완료": "ซ่อมเสร็จแล้ว", "미정": "ยังไม่กำหนด", "날짜 지정": "ระบุวันที่", "조치 내용 / 담당": "การแก้ไข / ผู้รับผิดชอบ", "고장 내용 / 원인": "อาการเสีย / สาเหตุ", "조치 진행 상황": "ความคืบหน้าการแก้ไข", "향후 계획 / 대책": "แผนงาน / มาตรการต่อไป"};
+const WK_TH = {"선택": "เลือก", "고장 유형": "ประเภทการเสีย", "워스트 합계": "รวมเครื่องแย่สุด", "전체 설비": "ทุกเครื่อง", "문제 부위 · 원인": "จุดที่มีปัญหา · สาเหตุ", "발생": "เกิดขึ้น", "판정": "ผลตรวจ", "조치 내용": "การแก้ไข", "담당 / 완료일": "ผู้รับผิดชอบ / วันเสร็จ", "가용률": "อัตราความพร้อมใช้งาน (Availability)", "① 주간 요약": "สรุปประจำสัปดาห์", "② 설비별 MTTR / MTBF": "MTTR / MTBF รายเครื่องจักร", "③ 주차별 추이 (MTTR · MTBF · 가동률)": "แนวโน้มรายสัปดาห์ (MTTR · MTBF · อัตราเดินเครื่อง)", "④ 원인분석 워스트 3 및 조치": "วิเคราะห์สาเหตุ 3 อันดับแย่สุด และการแก้ไข", "⑤ MC · MCT 주차 추이": "แนวโน้มรายสัปดาห์ แยกตามระบบ", "⑥ 설비별 PPT 기준 지표 (NOR / AOT)": "ตัวชี้วัดตามเวลาผลิตตามแผน PPT (NOR / AOT)", "⑦ 로스 비용 현황 (F-COST)": "มูลค่าความสูญเสียจากการหยุดเครื่อง (F-COST)", "⑧ 설비별 주차 손실금액 (THB)": "มูลค่าความสูญเสียรายเครื่อง รายสัปดาห์ (บาท)", "⑨ 로스 유형별 증감 (전체 로스 · 전주 대비)": "การเปลี่ยนแปลงลอสแยกตามระบบ (เทียบสัปดาห์ก่อน)", "⑩ F-COST 손실비용 TOP 5": "มูลค่าความสูญเสีย 5 อันดับแรก", "⑪ 불가동 설비 현황": "สถานะเครื่องจักรที่หยุดใช้งาน", "⑫ 특이사항 · 익주 계획": "ข้อสังเกต · แผนสัปดาห์หน้า", "⑬ 심층 분석 — 증감 요인분해 · 로스유형 · 개선 우선순위": "⑬ วิเคราะห์เชิงลึก — แยกปัจจัย · ประเภทลอส · ลำดับความสำคัญ", "MTTR (평균 수리시간)": "เวลาซ่อมเฉลี่ยต่อครั้ง", "MTBF (평균 무고장시간)": "เวลาเฉลี่ยระหว่างการเสีย", "가동률": "อัตราการเดินเครื่อง", "로스시간 / 고장횟수": "เวลาลอส / จำนวนครั้งที่เสีย", "F-COST 손실비용": "มูลค่าความสูญเสีย (F-COST)", "금주 손실비용": "มูลค่าความสูญเสียสัปดาห์นี้", "로스시간": "เวลาลอส", "일평균 손실": "ความสูญเสียเฉลี่ยต่อวัน", "기간 누계": "ยอดสะสมในช่วง", "설비별 MTTR (h/건)": "MTTR รายเครื่องจักร (ชม./ครั้ง)", "설비별 MTBF (h/건)": "MTBF รายเครื่องจักร (ชม./ครั้ง)", "계통별 MTTR (h/건) — 낮을수록 좋음": "MTTR แยกตามระบบ (ยิ่งน้อยยิ่งดี)", "계통별 MTBF (h/건) — 높을수록 좋음": "MTBF แยกตามระบบ (ยิ่งมากยิ่งดี)", "주차별 로스시간 · 손실비용": "เวลาลอส · มูลค่าความสูญเสีย รายสัปดาห์", "MC · MCT 손실비용 (금주)": "มูลค่าความสูญเสียแยกตามระบบ (สัปดาห์นี้)", "설비 워스트 (손실금액 TOP 10)": "10 อันดับเครื่องจักรที่สูญเสียสูงสุด", "MTTR 워스트 — 수리시간이 긴 설비": "MTTR แย่สุด — เครื่องที่ใช้เวลาซ่อมนาน", "MTBF 워스트 — 고장이 잦은 설비": "MTBF แย่สุด — เครื่องที่เสียบ่อย", "설비": "เครื่องจักร", "상태": "สถานะ", "문제점": "ปัญหา", "진행사항": "ความคืบหน้า", "계획": "แผนงาน", "담당": "ผู้รับผิดชอบ", "복구 예정": "กำหนดแล้วเสร็จ", "삭제": "ลบ", "주차": "สัปดาห์", "최종 가동": "เดินเครื่องล่าสุด", "계통": "ระบบ", "금주 로스": "ลอสสัปดาห์นี้", "건수": "จำนวนครั้ง", "전주 로스": "ลอสสัปดาห์ก่อน", "증감": "เปลี่ยนแปลง", "비중": "สัดส่วน", "순위": "อันดับ", "합계": "รวม", "주간 합계": "รวมทั้งสัปดาห์", "손실비용 (THB)": "มูลค่าความสูญเสีย (บาท)", "실가동률": "อัตราเดินเครื่องจริง", "고장정지시간": "เวลาหยุดเพราะเสีย", "계획생산시간": "เวลาผลิตตามแผน", "설비고장횟수": "จำนวนครั้งที่เครื่องเสีย", "보고 주차": "สัปดาห์ที่รายงาน", "작성": "ผู้จัดทำ", "차수": "ครั้งที่", "부서": "แผนก", "인쇄 / PDF 저장": "พิมพ์ / บันทึก PDF", "집계 계통": "ระบบที่นำมารวม", "주차 범위": "ช่วงสัปดาห์", "누계 시작": "เริ่มสะสม", "설비 추가": "เพิ่มเครื่องจักร", "이력": "ประวัติ", "지움": "ล้างข้อมูล", "＋ 추가": "＋ เพิ่ม", "해제": "ยกเลิก", "⤢ 확대": "⤢ ขยาย", "전 주차 보기": "ดูทุกสัปดาห์", "기록 있는 주차만": "เฉพาะสัปดาห์ที่มีบันทึก", "전체 로스": "ลอสทั้งหมด", "지그·피더": "จิ๊ก·ฟีดเดอร์", "설비고장": "เครื่องเสีย", "공구·셋업": "ทูล·เซ็ตอัพ", "검사·대기": "ตรวจ·รอ", "전체 (공무팀)": "ทั้งหมด (ฝ่ายซ่อมบำรุง)", "불가동": "หยุดใช้งาน", "수리중": "กำลังซ่อม", "부품 대기": "รออะไหล่", "외주 수리": "ส่งซ่อมภายนอก", "복구 완료": "ซ่อมเสร็จแล้ว", "미정": "ยังไม่กำหนด", "날짜 지정": "ระบุวันที่", "조치 내용 / 담당": "การแก้ไข / ผู้รับผิดชอบ", "고장 내용 / 원인": "อาการเสีย / สาเหตุ", "조치 진행 상황": "ความคืบหน้าการแก้ไข", "향후 계획 / 대책": "แผนงาน / มาตรการต่อไป"};
 const WK_TH_KEYS = Object.keys(WK_TH).sort((a,b)=>b.length-a.length);
 let WK_TH_ON = true;
 try{ WK_TH_ON = (localStorage.getItem('stc_wk_th') !== '0'); }catch(e){}
@@ -7621,17 +7631,18 @@ function wkThApply(){
 /* ===== 주간보고 언어 전환 (한국어 ↔ ไทย) =====
    숫자·계산은 그대로 두고, 화면에 그려진 한국어 문구만 태국어로 바꾼다.
    화면은 항상 한국어로 그린 뒤 번역하므로 값이 어긋날 일이 없다. */
-const TH_UI = [["실가용률=가동시간÷PPT", "อัตราความพร้อมใช้งานจริง = เวลาเดินเครื่อง÷PPT"], ["실가용률", "อัตราความพร้อมใช้งานจริง"], ["혼조 · 악화 우세", "ผสม · แย่ลงมากกว่า"], ["혼조 · 개선 우세", "ผสม · ดีขึ้นมากกว่า"], ["설비보전 MTTR / MTBF 주간 보고서", "รายงาน MTTR / MTBF ประจำสัปดาห์"], ["설비보전 MTTR / MTBF 일일 보고서", "รายงาน MTTR / MTBF ประจำวัน"], ["설비보전 MTTR / MTBF 월간 보고서", "รายงาน MTTR / MTBF ประจำเดือน"], ["FAC2 MCT · 공무팀", "ไดคาสติ้ง DC1~DC23 · แผนกซ่อมบำรุง"], ["발행", "วันที่ออก"], ["3. 액션 및 PM 플랜", "3. แผนงาน และแผน PM"], ["↺ 일정 자동 배정", "↺ จัดตาราง PM อัตโนมัติ"], ["점검 결과 · 조치 내용", "ผลการตรวจ · การแก้ไข"], ["PM 예정일", "วันที่ทำ PM"], ["미점검", "ยังไม่ตรวจ"], ["조치완료", "แก้ไขเสร็จ"], ["가동 없음", "ไม่เดินเครื่อง"], ["2. 워스트 설비 · 고장 유형 정리 (설비-전기)", "2. สรุปเครื่องแย่สุด · ประเภทการเสีย (เครื่องจักร-ไฟฟ้า)"], ["3. 액션 — 수평전개 점검표", "3. แผนงาน — ตารางตรวจขยายผลทุกเครื่อง"], ["가용률", "อัตราความพร้อมใช้งาน (Availability)"], ["주차만 바꾸면 숫자·차트·코멘트가 전부 자동으로 다시 계산됩니다 · 조치/특이사항 입력은 주차별로 저장됩니다", "เปลี่ยนสัปดาห์แล้ว ตัวเลข กราฟ คำอธิบายจะคำนวณใหม่อัตโนมัติ · การแก้ไขและหมายเหตุบันทึกแยกตามสัปดาห์"], ["불가동 설비 조치 현황, PM 진행, 익주 계획 등을 입력하세요 (주차별로 저장됩니다)", "กรอกสถานะการแก้ไขเครื่องที่หยุด การทำ PM และแผนสัปดาห์หน้า (บันทึกแยกตามสัปดาห์)"], ["⑥ 설비별 PPT 기준 지표 (NOR / AOT)", "⑥ ตัวชี้วัดตามเกณฑ์ PPT แยกตามเครื่อง (NOR / AOT)"], ["이 보고서의 가동률과 OEE 가동률은 분모가 다릅니다", "อัตราเดินเครื่องในรายงานนี้กับของ OEE ใช้ตัวหารต่างกัน"], ["③ 주차별 추이 (MTTR · MTBF · 가동률)", "③ แนวโน้มรายสัปดาห์ (MTTR · MTBF · อัตราเดินเครื่อง)"], ["오른쪽에서 주차를 추가하거나 위 표에 입력하세요", "เพิ่มสัปดาห์จากด้านขวา หรือกรอกในตารางด้านบน"], ["계통별 MTTR (h/건) — 낮을수록 좋음", "MTTR ตามกลุ่มงาน (ชม./ครั้ง) — ยิ่งต่ำยิ่งดี"], ["계통별 MTBF (h/건) — 높을수록 좋음", "MTBF ตามกลุ่มงาน (ชม./ครั้ง) — ยิ่งสูงยิ่งดี"], ["계통 로스만 NOT·NOF 에 반영했습니다", "นับเฉพาะความสูญเสียของกลุ่มงานนี้ใน NOT·NOF"], ["문제점·진행사항·계획은 주차별로 저장됩니다", "ปัญหา ความคืบหน้า แผนงาน บันทึกแยกตามสัปดาห์"], ["계획생산시간 PPT (시트 계획시간_분)", "เวลาผลิตตามแผน PPT (จากชีต)"], ["설비별 M/C Rate(THB/분) 적용", "ใช้ M/C Rate ของแต่ละเครื่อง (THB/นาที)"], ["MTTR 워스트 — 수리시간이 긴 설비", "MTTR แย่สุด — เครื่องที่ใช้เวลาซ่อมนาน"], ["가동시간 ÷ (가동시간 + 로스시간)", "เวลาเดินเครื่อง ÷ (เวลาเดินเครื่อง + เวลาสูญเสีย)"], ["MTBF 워스트 — 고장이 잦은 설비", "MTBF แย่สุด — เครื่องที่เสียบ่อย"], ["PPT 는 설비 기준이라 그대로입니다", "PPT คิดตามเครื่องจึงไม่เปลี่ยน"], ["설비 워스트 (손실금액 TOP 10)", "เครื่องแย่สุด (ค่าความสูญเสีย 10 อันดับ)"], ["⑦ 로스 비용 현황 (F-COST)", "⑦ สถานะค่าความสูญเสีย (F-COST)"], ["⑧ 설비별 주차 손실금액 (THB)", "⑧ ค่าความสูญเสียรายสัปดาห์แยกตามเครื่อง (THB)"], ["⑨ 계통별 로스 증감 (전주 대비)", "⑨ ความสูญเสียตามกลุ่มงาน (เทียบสัปดาห์ก่อน)"], ["⑩ F-COST 손실비용 TOP 5", "⑩ ค่าความสูญเสีย F-COST 5 อันดับแรก"], ["막대를 누르면 그 설비만 강조됩니다", "กดที่แท่งกราฟเพื่อเน้นเฉพาะเครื่องนั้น"], ["붉은 숫자 = 그 설비의 최대 주차", "ตัวเลขสีแดง = สัปดาห์ที่สูงสุดของเครื่องนั้น"], ["가동시간 ÷ 계획생산시간(PPT)", "เวลาเดินเครื่อง ÷ เวลาผลิตตามแผน (PPT)"], ["주차를 누르면 그 주만 강조됩니다", "กดที่สัปดาห์เพื่อเน้นเฉพาะสัปดาห์นั้น"], ["전체 로스 기준 (전 주차 흐름)", "เกณฑ์ความสูญเสียทั้งหมด (ทุกสัปดาห์)"], ["② 설비별 MTTR / MTBF", "② MTTR / MTBF แยกตามเครื่อง"], ["④ 원인분석 워스트 3 및 조치", "④ วิเคราะห์สาเหตุ 3 อันดับแย่สุด และการแก้ไข"], ["등록된 불가동 설비가 없습니다", "ยังไม่มีเครื่องที่หยุดใช้งานในรายการ"], ["MTBF (평균 무고장시간)", "MTBF (เวลาเฉลี่ยระหว่างการเสีย)"], ["로스시간 (전체 로스 기준)", "เวลาสูญเสีย (เกณฑ์ความสูญเสียทั้งหมด)"], ["주차별 로스시간 · 손실비용", "เวลาสูญเสีย · ค่าความสูญเสีย รายสัปดาห์"], ["설비별 M/C Rate 적용", "ใช้ M/C Rate ของแต่ละเครื่อง"], ["어느 주차든 바로 입력됩니다", "กรอกได้ทุกสัปดาห์ทันที"], ["⑫ 특이사항 · 익주 계획", "⑫ หมายเหตุ · แผนสัปดาห์หน้า"], ["MTTR (평균 수리시간)", "MTTR (เวลาซ่อมเฉลี่ย)"], ["설비별 MTTR (h/건)", "MTTR แยกตามเครื่อง (ชม./ครั้ง)"], ["설비별 MTBF (h/건)", "MTBF แยกตามเครื่อง (ชม./ครั้ง)"], ["고장 5건 이상 설비 대상", "เฉพาะเครื่องที่เสียตั้งแต่ 5 ครั้งขึ้นไป"], ["실가동률=가동시간÷PPT", "อัตราเดินเครื่องจริง = เวลาเดินเครื่อง÷PPT"], ["계통별 손실비용 (금주)", "ค่าความสูญเสียตามกลุ่มงาน (สัปดาห์นี้)"], ["위에서 설비를 추가하세요", "เพิ่มเครื่องจากด้านบน"], ["기록된 주차가 없습니다", "ยังไม่มีสัปดาห์ที่บันทึก"], ["인쇄 / PDF 저장", "พิมพ์ / บันทึก PDF"], ["⑤ 계통별 주차 추이", "⑤ แนวโน้มรายสัปดาห์ตามกลุ่มงาน"], ["⑪ 불가동 설비 현황", "⑪ สถานะเครื่องจักรที่หยุดใช้งาน"], ["로스시간 / 고장횟수", "เวลาสูญเสีย / จำนวนครั้งที่เสีย"], ["F-COST 손실비용", "ค่าความสูญเสีย F-COST"], ["M/C Rate 적용", "ใช้ M/C Rate"], ["해당 주차 로스 없음", "สัปดาห์นี้ไม่มีความสูญเสีย"], ["지울 기록이 없습니다", "ไม่มีบันทึกให้ลบ"], ["조치 내용 / 담당", "รายละเอียดการแก้ไข / ผู้รับผิดชอบ"], ["PPT=계획생산시간", "PPT = เวลาผลิตตามแผน"], ["NOT=고장정지시간", "NOT = เวลาหยุดเพราะเสีย"], ["NOF=설비고장횟수", "NOF = จำนวนครั้งที่เครื่องเสีย"], ["손실비용 (THB)", "ค่าความสูญเสีย (THB)"], ["향후 계획 / 대책", "แผนงาน / มาตรการ"], ["고장 내용 / 원인", "อาการเสีย / สาเหตุ"], ["공무팀 / 작성자", "แผนกซ่อมบำรุง / ผู้จัดทำ"], ["가동률 ⓘ 계산식", "อัตราเดินเครื่อง ⓘ สูตรคำนวณ"], ["선택 계통만 집계", "รวมเฉพาะกลุ่มงานที่เลือก"], ["기록 있는 주차만", "เฉพาะสัปดาห์ที่มีบันทึก"], ["로데이터 주차 열", "คอลัมน์สัปดาห์ในข้อมูลดิบ"], ["사내 기준 수~화", "เกณฑ์บริษัท พุธ~อังคาร"], ["전체 (공무팀)", "ทั้งหมด (ซ่อมบำรุง)"], ["주간보고 가동률", "อัตราเดินเครื่องของรายงานสัปดาห์"], ["전주 대비 증감", "เพิ่ม/ลด เทียบสัปดาห์ก่อน"], ["특이 변동 없음", "ไม่มีการเปลี่ยนแปลงผิดปกติ"], ["조치 진행 상황", "ความคืบหน้าการแก้ไข"], ["로스행 자동집계", "รวมอัตโนมัติจากแถวความสูญเสีย"], ["① 주간 요약", "① สรุปประจำสัปดาห์"], ["OEE 가동률", "อัตราเดินเครื่องแบบ OEE"], ["주간보고 기준", "เกณฑ์รายงานสัปดาห์"], ["두 값의 차이", "ผลต่างของสองค่า"], ["실적 계획시간", "เวลาตามแผนจริง"], ["금주 손실비용", "ค่าความสูญเสียสัปดาห์นี้"], ["전 주차 보기", "ดูทุกสัปดาห์"], ["선택 계통만", "เฉพาะกลุ่มงานที่เลือก"], ["일평균 손실", "ความสูญเสียเฉลี่ยต่อวัน"], ["주차별 이력", "ประวัติรายสัปดาห์"], ["보고 주차", "สัปดาห์ที่รายงาน"], ["예: 4차", "เช่น ครั้งที่ 4"], ["가동+로스", "เดินเครื่อง+สูญเสีย"], ["집계 계통", "กลุ่มงานที่รวม"], ["전체 로스", "ความสูญเสียทั้งหมด"], ["설비-전기", "เครื่องจักร-ไฟฟ้า"], ["설비-라인", "เครื่องจักร-ไลน์"], ["계획외 고장(UDT) · 실가동시간 기준", "เกณฑ์: เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง"], ["계획외 고장(UDT) 기준", "เกณฑ์: เครื่องเสียนอกแผน (UDT)"], ["전 주차 흐름", "แนวโน้มทุกสัปดาห์"], ["전체 계통", "ทุกกลุ่มงาน"], ["주차 범위", "ช่วงสัปดาห์"], ["초과 적색", "เกินเป้า = สีแดง"], ["미달 적색", "ต่ำกว่าเป้า = สีแดง"], ["목표 대비", "เทียบเป้าหมาย"], ["목표 달성", "บรรลุเป้าหมาย"], ["오른쪽 끝", "ปลายด้านขวา"], ["전주 대비", "เทียบสัปดาห์ก่อน"], ["금주 최다", "มากสุดสัปดาห์นี้"], ["기간 누계", "ยอดสะสมช่วงนี้"], ["누계 시작", "เริ่มสะสมจาก"], ["금주 로스", "สูญเสียสัปดาห์นี้"], ["전주 로스", "สูญเสียสัปดาห์ก่อน"], ["주간 합계", "รวมทั้งสัปดาห์"], ["최종 가동", "เดินเครื่องล่าสุด"], ["금주 가동", "เดินเครื่องสัปดาห์นี้"], ["복구 예정", "กำหนดซ่อมเสร็จ"], ["날짜 지정", "ระบุวันที่"], ["설비 추가", "เพิ่มเครื่อง"], ["주차 추가", "เพิ่มสัปดาห์"], ["부품 대기", "รอชิ้นส่วน"], ["외주 수리", "ส่งซ่อมภายนอก"], ["복구 완료", "ซ่อมเสร็จแล้ว"], ["기록 없음", "ไม่มีบันทึก"], ["전주 동일", "เท่าสัปดาห์ก่อน"], ["전주 없음", "ไม่มีสัปดาห์ก่อน"], ["가동시간", "เวลาเดินเครื่อง"], ["가동중단", "หยุดเดินเครื่อง"], ["실가동률", "อัตราเดินเครื่องจริง"], ["손실비용", "ค่าความสูญเสีย"], ["로스시간", "เวลาสูญเสีย"], ["진행사항", "ความคืบหน้า"], ["주 경과", "สัปดาห์ที่ผ่านไป"], ["최소정지", "หยุดขั้นต่ำ"], ["자동집계", "รวมอัตโนมัติ"], ["개 주차", "สัปดาห์"], ["일 기준", "ตามจำนวนวัน"], ["작성일", "วันที่จัดทำ"], ["계산식", "สูตรคำนวณ"], ["계통별", "ตามกลุ่มงาน"], ["가동률", "อัตราเดินเครื่อง"], ["워스트", "แย่สุด"], ["전주비", "เทียบสัปดาห์ก่อน"], ["불가동", "หยุดใช้งาน"], ["수리중", "กำลังซ่อม"], ["문제점", "ปัญหา"], ["미완료", "ยังไม่เสร็จ"], ["h/건", "ชม./ครั้ง"], ["차수", "ครั้งที่"], ["작성", "ผู้จัดทำ"], ["부서", "แผนก"], ["닫기", "ปิด"], ["계통", "กลุ่มงาน"], ["금형", "แม่พิมพ์"], ["관리", "บริหารจัดการ"], ["해제", "ยกเลิก"], ["확대", "ขยาย"], ["목표", "เป้าหมาย"], ["증가", "เพิ่มขึ้น"], ["감소", "ลดลง"], ["개선", "ดีขึ้น"], ["악화", "แย่ลง"], ["보합", "ทรงตัว"], ["일괄", "แบบเหมารวม"], ["결번", "หมายเลขว่าง"], ["순위", "ลำดับ"], ["증감", "เพิ่ม/ลด"], ["비중", "สัดส่วน"], ["합계", "รวม"], ["담당", "ผู้รับผิดชอบ"], ["계획", "แผนงาน"], ["상태", "สถานะ"], ["미정", "ยังไม่กำหนด"], ["이력", "ประวัติ"], ["지움", "ล้าง"], ["삭제", "ลบ"], ["추가", "เพิ่ม"], ["원천", "แหล่งข้อมูล"], ["기준", "เกณฑ์"], ["주차", "สัปดาห์"], ["설비", "เครื่องจักร"], ["로스", "ความสูญเสีย"], ["가동", "เดินเครื่อง"], ["건수", "จำนวนครั้ง"], ["고장", "เสีย"], ["대상", "เป้าหมาย"], ["전체", "ทั้งหมด"], ["기록", "บันทึก"], ["금주", "สัปดาห์นี้"], ["선택", "เลือก"], ["건", "ครั้ง"], ["대", "เครื่อง"]];
+const TH_UI = [["실가용률=가동시간÷PPT", "อัตราความพร้อมใช้งานจริง = เวลาเดินเครื่อง÷PPT"], ["실가용률", "อัตราความพร้อมใช้งานจริง"], ["혼조 · 악화 우세", "ผสม · แย่ลงมากกว่า"], ["혼조 · 개선 우세", "ผสม · ดีขึ้นมากกว่า"], ["설비보전 MTTR / MTBF 주간 보고서", "รายงาน MTTR / MTBF ประจำสัปดาห์"], ["설비보전 MTTR / MTBF 일일 보고서", "รายงาน MTTR / MTBF ประจำวัน"], ["설비보전 MTTR / MTBF 월간 보고서", "รายงาน MTTR / MTBF ประจำเดือน"], ["FAC2 MC · MCT · 공무팀", "ไดคาสติ้ง แผนกซ่อมบำรุง"], ["발행", "วันที่ออก"], ["3. 액션 및 PM 플랜", "3. แผนงาน และแผน PM"], ["↺ 일정 자동 배정", "↺ จัดตาราง PM อัตโนมัติ"], ["점검 결과 · 조치 내용", "ผลการตรวจ · การแก้ไข"], ["PM 예정일", "วันที่ทำ PM"], ["미점검", "ยังไม่ตรวจ"], ["조치완료", "แก้ไขเสร็จ"], ["가동 없음", "ไม่เดินเครื่อง"], ["2. 워스트 설비 · 고장 유형 정리 (설비고장)", "2. สรุปเครื่องแย่สุด · ประเภทการเสีย (เครื่องเสีย)"], ["3. 액션 — 수평전개 점검표", "3. แผนงาน — ตารางตรวจขยายผลทุกเครื่อง"], ["가용률", "อัตราความพร้อมใช้งาน (Availability)"], ["주차만 바꾸면 숫자·차트·코멘트가 전부 자동으로 다시 계산됩니다 · 조치/특이사항 입력은 주차별로 저장됩니다", "เปลี่ยนสัปดาห์แล้ว ตัวเลข กราฟ คำอธิบายจะคำนวณใหม่อัตโนมัติ · การแก้ไขและหมายเหตุบันทึกแยกตามสัปดาห์"], ["불가동 설비 조치 현황, PM 진행, 익주 계획 등을 입력하세요 (주차별로 저장됩니다)", "กรอกสถานะการแก้ไขเครื่องที่หยุด การทำ PM และแผนสัปดาห์หน้า (บันทึกแยกตามสัปดาห์)"], ["⑥ 설비별 PPT 기준 지표 (NOR / AOT)", "⑥ ตัวชี้วัดตามเกณฑ์ PPT แยกตามเครื่อง (NOR / AOT)"], ["이 보고서의 가동률과 OEE 가동률은 분모가 다릅니다", "อัตราเดินเครื่องในรายงานนี้กับของ OEE ใช้ตัวหารต่างกัน"], ["③ 주차별 추이 (MTTR · MTBF · 가동률)", "③ แนวโน้มรายสัปดาห์ (MTTR · MTBF · อัตราเดินเครื่อง)"], ["오른쪽에서 주차를 추가하거나 위 표에 입력하세요", "เพิ่มสัปดาห์จากด้านขวา หรือกรอกในตารางด้านบน"], ["계통별 MTTR (h/건) — 낮을수록 좋음", "MTTR ตามกลุ่มงาน (ชม./ครั้ง) — ยิ่งต่ำยิ่งดี"], ["계통별 MTBF (h/건) — 높을수록 좋음", "MTBF ตามกลุ่มงาน (ชม./ครั้ง) — ยิ่งสูงยิ่งดี"], ["계통 로스만 NOT·NOF 에 반영했습니다", "นับเฉพาะความสูญเสียของกลุ่มงานนี้ใน NOT·NOF"], ["문제점·진행사항·계획은 주차별로 저장됩니다", "ปัญหา ความคืบหน้า แผนงาน บันทึกแยกตามสัปดาห์"], ["계획생산시간 PPT (시트 계획시간_분)", "เวลาผลิตตามแผน PPT (จากชีต)"], ["설비별 M/C Rate(THB/분) 적용", "ใช้ M/C Rate ของแต่ละเครื่อง (THB/นาที)"], ["MTTR 워스트 — 수리시간이 긴 설비", "MTTR แย่สุด — เครื่องที่ใช้เวลาซ่อมนาน"], ["가동시간 ÷ (가동시간 + 로스시간)", "เวลาเดินเครื่อง ÷ (เวลาเดินเครื่อง + เวลาสูญเสีย)"], ["MTBF 워스트 — 고장이 잦은 설비", "MTBF แย่สุด — เครื่องที่เสียบ่อย"], ["PPT 는 설비 기준이라 그대로입니다", "PPT คิดตามเครื่องจึงไม่เปลี่ยน"], ["설비 워스트 (손실금액 TOP 10)", "เครื่องแย่สุด (ค่าความสูญเสีย 10 อันดับ)"], ["⑦ 로스 비용 현황 (F-COST)", "⑦ สถานะค่าความสูญเสีย (F-COST)"], ["⑧ 설비별 주차 손실금액 (THB)", "⑧ ค่าความสูญเสียรายสัปดาห์แยกตามเครื่อง (THB)"], ["⑨ 로스 유형별 증감 (전체 로스 · 전주 대비)", "⑨ ความสูญเสียตามกลุ่มงาน (เทียบสัปดาห์ก่อน)"], ["⑩ F-COST 손실비용 TOP 5", "⑩ ค่าความสูญเสีย F-COST 5 อันดับแรก"], ["막대를 누르면 그 설비만 강조됩니다", "กดที่แท่งกราฟเพื่อเน้นเฉพาะเครื่องนั้น"], ["붉은 숫자 = 그 설비의 최대 주차", "ตัวเลขสีแดง = สัปดาห์ที่สูงสุดของเครื่องนั้น"], ["가동시간 ÷ 계획생산시간(PPT)", "เวลาเดินเครื่อง ÷ เวลาผลิตตามแผน (PPT)"], ["주차를 누르면 그 주만 강조됩니다", "กดที่สัปดาห์เพื่อเน้นเฉพาะสัปดาห์นั้น"], ["전체 로스 기준 (전 주차 흐름)", "เกณฑ์ความสูญเสียทั้งหมด (ทุกสัปดาห์)"], ["② 설비별 MTTR / MTBF", "② MTTR / MTBF แยกตามเครื่อง"], ["④ 원인분석 워스트 3 및 조치", "④ วิเคราะห์สาเหตุ 3 อันดับแย่สุด และการแก้ไข"], ["등록된 불가동 설비가 없습니다", "ยังไม่มีเครื่องที่หยุดใช้งานในรายการ"], ["MTBF (평균 무고장시간)", "MTBF (เวลาเฉลี่ยระหว่างการเสีย)"], ["로스시간 (전체 로스 기준)", "เวลาสูญเสีย (เกณฑ์ความสูญเสียทั้งหมด)"], ["주차별 로스시간 · 손실비용", "เวลาสูญเสีย · ค่าความสูญเสีย รายสัปดาห์"], ["설비별 M/C Rate 적용", "ใช้ M/C Rate ของแต่ละเครื่อง"], ["어느 주차든 바로 입력됩니다", "กรอกได้ทุกสัปดาห์ทันที"], ["⑫ 특이사항 · 익주 계획", "⑫ หมายเหตุ · แผนสัปดาห์หน้า"], ["MTTR (평균 수리시간)", "MTTR (เวลาซ่อมเฉลี่ย)"], ["설비별 MTTR (h/건)", "MTTR แยกตามเครื่อง (ชม./ครั้ง)"], ["설비별 MTBF (h/건)", "MTBF แยกตามเครื่อง (ชม./ครั้ง)"], ["고장 5건 이상 설비 대상", "เฉพาะเครื่องที่เสียตั้งแต่ 5 ครั้งขึ้นไป"], ["실가동률=가동시간÷PPT", "อัตราเดินเครื่องจริง = เวลาเดินเครื่อง÷PPT"], ["MC · MCT 손실비용 (금주)", "ค่าความสูญเสียตามกลุ่มงาน (สัปดาห์นี้)"], ["위에서 설비를 추가하세요", "เพิ่มเครื่องจากด้านบน"], ["기록된 주차가 없습니다", "ยังไม่มีสัปดาห์ที่บันทึก"], ["인쇄 / PDF 저장", "พิมพ์ / บันทึก PDF"], ["⑤ MC · MCT 주차 추이", "⑤ แนวโน้มรายสัปดาห์ตามกลุ่มงาน"], ["⑪ 불가동 설비 현황", "⑪ สถานะเครื่องจักรที่หยุดใช้งาน"], ["로스시간 / 고장횟수", "เวลาสูญเสีย / จำนวนครั้งที่เสีย"], ["F-COST 손실비용", "ค่าความสูญเสีย F-COST"], ["M/C Rate 적용", "ใช้ M/C Rate"], ["해당 주차 로스 없음", "สัปดาห์นี้ไม่มีความสูญเสีย"], ["지울 기록이 없습니다", "ไม่มีบันทึกให้ลบ"], ["조치 내용 / 담당", "รายละเอียดการแก้ไข / ผู้รับผิดชอบ"], ["PPT=계획생산시간", "PPT = เวลาผลิตตามแผน"], ["NOT=고장정지시간", "NOT = เวลาหยุดเพราะเสีย"], ["NOF=설비고장횟수", "NOF = จำนวนครั้งที่เครื่องเสีย"], ["손실비용 (THB)", "ค่าความสูญเสีย (THB)"], ["향후 계획 / 대책", "แผนงาน / มาตรการ"], ["고장 내용 / 원인", "อาการเสีย / สาเหตุ"], ["공무팀 / 작성자", "แผนกซ่อมบำรุง / ผู้จัดทำ"], ["가동률 ⓘ 계산식", "อัตราเดินเครื่อง ⓘ สูตรคำนวณ"], ["선택 계통만 집계", "รวมเฉพาะกลุ่มงานที่เลือก"], ["기록 있는 주차만", "เฉพาะสัปดาห์ที่มีบันทึก"], ["로데이터 주차 열", "คอลัมน์สัปดาห์ในข้อมูลดิบ"], ["사내 기준 수~화", "เกณฑ์บริษัท พุธ~อังคาร"], ["전체 (공무팀)", "ทั้งหมด (ซ่อมบำรุง)"], ["주간보고 가동률", "อัตราเดินเครื่องของรายงานสัปดาห์"], ["전주 대비 증감", "เพิ่ม/ลด เทียบสัปดาห์ก่อน"], ["특이 변동 없음", "ไม่มีการเปลี่ยนแปลงผิดปกติ"], ["조치 진행 상황", "ความคืบหน้าการแก้ไข"], ["로스행 자동집계", "รวมอัตโนมัติจากแถวความสูญเสีย"], ["① 주간 요약", "① สรุปประจำสัปดาห์"], ["OEE 가동률", "อัตราเดินเครื่องแบบ OEE"], ["주간보고 기준", "เกณฑ์รายงานสัปดาห์"], ["두 값의 차이", "ผลต่างของสองค่า"], ["실적 계획시간", "เวลาตามแผนจริง"], ["금주 손실비용", "ค่าความสูญเสียสัปดาห์นี้"], ["전 주차 보기", "ดูทุกสัปดาห์"], ["선택 계통만", "เฉพาะกลุ่มงานที่เลือก"], ["일평균 손실", "ความสูญเสียเฉลี่ยต่อวัน"], ["주차별 이력", "ประวัติรายสัปดาห์"], ["보고 주차", "สัปดาห์ที่รายงาน"], ["예: 4차", "เช่น ครั้งที่ 4"], ["가동+로스", "เดินเครื่อง+สูญเสีย"], ["집계 계통", "กลุ่มงานที่รวม"], ["전체 로스", "ความสูญเสียทั้งหมด"], ["설비고장", "เครื่องเสีย"], ["공구·셋업", "ทูล·เซ็ตอัพ"], ["계획외 고장(UDT) · 실가동시간 기준", "เกณฑ์: เครื่องเสียนอกแผน (UDT) · เวลาเดินเครื่องจริง"], ["계획외 고장(UDT) 기준", "เกณฑ์: เครื่องเสียนอกแผน (UDT)"], ["전 주차 흐름", "แนวโน้มทุกสัปดาห์"], ["전체 계통", "ทุกกลุ่มงาน"], ["주차 범위", "ช่วงสัปดาห์"], ["초과 적색", "เกินเป้า = สีแดง"], ["미달 적색", "ต่ำกว่าเป้า = สีแดง"], ["목표 대비", "เทียบเป้าหมาย"], ["목표 달성", "บรรลุเป้าหมาย"], ["오른쪽 끝", "ปลายด้านขวา"], ["전주 대비", "เทียบสัปดาห์ก่อน"], ["금주 최다", "มากสุดสัปดาห์นี้"], ["기간 누계", "ยอดสะสมช่วงนี้"], ["누계 시작", "เริ่มสะสมจาก"], ["금주 로스", "สูญเสียสัปดาห์นี้"], ["전주 로스", "สูญเสียสัปดาห์ก่อน"], ["주간 합계", "รวมทั้งสัปดาห์"], ["최종 가동", "เดินเครื่องล่าสุด"], ["금주 가동", "เดินเครื่องสัปดาห์นี้"], ["복구 예정", "กำหนดซ่อมเสร็จ"], ["날짜 지정", "ระบุวันที่"], ["설비 추가", "เพิ่มเครื่อง"], ["주차 추가", "เพิ่มสัปดาห์"], ["부품 대기", "รอชิ้นส่วน"], ["외주 수리", "ส่งซ่อมภายนอก"], ["복구 완료", "ซ่อมเสร็จแล้ว"], ["기록 없음", "ไม่มีบันทึก"], ["전주 동일", "เท่าสัปดาห์ก่อน"], ["전주 없음", "ไม่มีสัปดาห์ก่อน"], ["가동시간", "เวลาเดินเครื่อง"], ["가동중단", "หยุดเดินเครื่อง"], ["실가동률", "อัตราเดินเครื่องจริง"], ["손실비용", "ค่าความสูญเสีย"], ["로스시간", "เวลาสูญเสีย"], ["진행사항", "ความคืบหน้า"], ["주 경과", "สัปดาห์ที่ผ่านไป"], ["최소정지", "หยุดขั้นต่ำ"], ["자동집계", "รวมอัตโนมัติ"], ["개 주차", "สัปดาห์"], ["일 기준", "ตามจำนวนวัน"], ["작성일", "วันที่จัดทำ"], ["계산식", "สูตรคำนวณ"], ["계통별", "ตามกลุ่มงาน"], ["가동률", "อัตราเดินเครื่อง"], ["워스트", "แย่สุด"], ["전주비", "เทียบสัปดาห์ก่อน"], ["불가동", "หยุดใช้งาน"], ["수리중", "กำลังซ่อม"], ["문제점", "ปัญหา"], ["미완료", "ยังไม่เสร็จ"], ["h/건", "ชม./ครั้ง"], ["차수", "ครั้งที่"], ["작성", "ผู้จัดทำ"], ["부서", "แผนก"], ["닫기", "ปิด"], ["계통", "กลุ่มงาน"], ["지그·피더", "จิ๊ก·ฟีดเดอร์"], ["검사·대기", "ตรวจ·รอ"], ["해제", "ยกเลิก"], ["확대", "ขยาย"], ["목표", "เป้าหมาย"], ["증가", "เพิ่มขึ้น"], ["감소", "ลดลง"], ["개선", "ดีขึ้น"], ["악화", "แย่ลง"], ["보합", "ทรงตัว"], ["일괄", "แบบเหมารวม"], ["결번", "หมายเลขว่าง"], ["순위", "ลำดับ"], ["증감", "เพิ่ม/ลด"], ["비중", "สัดส่วน"], ["합계", "รวม"], ["담당", "ผู้รับผิดชอบ"], ["계획", "แผนงาน"], ["상태", "สถานะ"], ["미정", "ยังไม่กำหนด"], ["이력", "ประวัติ"], ["지움", "ล้าง"], ["삭제", "ลบ"], ["추가", "เพิ่ม"], ["원천", "แหล่งข้อมูล"], ["기준", "เกณฑ์"], ["주차", "สัปดาห์"], ["설비", "เครื่องจักร"], ["로스", "ความสูญเสีย"], ["가동", "เดินเครื่อง"], ["건수", "จำนวนครั้ง"], ["고장", "เสีย"], ["대상", "เป้าหมาย"], ["전체", "ทั้งหมด"], ["기록", "บันทึก"], ["금주", "สัปดาห์นี้"], ["선택", "เลือก"], ["건", "ครั้ง"], ["대", "เครื่อง"]];
 /* 공통 블록(지표 요약·추이·FAC·해설) 문구 · 로스코드 */
-TH_UI.push(...[["중요 고장", "การเสียหลัก"], ["나머지", "ที่เหลือ"], ["중 Worst 1·2·3", " จาก Worst 1·2·3"], ["로스시간 비중", "สัดส่วนเวลาลอส"], ["지표 주간 추이 · 목표 설정", "แนวโน้มตัวชี้วัดรายสัปดาห์ · ตั้งเป้าหมาย"], ["지표 주간 추이 표", "ตารางแนวโน้มตัวชี้วัดรายสัปดาห์"], ["지표 주간 추이", "แนวโน้มตัวชี้วัดรายสัปดาห์"], ["지표 요약", "สรุปตัวชี้วัด"], ["FAC별 종합 성과", "ผลงานรวมแยกตาม FAC"], ["액션 및 PM 플랜", "แผนดำเนินการและ PM"], ["워스트 설비 · 고장 유형 정리", "สรุปเครื่องแย่สุด · ประเภทการเสีย"], ["이렇게 읽습니다 (발표용)", "วิธีอ่าน (สำหรับนำเสนอ)"], ["해설", "คำอธิบาย"], ["값으로 자동 작성", "สร้างอัตโนมัติจากค่า"], ["주차를 바꾸면 함께 바뀜", "เปลี่ยนตามสัปดาห์ที่เลือก"], ["설비 · 고장 로스시간 (h)", "เครื่องจักร · เวลาลอสจากการเสีย (ชม.)"], ["설비 · F-COST (THB)", "เครื่องจักร · F-COST (บาท)"], ["설비 · 금주 최대 고장", "เครื่องจักร · การเสียสูงสุดสัปดาห์นี้"], ["금주 최대 고장", "การเสียสูงสุดสัปดาห์นี้"], ["숨긴 항목", "หัวข้อที่ซ่อน"], ["되살리기", "แสดงอีกครั้ง"], ["숨긴 표 보이기", "แสดงตารางที่ซ่อน"], ["부분 주차를 뺀 주평균", "ค่าเฉลี่ยรายสัปดาห์ (ไม่รวมสัปดาห์ไม่เต็ม)"], ["변화 (증감)", "การเปลี่ยนแปลง (เพิ่ม/ลด)"], ["전주 대비", "เทียบสัปดาห์ก่อน"], ["전주비", "เทียบสัปดาห์ก่อน"], ["낮을수록 좋음", "ยิ่งต่ำยิ่งดี"], ["높을수록 좋음", "ยิ่งสูงยิ่งดี"], ["고장시간", "เวลาเสีย"], ["가동시간", "เวลาเดินเครื่อง"], ["고장건수", "จำนวนครั้งที่เสีย"], ["금액", "มูลค่า"], ["원인", "สาเหตุ"], ["목표 미설정", "ยังไม่ตั้งเป้าหมาย"], ["미설정", "ยังไม่ตั้ง"], ["목표 미달", "ไม่ถึงเป้าหมาย"], ["미달", "ไม่ถึงเป้า"], ["달성", "บรรลุ"], ["목표", "เป้าหมาย"], ["제안", "เสนอ"], ["평균", "ค่าเฉลี่ย"], ["단위", "หน่วย"], ["지표", "ตัวชี้วัด"], ["감소", "ลดลง"], ["증가", "เพิ่มขึ้น"], ["금기간", "ช่วงนี้"], ["비교", "เปรียบเทียบ"], ["계획외 고장(UDT)", "การเสียนอกแผน (UDT)"], ["계획외 고장", "การเสียนอกแผน"], ["최소정지", "หยุดขั้นต่ำ"], ["주요 원인 (Worst 3)", "สาเหตุหลัก (Worst 3)"], ["설비별 상세", "รายละเอียดรายเครื่อง"], ["해당 없음", "ไม่มี"], ["순위 (전체 설비 중)", "อันดับ (ในทุกเครื่อง)"], ["기타 유형 (순증)", "ประเภทอื่น (เพิ่มสุทธิ)"], ["기타 유형 (순감)", "ประเภทอื่น (ลดสุทธิ)"], ["기타", "อื่นๆ"], ["월", "เดือน"], ["제안값을 목표으로 적용 (비어 있는 칸만)", "ใช้ค่าที่เสนอเป็นเป้าหมาย (เฉพาะช่องว่าง)"], ["로스·건수·F-COST 목표 지우기", "ล้างเป้าหมาย ลอส·จำนวนครั้ง·F-COST"], ["누적 1위", "อันดับ 1 สะสม"], ["고장횟수 (회)", "จำนวนครั้งที่เสีย (ครั้ง)"], ["고장시간 (Hr)", "เวลาเสีย (ชม.)"], ["1위율", "อัตราได้อันดับ 1"], ["가용률", "อัตราความพร้อมใช้งาน"], ["종합 로스(4계통 전체)", "ลอสรวม (ทั้ง 4 ระบบ)"], ["고장 기준", "เกณฑ์การเสีย"], ["결론", "สรุป"], ["추이", "แนวโน้ม"], ["목표 대비", "เทียบเป้าหมาย"], ["원인 분해", "แยกสาเหตุ"], ["Worst 설비 · 다음 주 확인 포인트", "เครื่องแย่สุด · จุดตรวจสอบสัปดาห์หน้า"], ["다음 주 확인", "ตรวจสอบสัปดาห์หน้า"], ["좋아진 점", "จุดที่ดีขึ้น"], ["아쉬운 점", "จุดที่ยังไม่ดี"], ["목표 재검토 제안", "ข้อเสนอทบทวนเป้าหมาย"], ["로스시간 브리지", "สะพานเวลาลอส"], ["건수 효과", "ผลจากจำนวนครั้ง"], ["수리시간 효과", "ผลจากเวลาซ่อม"], ["고장유형별 변화", "การเปลี่ยนแปลงตามประเภทการเสีย"], ["고장건수와 수리시간이 반대로 움직임", "จำนวนครั้งและเวลาซ่อมเปลี่ยนไปคนละทิศ"], ["로스시간 감소의", "ของการลดเวลาลอส"], ["로스시간 증가의", "ของการเพิ่มเวลาลอส"], ["수리시간 단축", "ลดเวลาซ่อม"], ["수리시간 증가", "เวลาซ่อมเพิ่มขึ้น"], ["고장건수 감소", "จำนวนครั้งที่เสียลดลง"], ["고장건수 증가", "จำนวนครั้งที่เสียเพิ่มขึ้น"], ["수리가 해소된 것이 주효", "การซ่อมเหล่านี้หมดไปคือปัจจัยหลัก"], ["수리가 늘거나 길어진 것이 주된 원인", "สาเหตุหลักคือการซ่อมเพิ่มขึ้นหรือนานขึ้น"], ["의 장시간", "ที่ใช้เวลานานของ"], ["「고장이 덜 난 주」보다 「긴 고장이 없던 주」", "「สัปดาห์ที่ไม่มีการเสียนาน」 มากกว่า 「สัปดาห์ที่เสียน้อยลง」"], ["줄어든 효과가 더 큼", "ผลจากการลดลงมีมากกว่า"], ["길어진 효과가 더 큼", "ผลจากการนานขึ้นมีมากกว่า"], ["줄었지만", "ลดลง แต่"], ["늘어난 효과가 주된 원인", "ผลจากการเพิ่มขึ้นเป็นสาเหตุหลัก"], ["줄어든 효과가 주된 원인", "ผลจากการลดลงเป็นสาเหตุหลัก"], ["「고장 자체가 줄어든 주」", "「สัปดาห์ที่การเสียลดลงจริง」"], ["다음 주에도 유지되는지 확인", "ตรวจสอบว่าคงอยู่ในสัปดาห์หน้า"], ["장시간 고장 설비의 원인·예비품·대응 절차 확인", "ตรวจสอบสาเหตุ·อะไหล่สำรอง·ขั้นตอนรับมือของเครื่องที่เสียนาน"], ["반복 고장 설비의 근본 원인 확인", "ตรวจสอบสาเหตุรากของเครื่องที่เสียซ้ำ"], ["건수 감소와 수리시간 단축이 함께 작용", "จำนวนครั้งลดและเวลาซ่อมสั้นลงพร้อมกัน"], ["건수 증가와 수리시간 증가가 함께 작용", "จำนวนครั้งและเวลาซ่อมเพิ่มขึ้นพร้อมกัน"], ["큰 쪽이 결과를 결정", "ด้านที่มากกว่าเป็นตัวกำหนดผล"], ["계산 순서를 바꾸면", "ถ้าสลับลำดับการคำนวณ"], ["어느 쪽이든 결론은 같음", "ข้อสรุปเหมือนเดิมไม่ว่าทางใด"], ["두 효과가 비슷한 수준", "สองผลใกล้เคียงกัน"], ["유형별로 늘고 준 것이 섞여 있음", "มีทั้งประเภทที่เพิ่มและลดปนกัน"], ["아래 Worst 설비에서 확인", "ดูที่เครื่องแย่สุดด้านล่าง"], ["일시적 급증", "พุ่งขึ้นชั่วคราว"], ["최고치", "สูงสุด"], ["평균 아래", "ต่ำกว่าค่าเฉลี่ย"], ["평균 위", "สูงกว่าค่าเฉลี่ย"], ["목표선 부근", "ใกล้เส้นเป้าหมาย"], ["목표 달성", "บรรลุเป้าหมาย"], ["으로 복귀", "กลับสู่ระดับ"], ["로 복귀", "กลับสู่ระดับ"], ["으로 상승", "เพิ่มขึ้นถึง"], ["로 상승", "เพิ่มขึ้นถึง"], ["읽는 포인트", "จุดที่ควรอ่าน"], ["로스시간 주평균", "เวลาลอสเฉลี่ยรายสัปดาห์"], ["(악화)", "(แย่ลง)"], ["(개선)", "(ดีขึ้น)"], ["그 달 주차 평균, 이번 달은 주차별", "= ค่าเฉลี่ยรายสัปดาห์ของเดือนนั้น เดือนนี้แสดงรายสัปดาห์"], ["진한 막대", "แท่งเข้ม"], ["전주·금주", "สัปดาห์ก่อน·สัปดาห์นี้"], ["실적", "ผลจริง"], ["주 평균", "สัปดาห์ เฉลี่ย"], ["개 지표 중", " ตัวชี้วัด, "], ["개 목표 달성", " ตัวบรรลุเป้า"], ["대비", "เทียบกับ"], ["번 지표 요약", " สรุปตัวชี้วัด"], ["전주와 같음", "เท่ากับสัปดาห์ก่อน"], ["목표 없음", "ไม่มีเป้าหมาย"], ["남은 과제", "งานที่เหลือ"], ["목표를 정한", "ตัวชี้วัดที่ตั้งเป้า"], ["개 지표 모두 달성", "ตัว บรรลุทั้งหมด"], ["유지가 과제", "งานคือรักษาระดับ"], ["로스시간 1위", "เวลาลอสอันดับ 1"], ["최대 고장", "การเสียสูงสุด"], ["증가 설비", "เครื่องที่เพิ่มขึ้น"], ["크게 준 설비", "เครื่องที่ลดลงมาก"], ["늘어난 설비", "เครื่องที่เพิ่มขึ้น"], ["상위 4대", "4 เครื่องแรก"], ["가 로스시간의", "คิดเป็นสัดส่วนเวลาลอส"], ["주 중 최고", "สัปดาห์ ดีที่สุด"], ["전주보다", "กว่าสัปดาห์ก่อน"], ["낮아짐", "ต่ำลง"], ["늘어남", "เพิ่มขึ้น"], ["변별력이 약함 → 제안", "แยกแยะได้น้อย → เสนอ"], ["재발 여부", "การเกิดซ้ำ"], ["증가 원인", "สาเหตุที่เพิ่มขึ้น"], ["고장건수 감소가 이어지는지 (회복 → 개선 확인)", "จำนวนครั้งที่เสียลดต่อเนื่องหรือไม่ (ยืนยันจากฟื้นตัว → ปรับปรุง)"], ["시간당 손실 약", "ความสูญเสียต่อชั่วโมงประมาณ"], ["M/C Rate 차이", "ต่างกันที่ M/C Rate"], ["F-COST 최대 감소", "F-COST ลดลงมากสุด"], ["지만 금액", "แต่มูลค่า"], ["고장유형", "ประเภทการเสีย"], ["위 기준", "ตามเกณฑ์ด้านบน"], ["전체 로스", "ลอสทั้งหมด"], ["고장 유형", "ประเภทการเสีย"], ["설비수리", "ซ่อมเครื่องจักร"], ["전기로수리", "ซ่อมเตาหลอม"], ["전기로회전", "หมุนเตาหลอม"], ["취출기수리", "ซ่อมเครื่องดึงชิ้นงาน"], ["스프레이수리", "ซ่อมสเปรย์"], ["스프레이조정", "ปรับสเปรย์"], ["래들수리", "ซ่อมแลดเดิล"], ["펌프이상", "ปั๊มผิดปกติ"], ["컨베이어수리", "ซ่อมคอนเวเยอร์"], ["진공설비", "ระบบสุญญากาศ"], ["히터수리", "ซ่อมฮีตเตอร์"], ["금형수리", "ซ่อมแม่พิมพ์"], ["노즐막힘", "หัวฉีดอุดตัน"], ["플런저오일막힘", "น้ำมันพลันเจอร์อุดตัน"], ["설비냉각수", "น้ำหล่อเย็นเครื่องจักร"], ["금형파손", "แม่พิมพ์เสียหาย"], ["핀파손", "พินหัก"], ["슬라이드코어수리", "ซ่อมสไลด์คอร์"], ["청소", "ทำความสะอาด"], ["금형냉각라인", "สายหล่อเย็นแม่พิมพ์"], ["제품소착", "ชิ้นงานติดแม่พิมพ์"], ["로트마크,사상", "รอยล็อต/ตกแต่ง"], ["조건변경", "เปลี่ยนเงื่อนไข"], ["팁교체", "เปลี่ยนทิป"], ["스크랩용해", "หลอมเศษ"], ["탈산처리", "กำจัดออกไซด์"], ["바가지교체", "เปลี่ยนกระบวย"], ["금형교체", "เปลี่ยนแม่พิมพ์"], ["휴식,설비교대", "พัก/เปลี่ยนกะ"], ["미팅/정전", "ประชุม/ไฟดับ"], ["예방 점검", "ตรวจป้องกัน"], ["예방", "ป้องกัน"], ["자동", "อัตโนมัติ"], ["발생", "เกิดขึ้น"], ["판정", "ผลตรวจ"], ["완료", "เสร็จสิ้น"], ["일수", "จำนวนวัน"], ["일정", "กำหนดการ"], ["이번 기간", "ช่วงนี้"], ["기간", "ช่วงเวลา"], ["워스트 설비", "เครื่องแย่สุด"], ["설비 선택", "เลือกเครื่องจักร"], ["전체 선택", "เลือกทั้งหมด"], ["전체 해제", "ยกเลิกทั้งหมด"], ["수리시간", "เวลาซ่อม"], ["수리", "ซ่อม"], ["효과", "ผล"], ["건", "ครั้ง"]]);
+TH_UI.push(["설비고장","เครื่องเสีย"],["공구·셋업","ทูล·เซ็ตอัพ"],["지그·피더","จิ๊ก·ฟีดเดอร์"],["검사·대기","ตรวจ·รอ"],["가공 품목","ชิ้นงาน"],["로스 유형","ประเภทลอส"],["MC · MCT 종합 성과","ผลรวม MC · MCT"],["가공설비","เครื่อง MC·MCT"]);
+TH_UI.push(...[["중요 고장", "การเสียหลัก"], ["나머지", "ที่เหลือ"], ["중 Worst 1·2·3", " จาก Worst 1·2·3"], ["로스시간 비중", "สัดส่วนเวลาลอส"], ["지표 주간 추이 · 목표 설정", "แนวโน้มตัวชี้วัดรายสัปดาห์ · ตั้งเป้าหมาย"], ["지표 주간 추이 표", "ตารางแนวโน้มตัวชี้วัดรายสัปดาห์"], ["지표 주간 추이", "แนวโน้มตัวชี้วัดรายสัปดาห์"], ["지표 요약", "สรุปตัวชี้วัด"], ["FAC별 종합 성과", "ผลงานรวมแยกตาม FAC"], ["액션 및 PM 플랜", "แผนดำเนินการและ PM"], ["워스트 설비 · 고장 유형 정리", "สรุปเครื่องแย่สุด · ประเภทการเสีย"], ["이렇게 읽습니다 (발표용)", "วิธีอ่าน (สำหรับนำเสนอ)"], ["해설", "คำอธิบาย"], ["값으로 자동 작성", "สร้างอัตโนมัติจากค่า"], ["주차를 바꾸면 함께 바뀜", "เปลี่ยนตามสัปดาห์ที่เลือก"], ["설비 · 고장 로스시간 (h)", "เครื่องจักร · เวลาลอสจากการเสีย (ชม.)"], ["설비 · F-COST (THB)", "เครื่องจักร · F-COST (บาท)"], ["설비 · 금주 최대 고장", "เครื่องจักร · การเสียสูงสุดสัปดาห์นี้"], ["금주 최대 고장", "การเสียสูงสุดสัปดาห์นี้"], ["숨긴 항목", "หัวข้อที่ซ่อน"], ["되살리기", "แสดงอีกครั้ง"], ["숨긴 표 보이기", "แสดงตารางที่ซ่อน"], ["부분 주차를 뺀 주평균", "ค่าเฉลี่ยรายสัปดาห์ (ไม่รวมสัปดาห์ไม่เต็ม)"], ["변화 (증감)", "การเปลี่ยนแปลง (เพิ่ม/ลด)"], ["전주 대비", "เทียบสัปดาห์ก่อน"], ["전주비", "เทียบสัปดาห์ก่อน"], ["낮을수록 좋음", "ยิ่งต่ำยิ่งดี"], ["높을수록 좋음", "ยิ่งสูงยิ่งดี"], ["고장시간", "เวลาเสีย"], ["가동시간", "เวลาเดินเครื่อง"], ["고장건수", "จำนวนครั้งที่เสีย"], ["금액", "มูลค่า"], ["원인", "สาเหตุ"], ["목표 미설정", "ยังไม่ตั้งเป้าหมาย"], ["미설정", "ยังไม่ตั้ง"], ["목표 미달", "ไม่ถึงเป้าหมาย"], ["미달", "ไม่ถึงเป้า"], ["달성", "บรรลุ"], ["목표", "เป้าหมาย"], ["제안", "เสนอ"], ["평균", "ค่าเฉลี่ย"], ["단위", "หน่วย"], ["지표", "ตัวชี้วัด"], ["감소", "ลดลง"], ["증가", "เพิ่มขึ้น"], ["금기간", "ช่วงนี้"], ["비교", "เปรียบเทียบ"], ["계획외 고장(UDT)", "การเสียนอกแผน (UDT)"], ["계획외 고장", "การเสียนอกแผน"], ["최소정지", "หยุดขั้นต่ำ"], ["주요 원인 (Worst 3)", "สาเหตุหลัก (Worst 3)"], ["설비별 상세", "รายละเอียดรายเครื่อง"], ["해당 없음", "ไม่มี"], ["순위 (전체 설비 중)", "อันดับ (ในทุกเครื่อง)"], ["기타 유형 (순증)", "ประเภทอื่น (เพิ่มสุทธิ)"], ["기타 유형 (순감)", "ประเภทอื่น (ลดสุทธิ)"], ["기타", "อื่นๆ"], ["월", "เดือน"], ["제안값을 목표로 적용 (비어 있는 칸만)", "ใช้ค่าที่เสนอเป็นเป้าหมาย (เฉพาะช่องว่าง)"], ["로스·건수·F-COST 목표 지우기", "ล้างเป้าหมาย ลอส·จำนวนครั้ง·F-COST"], ["누적 1위", "อันดับ 1 สะสม"], ["고장횟수 (회)", "จำนวนครั้งที่เสีย (ครั้ง)"], ["고장시간 (Hr)", "เวลาเสีย (ชม.)"], ["1위율", "อัตราได้อันดับ 1"], ["가용률", "อัตราความพร้อมใช้งาน"], ["종합 로스(전체 유형)", "ลอสรวม (ทั้ง 4 ระบบ)"], ["고장 기준", "เกณฑ์การเสีย"], ["결론", "สรุป"], ["추이", "แนวโน้ม"], ["목표 대비", "เทียบเป้าหมาย"], ["원인 분해", "แยกสาเหตุ"], ["Worst 설비 · 다음 주 확인 포인트", "เครื่องแย่สุด · จุดตรวจสอบสัปดาห์หน้า"], ["다음 주 확인", "ตรวจสอบสัปดาห์หน้า"], ["좋아진 점", "จุดที่ดีขึ้น"], ["아쉬운 점", "จุดที่ยังไม่ดี"], ["목표 재검토 제안", "ข้อเสนอทบทวนเป้าหมาย"], ["로스시간 브리지", "สะพานเวลาลอส"], ["건수 효과", "ผลจากจำนวนครั้ง"], ["수리시간 효과", "ผลจากเวลาซ่อม"], ["고장유형별 변화", "การเปลี่ยนแปลงตามประเภทการเสีย"], ["고장건수와 수리시간이 반대로 움직임", "จำนวนครั้งและเวลาซ่อมเปลี่ยนไปคนละทิศ"], ["로스시간 감소의", "ของการลดเวลาลอส"], ["로스시간 증가의", "ของการเพิ่มเวลาลอส"], ["수리시간 단축", "ลดเวลาซ่อม"], ["수리시간 증가", "เวลาซ่อมเพิ่มขึ้น"], ["고장건수 감소", "จำนวนครั้งที่เสียลดลง"], ["고장건수 증가", "จำนวนครั้งที่เสียเพิ่มขึ้น"], ["수리가 해소된 것이 주효", "การซ่อมเหล่านี้หมดไปคือปัจจัยหลัก"], ["수리가 늘거나 길어진 것이 주된 원인", "สาเหตุหลักคือการซ่อมเพิ่มขึ้นหรือนานขึ้น"], ["의 장시간", "ที่ใช้เวลานานของ"], ["「고장이 덜 난 주」보다 「긴 고장이 없던 주」", "「สัปดาห์ที่ไม่มีการเสียนาน」 มากกว่า 「สัปดาห์ที่เสียน้อยลง」"], ["줄어든 효과가 더 큼", "ผลจากการลดลงมีมากกว่า"], ["길어진 효과가 더 큼", "ผลจากการนานขึ้นมีมากกว่า"], ["줄었지만", "ลดลง แต่"], ["늘어난 효과가 주된 원인", "ผลจากการเพิ่มขึ้นเป็นสาเหตุหลัก"], ["줄어든 효과가 주된 원인", "ผลจากการลดลงเป็นสาเหตุหลัก"], ["「고장 자체가 줄어든 주」", "「สัปดาห์ที่การเสียลดลงจริง」"], ["다음 주에도 유지되는지 확인", "ตรวจสอบว่าคงอยู่ในสัปดาห์หน้า"], ["장시간 고장 설비의 원인·예비품·대응 절차 확인", "ตรวจสอบสาเหตุ·อะไหล่สำรอง·ขั้นตอนรับมือของเครื่องที่เสียนาน"], ["반복 고장 설비의 근본 원인 확인", "ตรวจสอบสาเหตุรากของเครื่องที่เสียซ้ำ"], ["건수 감소와 수리시간 단축이 함께 작용", "จำนวนครั้งลดและเวลาซ่อมสั้นลงพร้อมกัน"], ["건수 증가와 수리시간 증가가 함께 작용", "จำนวนครั้งและเวลาซ่อมเพิ่มขึ้นพร้อมกัน"], ["큰 쪽이 결과를 결정", "ด้านที่มากกว่าเป็นตัวกำหนดผล"], ["계산 순서를 바꾸면", "ถ้าสลับลำดับการคำนวณ"], ["어느 쪽이든 결론은 같음", "ข้อสรุปเหมือนเดิมไม่ว่าทางใด"], ["두 효과가 비슷한 수준", "สองผลใกล้เคียงกัน"], ["유형별로 늘고 준 것이 섞여 있음", "มีทั้งประเภทที่เพิ่มและลดปนกัน"], ["아래 Worst 설비에서 확인", "ดูที่เครื่องแย่สุดด้านล่าง"], ["일시적 급증", "พุ่งขึ้นชั่วคราว"], ["최고치", "สูงสุด"], ["평균 아래", "ต่ำกว่าค่าเฉลี่ย"], ["평균 위", "สูงกว่าค่าเฉลี่ย"], ["목표선 부근", "ใกล้เส้นเป้าหมาย"], ["목표 달성", "บรรลุเป้าหมาย"], ["으로 복귀", "กลับสู่ระดับ"], ["로 복귀", "กลับสู่ระดับ"], ["으로 상승", "เพิ่มขึ้นถึง"], ["로 상승", "เพิ่มขึ้นถึง"], ["읽는 포인트", "จุดที่ควรอ่าน"], ["로스시간 주평균", "เวลาลอสเฉลี่ยรายสัปดาห์"], ["(악화)", "(แย่ลง)"], ["(개선)", "(ดีขึ้น)"], ["그 달 주차 평균, 이번 달은 주차별", "= ค่าเฉลี่ยรายสัปดาห์ของเดือนนั้น เดือนนี้แสดงรายสัปดาห์"], ["진한 막대", "แท่งเข้ม"], ["전주·금주", "สัปดาห์ก่อน·สัปดาห์นี้"], ["실적", "ผลจริง"], ["주 평균", "สัปดาห์ เฉลี่ย"], ["개 지표 중", " ตัวชี้วัด, "], ["개 목표 달성", " ตัวบรรลุเป้า"], ["대비", "เทียบกับ"], ["번 지표 요약", " สรุปตัวชี้วัด"], ["전주와 같음", "เท่ากับสัปดาห์ก่อน"], ["목표 없음", "ไม่มีเป้าหมาย"], ["남은 과제", "งานที่เหลือ"], ["목표를 정한", "ตัวชี้วัดที่ตั้งเป้า"], ["개 지표 모두 달성", "ตัว บรรลุทั้งหมด"], ["유지가 과제", "งานคือรักษาระดับ"], ["로스시간 1위", "เวลาลอสอันดับ 1"], ["최대 고장", "การเสียสูงสุด"], ["증가 설비", "เครื่องที่เพิ่มขึ้น"], ["크게 준 설비", "เครื่องที่ลดลงมาก"], ["늘어난 설비", "เครื่องที่เพิ่มขึ้น"], ["상위 4대", "4 เครื่องแรก"], ["가 로스시간의", "คิดเป็นสัดส่วนเวลาลอส"], ["주 중 최고", "สัปดาห์ ดีที่สุด"], ["전주보다", "กว่าสัปดาห์ก่อน"], ["낮아짐", "ต่ำลง"], ["늘어남", "เพิ่มขึ้น"], ["변별력이 약함 → 제안", "แยกแยะได้น้อย → เสนอ"], ["재발 여부", "การเกิดซ้ำ"], ["증가 원인", "สาเหตุที่เพิ่มขึ้น"], ["고장건수 감소가 이어지는지 (회복 → 개선 확인)", "จำนวนครั้งที่เสียลดต่อเนื่องหรือไม่ (ยืนยันจากฟื้นตัว → ปรับปรุง)"], ["시간당 손실 약", "ความสูญเสียต่อชั่วโมงประมาณ"], ["M/C Rate 차이", "ต่างกันที่ M/C Rate"], ["F-COST 최대 감소", "F-COST ลดลงมากสุด"], ["지만 금액", "แต่มูลค่า"], ["고장유형", "ประเภทการเสีย"], ["위 기준", "ตามเกณฑ์ด้านบน"], ["전체 로스", "ลอสทั้งหมด"], ["고장 유형", "ประเภทการเสีย"], ["설비수리", "ซ่อมเครื่องจักร"], ["전기로수리", "ซ่อมเตาหลอม"], ["전기로회전", "หมุนเตาหลอม"], ["취출기수리", "ซ่อมเครื่องดึงชิ้นงาน"], ["스프레이수리", "ซ่อมสเปรย์"], ["스프레이조정", "ปรับสเปรย์"], ["래들수리", "ซ่อมแลดเดิล"], ["펌프이상", "ปั๊มผิดปกติ"], ["컨베이어수리", "ซ่อมคอนเวเยอร์"], ["진공설비", "ระบบสุญญากาศ"], ["히터수리", "ซ่อมฮีตเตอร์"], ["금형수리", "ซ่อมแม่พิมพ์"], ["노즐막힘", "หัวฉีดอุดตัน"], ["플런저오일막힘", "น้ำมันพลันเจอร์อุดตัน"], ["설비냉각수", "น้ำหล่อเย็นเครื่องจักร"], ["금형파손", "แม่พิมพ์เสียหาย"], ["핀파손", "พินหัก"], ["슬라이드코어수리", "ซ่อมสไลด์คอร์"], ["청소", "ทำความสะอาด"], ["금형냉각라인", "สายหล่อเย็นแม่พิมพ์"], ["제품소착", "ชิ้นงานติดแม่พิมพ์"], ["로트마크,사상", "รอยล็อต/ตกแต่ง"], ["조건변경", "เปลี่ยนเงื่อนไข"], ["팁교체", "เปลี่ยนทิป"], ["스크랩용해", "หลอมเศษ"], ["탈산처리", "กำจัดออกไซด์"], ["바가지교체", "เปลี่ยนกระบวย"], ["금형교체", "เปลี่ยนแม่พิมพ์"], ["휴식,설비교대", "พัก/เปลี่ยนกะ"], ["미팅/정전", "ประชุม/ไฟดับ"], ["예방 점검", "ตรวจป้องกัน"], ["예방", "ป้องกัน"], ["자동", "อัตโนมัติ"], ["발생", "เกิดขึ้น"], ["판정", "ผลตรวจ"], ["완료", "เสร็จสิ้น"], ["일수", "จำนวนวัน"], ["일정", "กำหนดการ"], ["이번 기간", "ช่วงนี้"], ["기간", "ช่วงเวลา"], ["워스트 설비", "เครื่องแย่สุด"], ["설비 선택", "เลือกเครื่องจักร"], ["전체 선택", "เลือกทั้งหมด"], ["전체 해제", "ยกเลิกทั้งหมด"], ["수리시간", "เวลาซ่อม"], ["수리", "ซ่อม"], ["효과", "ผล"], ["건", "ครั้ง"]]);
 /* 긴 문구부터 바꿔야 짧은 낱말이 문장 중간을 먼저 깨뜨리지 않는다 */
 TH_UI.sort((a,b)=>b[0].length-a[0].length);
 
 /* ---------- MTTR/MTBF 보고서 표지 제목 (일일 / 주간 / 월간 · 품질보고와 같은 형식) ---------- */
 function mtCoverHtml(kind, period, note, who, dept, seq, big){
-  const T = { weekly:['FAC2 설비보전 MTTR / MTBF 주간 보고서','FAC2 MC MTTR / MTBF Weekly Report'],
-              daily:['FAC2 설비보전 MTTR / MTBF 일일 보고서','FAC2 MC MTTR / MTBF Daily Report'],
-              monthly:['FAC2 설비보전 MTTR / MTBF 월간 보고서','FAC2 MC MTTR / MTBF Monthly Report'] }[kind];
+  const T = { weekly:['FAC2 설비보전 MTTR / MTBF 주간 보고서','FAC2 MC · MCT MTTR / MTBF Weekly Report'],
+              daily:['FAC2 설비보전 MTTR / MTBF 일일 보고서','FAC2 MC · MCT MTTR / MTBF Daily Report'],
+              monthly:['FAC2 설비보전 MTTR / MTBF 월간 보고서','FAC2 MC · MCT MTTR / MTBF Monthly Report'] }[kind];
   const e = v => String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const today = new Date().toISOString().slice(0,10);
   return '<div class="mt-cover"><div>' +
@@ -7643,8 +7654,8 @@ function mtCoverHtml(kind, period, note, who, dept, seq, big){
     (big ? '<div class="wk"><span>MONTH</span><b>' + e(big) + '</b></div>' : '') +
     (kind === 'weekly' && /W\d+/.test(String(period)) ? (()=>{ const m = String(period).match(/W\d+(?:\s*[–~-]\s*W\d+)?/)[0]; const rg = /[–~-]/.test(m);
       return '<div class="wk' + (rg ? ' rg' : '') + '"><span>' + (rg ? 'WEEKS' : 'WEEK') + '</span><b>' + e(m.replace(/\s*[–~-]\s*/,'–')) + '</b></div>'; })() : '') +
-    '<div class="side"><b>STC Co., Ltd.</b><br>FAC2 MCT · 공무팀<br>' +
-      (dept && dept !== 'ALL' ? '<span class="dp">' + e(dept) + ' 계통</span><br>' : '') +
+    '<div class="side"><b>STC Co., Ltd.</b><br>FAC2 MC · MCT · 공무팀<br>' +
+      (dept && dept !== 'ALL' ? '<span class="dp">' + e(dept) + '</span><br>' : '') +
       (who ? '작성 ' + e(who) + ' · ' : '') + '발행 ' + today + '</div></div>';
 }
 let WK_LANG = 'ko';
@@ -7708,9 +7719,9 @@ function wkTrApplyNotes(root){
     if(!list.length){ st.textContent = '새로 번역할 한국어 문장이 없습니다.'; return; }
     st.textContent = 'AI 번역 중… (' + list.length + '문장)';
     btn.disabled = true;
-    const prompt = '다음은 태국 공장 다이캐스팅 설비보전 주간보고의 한국어 입력 문장 목록입니다.\n'
+    const prompt = '다음은 태국 공장 가공설비(MC·MCT) 보전 주간보고의 한국어 입력 문장 목록입니다.\n'
       + '태국 현장 작업자가 읽을 수 있도록 각 문장을 태국어로 번역하세요.\n'
-      + '· 설비명(DC1, TP 등)·약어(ACC, D-SOL, PLC)·숫자·단위는 원문 그대로 둡니다.\n'
+      + '· 설비명(MC07, MCT6 등)·약어(ACC, D-SOL, PLC)·숫자·단위는 원문 그대로 둡니다.\n'
       + '· 줄바꿈과 "1) 2)" 같은 번호 구조는 그대로 유지합니다.\n'
       + '· 설명·주석 없이 JSON 객체만 출력합니다. 형식: {"한국어원문":"คำแปลภาษาไทย", ...}\n\n'
       + JSON.stringify(list, null, 0);
@@ -7882,12 +7893,12 @@ loadData();
        STCKW.mount(호스트요소, { mode:'month', ym:'2026-09' })
    · 비교 기간 : 주간 = 바로 앞 주차 · 일일 = 바로 앞의 같은 일수 · 월간 = 전월
    · 계산 기준은 [MTTR / MTBF] 대시보드와 동일 (같은 브라우저 설정을 그대로 읽음)
-       - 고장(UDT) 코드 : localStorage 'stc_udt_codes' (없으면 초기값 12종)
+       - 고장(UDT) 코드 : localStorage 'stc_udt_codes_f2v2' (없으면 초기값 12종)
        - 최소정지 : 'stc_min_stop' (기본 10분) · M/C Rate : 'stc_mc_rate'
        - 목표 : 'stc_target_mttr' (기본 1.50) · 'stc_target_mtbf' (기본 10.00)
-       - MTTR = UDT 로스시간 ÷ 고장건수 · MTBF = 실가동시간 ÷ 고장건수
+       - MTTR = UDT 로스시간 ÷ 고장건수 · MTBF = 실가동시간 ÷ 고장건수 (고장 0건이면 가동시간 전체로 표시 · 실제는 그 이상)
        - 가용률 = MTBF ÷ (MTBF + MTTR) = 가동시간 ÷ (가동시간 + UDT 로스시간)
-         (참고 opr = 가동시간 ÷ (가동시간 + 전체 로스시간) — 금형교체·대기 등 포함)
+         (참고 opr = 가동시간 ÷ (가동시간 + 전체 로스시간) — 셋업·대기 등 포함)
        - F-COST = UDT 로스분 × 설비별 M/C Rate
    · 워스트 = 대시보드 ② 설비별 차트와 같은 순위 (건수 제한 없음 · 가동 0h 설비 제외)
    · MTTR/MTBF 대시보드 안에서는 이미 읽어 둔 RUN / LOSS 를 그대로 쓰고,
@@ -7915,17 +7926,17 @@ loadData();
   const LS = k => { try{ return localStorage.getItem(TK(k)); }catch(e){ return null; } };
   /* 로스코드 → 고장유형(4계통) · 주간보고 항목별 고장유형 설정 (stc_rep_types_v1) */
   const TYPE4 = window.F2_TYPE4;
-  const typeOfCode = i => { const k = norm(i); return Object.keys(TYPE4).find(c=>TYPE4[c].some(x=>norm(x)===k)) || '관리'; };
+  const typeOfCode = i => { const k = norm(i); return Object.keys(TYPE4).find(c=>TYPE4[c].some(x=>norm(x)===k)) || '검사·대기'; };
   const udtOkK = (c0, t, i) => !c0.std || !TYPE4[t].some(x=>c0.udt.has(norm(x))) || c0.udt.has(norm(i));
-  function repTypesK(k){ let o=null; try{ o = JSON.parse(LS('stc_rep_types_v1')||'null'); }catch(e){} if (!o && typeof REP_DEFAULT !== 'undefined') o = REP_DEFAULT;
+  function repTypesK(k){ let o=null; try{ o = JSON.parse(LS('stc_rep_types_f2v2')||'null'); }catch(e){} if (!o && typeof REP_DEFAULT !== 'undefined') o = REP_DEFAULT;
     const a = o && Array.isArray(o[k]) ? o[k].filter(x=>TYPE4[x]) : []; return a.length ? new Set(a) : null; }
   window.stcSetMcTarget = (v, sf) => { const n = parseFloat(v), k = 'stc_target_cost_mc' + (sf||''); try{ if(isFinite(n) && n > 0) localStorage.setItem(k, String(n)); else localStorage.removeItem(k); }catch(e){} if(sf){ if(window.kwMonthly1) kwMonthly1(); } else if(typeof renderWeekly==='function') renderWeekly(); };
-  function repRk(){ let o=null; try{ o = JSON.parse(LS('stc_rep_types_v1')||'null'); }catch(e){} return (o && o.rk) || '4'; }
+  function repRk(){ let o=null; try{ o = JSON.parse(LS('stc_rep_types_f2v2')||'null'); }catch(e){} return (o && o.rk) || '4'; }
 
   /* ---------------- 설정 (대시보드와 같은 저장값) ---------------- */
   function cfg(){
     let udt = UDT_DEFAULT;
-    try{ const a = JSON.parse(LS('stc_udt_codes')||'null'); if (Array.isArray(a) && a.length) udt = a; }catch(e){}
+    try{ const a = JSON.parse(LS('stc_udt_codes_f2v2')||'null'); if (Array.isArray(a) && a.length) udt = a; }catch(e){}
     const ms = LS('stc_min_stop'); const std = LS('stc_std_mode');
     let rates = Object.assign({}, RATE_DEF);
     try{ const j = JSON.parse(LS('stc_mc_rate')||'null'); if (j) rates = Object.assign(rates, j); }catch(e){}
@@ -8033,7 +8044,7 @@ loadData();
     const rate = data.rates || C.rates;
     const sum = (a,k) => a.reduce((s,x)=>s+(x[k]||0),0);
     const runH = sum(R,'r')/60, planH = sum(R,'p')/60, allH = sum(L,'l')/60, lossH = sum(F,'l')/60, n = F.length;
-    const tot = { runH, planH, lossH, allH, n, mttr: n?lossH/n:0, mtbf: n?runH/n:0,
+    const tot = { runH, planH, lossH, allH, n, mttr: n?lossH/n:0, mtbf: n?runH/n:runH,
                   avail: (runH+lossH)>0 ? runH/(runH+lossH)*100 : 0,        // 가용률 = MTBF÷(MTBF+MTTR)
                   opr:   (runH+allH)>0  ? runH/(runH+allH)*100  : 0,        // 참고: 전체 로스 기준 가동률
                   cost: F.reduce((s,x)=>s+x.l*(rate[x.m]||0),0), days:[...new Set(R.map(x=>x.d))].sort() };
@@ -8354,7 +8365,7 @@ loadData();
 .kw .kw-tc .lg i{display:inline-block;width:18px;vertical-align:middle;margin-right:4px;} .kw .kw-tc .lg i.o{width:9px;height:9px;border-radius:50%;background:#f59e0b;}
 @media (max-width:900px){ .kw .kw-tcs{grid-template-columns:repeat(2,minmax(0,1fr));} }
 @media print{ .kw .kw-tr-act{display:none;} .kw table.kw-tr td.tgc input{border:0;} }
-.kw .fk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px;}
+.kw .fk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px;}
 .kw .fk-card{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.12);break-inside:avoid;}
 .kw .fk-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:9px 14px;color:#fff;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .kw .fk-head .nm{font-size:17px;} .kw .fk-head .nm small{display:table;font-size:11px;margin-top:3px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.25);}
@@ -8420,7 +8431,7 @@ loadData();
     const W = worst(S), qm = m => Q ? Q.mc[m] : null;
     const pl = P.prev ? P.prev.label : '비교 없음';
     const w3Banner = (right, cls) => { const d0 = S.days[0]||'', d1 = S.days[S.days.length-1]||'', td = new Date(), tds = `${td.getFullYear()}-${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`;
-      return `<div class="w3ban${cls?' '+cls:''}"><div class="l"><div class="k">MAINTENANCE REPORT</div><div class="t">FAC2 설비보전 MTTR / MTBF 주간 보고서</div><div class="s">FAC2 MC MTTR / MTBF Weekly Report · ${esc(P.cur.label)} ${esc(d0)} ~ ${esc(d1)} · ${T4_ ? esc([...T4_].join(' + ')) : C.std ? 'UDT' : '전체 로스'} 기준</div></div>`
+      return `<div class="w3ban${cls?' '+cls:''}"><div class="l"><div class="k">MAINTENANCE REPORT</div><div class="t">FAC2 설비보전 MTTR / MTBF 주간 보고서</div><div class="s">FAC2 MC · MCT MTTR / MTBF Weekly Report · ${esc(P.cur.label)} ${esc(d0)} ~ ${esc(d1)} · ${T4_ ? esc([...T4_].join(' + ')) : C.std ? 'UDT' : '전체 로스'} 기준</div></div>`
            + `<div class="c"><div class="k">WEEK</div><div class="w">${esc(P.cur.label)}</div></div>`
            + `<div class="r"><div class="co">STC Co., Ltd.</div><div class="s">${esc(right)}</div><div class="d">보고 ${tds}</div></div></div>`; };
 
@@ -8466,7 +8477,7 @@ loadData();
       h += `<h4 class="kw-h">주간 요약 <small>${esc(P.cur.label)} · 비교 ${esc(pl)} · 고장유형 ${T4_ ? esc([...T4_].join(' + ')) : C.std ? '계획외 고장(UDT)' : '전체 로스'}</small></h4>`
          + `<div class="wk-kpi">${K.map(k=>`<div class="wk-k"><div class="l">${k[0]}</div><div class="v">${k[1]}<span class="u">${k[2]}</span></div>${k[3]}</div>`).join('')}</div>`;
     }
-    h += `<h4 class="kw-h">1. 지표 요약 <small>금기간 ${esc(P.cur.label)} · 비교 ${esc(pl)} · ${T4_ ? '고장유형 <b>'+esc([...T4_].join(' + '))+'</b>' : C.std ? '계획외 고장(UDT)' : '<b style="color:#dc2626">⚠ 전체 로스 기준 — 휴식·금형교체 등 계획정지 포함 (상단 [지표 산출 기준]에서 국제표준 선택 시 UDT만)</b>'} · 최소정지 ${C.minStop}분 · 목표 MTTR ≤ ${f1(C.tMttr,2)} / MTBF ≥ ${f1(C.tMtbf,2)} h/건</small></h4>`;
+    h += `<h4 class="kw-h">1. 지표 요약 <small>금기간 ${esc(P.cur.label)} · 비교 ${esc(pl)} · ${T4_ ? '고장유형 <b>'+esc([...T4_].join(' + '))+'</b>' : C.std ? '계획외 고장(UDT)' : '<b style="color:#dc2626">⚠ 전체 로스 기준 — 셋업·검사·대기 등 계획정지 포함 (상단 [지표 산출 기준]에서 국제표준 선택 시 UDT만)</b>'} · 최소정지 ${C.minStop}분 · 목표 MTTR ≤ ${f1(C.tMttr,2)} / MTBF ≥ ${f1(C.tMtbf,2)} h/건</small></h4>`;
     /* 간소화 : Worst 1·2·3 칸을 빼고 목표 · 판정 칸 추가 — 주요 원인은 오른쪽 한 칸에 한 줄씩 */
     const TG = { mttr:C.tMttr, mtbf:C.tMtbf, lossH:parseFloat(LS('stc_target_loss')), n:parseFloat(LS('stc_target_cnt')), cost:parseFloat(LS('stc_target_cost')) };
     h += `<table class="kw-s kw-s2"><colgroup><col style="width:4%"><col style="width:10%"><col style="width:12%"><col style="width:13%"><col style="width:9%"><col style="width:12%"><col style="width:40%"></colgroup>`;
@@ -8483,7 +8494,7 @@ loadData();
     });
     h += `</tbody></table>`;
     if (opt.mode === 'week') h += `<div id="kwMtxSlot"></div>`;
-    h += `<div class="kw-note">※ 증감: 빨강 = 악화, 초록 = 개선 · 목표 = 지표 주간 추이 · 목표 설정 값 · 주요 원인 = 설비별 Worst 3 (가동 0h 설비 제외 · MTTR 은 고장 3건 이상 설비만 — 1~2건은 한 번의 긴 정지로 MTTR 이 부풀려짐) · MTTR = 고장 로스시간 ÷ 고장건수 · MTBF = 실가동시간 ÷ 고장건수${C.std ? '' : ' · 현재 전체 로스 기준이라 계획정지도 고장으로 집계'}</div>`;
+    h += `<div class="kw-note">※ 증감: 빨강 = 악화, 초록 = 개선 · 목표 = 지표 주간 추이 · 목표 설정 값 · 주요 원인 = 설비별 Worst 3 (가동 0h 설비 제외 · MTTR 은 고장 3건 이상 설비만 — 1~2건은 한 번의 긴 정지로 MTTR 이 부풀려짐) · MTTR = 고장 로스시간 ÷ 고장건수 · MTBF = 실가동시간 ÷ 고장건수 (고장 0건이면 가동시간 전체로 표시 · 실제는 그 이상)${C.std ? '' : ' · 현재 전체 로스 기준이라 계획정지도 고장으로 집계'}</div>`;
 
     /* --- 2. 워스트 설비 · 고장 유형 정리 ---------------------------------------
        1번 MTTR·MTBF·가용률·로스시간 Worst 3 에 나온 설비를 한 번씩만 모아
@@ -8494,12 +8505,11 @@ loadData();
     const wm = {};
     TAGS.forEach(([k,lab])=>W[k].forEach((x,j)=>{ (wm[x.m] = wm[x.m] || []).push(lab+'①②③'[j]); }));
     const WM = Object.keys(wm).map(Number).sort((a,b)=>a-b);
-    /* 유형은 설비-전기 계통만 (공무팀 담당) — 금형·설비-라인·관리 제외.
-       UDT 설정과 무관하게 설비-전기 코드의 정지(최소정지 이상)를 모두 센다. */
-    const ELEC = new Set(['설비수리','취출기수리','스프레이수리','전기로회전','래들수리','펌프이상',
-                          '전기로수리','컨베이어수리','진공설비','히터수리'].map(norm));
+    /* 유형은 설비고장만 (공무팀 담당) — 금형·공구·셋업·관리 제외.
+       UDT 설정과 무관하게 설비고장 코드의 정지(최소정지 이상)를 모두 센다. */
+    const ELEC = { has:k => typeOfCode(k)==='설비고장' || C.udt.has(k) };
     const EL = data.loss.filter(P.cur.f).filter(x=>ELEC.has(norm(x.i)) && x.l >= C.minStop);
-    const elH = {};                                   // 설비별 설비-전기 합계(h)
+    const elH = {};                                   // 설비별 설비고장 합계(h)
     EL.forEach(x=>{ elH[x.m] = (elH[x.m]||0) + x.l/60; });
     const ty = {};
     EL.forEach(x=>{
@@ -8516,15 +8526,15 @@ loadData();
     const maxH = Math.max(0.0001, ...TYs.flatMap(o=>WM.map(m=>o.by[m]?o.by[m].h:0)));
     const hn = (h,n) => `${f1(h)}h / ${n}건`;
 
-    h += `<h4 class="kw-h">2. 워스트 설비 · 고장 유형 정리 (설비-전기) <small>1번 MTTR·MTBF·로스시간 Worst 설비 ${WM.length}대(중복 제거) · 설비-전기 계통 유형만(금형·설비-라인·관리 제외) · ☑ 선택한 유형 = 3번 수평전개 대상</small></h4>`;
+    h += `<h4 class="kw-h">2. 워스트 설비 · 고장 유형 정리 (설비고장) <small>1번 MTTR·MTBF·로스시간 Worst 설비 ${WM.length}대(중복 제거) · 설비고장 유형만(공구·셋업, 지그, 검사·대기 제외) · ☑ 선택한 유형 = 3번 수평전개 대상</small></h4>`;
     if (!WM.length || !TYs.length){
-      h += `<div class="kw-empty">해당 기간 워스트 설비의 설비-전기 고장 기록 없음</div>`;
+      h += `<div class="kw-empty">해당 기간 워스트 설비의 설비고장 고장 기록 없음</div>`;
     } else {
       const mw = (46/WM.length).toFixed(2);
       h += `<table class="kw-m"><colgroup><col style="width:5%"><col style="width:11%">${WM.map(()=>`<col style="width:${mw}%">`).join('')}<col style="width:9%"><col style="width:10%"><col style="width:19%"></colgroup>`;
       h += `<thead><tr><th>선택</th><th>고장 유형</th>`;
       WM.forEach(m=>{ const x = S.mc[m];
-        h += `<th class="mh" title="${esc(wm[m].join(' · '))} · 로스 ${f1(x.lossH)}h · ${x.n}건 · 설비-전기 ${f1(elH[m]||0)}h">${DC(m)}</th>`; });
+        h += `<th class="mh" title="${esc(wm[m].join(' · '))} · 로스 ${f1(x.lossH)}h · ${x.n}건 · 설비고장 ${f1(elH[m]||0)}h">${DC(m)}</th>`; });
       h += `<th>워스트 합계</th><th>전체 설비</th><th class="dt">문제 부위 · 원인</th></tr></thead><tbody>`;
       TYs.forEach(o=>{
         const on = sel.includes(o.c);
@@ -8535,7 +8545,7 @@ loadData();
         h += `<td><textarea data-kwpart="${esc(o.c)}" placeholder="문제 부위 · 원인 (점검 항목)">${esc(part[o.c]||'')}</textarea></td></tr>`;
       });
       h += `</tbody></table>`;
-      h += `<div class="kw-note">※ 셀 = 해당 설비의 유형별 고장시간 / 건수 (괄호 = 그 설비 설비-전기 고장시간 중 비중) · 색이 진할수록 시간이 큼 · 기본 선택 = 워스트 합계 상위 3개 유형 · 선택·문제 부위는 이 기간(${esc(P.cur.label)})에 저장</div>`;
+      h += `<div class="kw-note">※ 셀 = 해당 설비의 유형별 고장시간 / 건수 (괄호 = 그 설비 설비고장 고장시간 중 비중) · 색이 진할수록 시간이 큼 · 기본 선택 = 워스트 합계 상위 3개 유형 · 선택·문제 부위는 이 기간(${esc(P.cur.label)})에 저장</div>`;
     }
 
     /* --- 3. 액션 및 PM 플랜 ---------------------------------------------------
@@ -8763,7 +8773,7 @@ loadData();
         dnL = donut('Worst 설비 · 고장 로스시간 (h)', 'lossH', 'h', 1, v=>f1(v,1), true); dnC = donut('Worst 설비 · F-COST (THB)', 'cost', '', 0, v=>f0(v), false);
       }
       /* F-COST 주차별 막대 + 목표선 — 목표 이하 = 초록(달성) · 넘으면 = 빨강(미달) */
-      /* F-COST 설비별 (DC1 ~ DC23) — 금주 막대 + 전주 옅은 막대 · 설비당 목표선 = F-COST 목표 ÷ 금주 가동 설비 수
+      /* F-COST 설비별  — 금주 막대 + 전주 옅은 막대 · 설비당 목표선 = F-COST 목표 ÷ 금주 가동 설비 수
          목표선 이하 = 초록 · 넘으면 = 빨강 → 어느 설비가 목표를 깎아 먹는지 한눈에 */
       const fcH = (()=>{ const tC = T.find(t=>t.k==='cost'); if(!tC || !CUR) return '';
         const tg = tC.tg, MS2 = MACHINES.slice();   /* DC1 ~ DC23 모두 (DC14 결번 제외) */
@@ -8812,7 +8822,7 @@ loadData();
       if (CUR && PREV){
         h += `<div class="kw-note" style="margin-top:2px">※ Worst 4 = <b>금주 값이 큰</b> 설비 4대 (3. MTTR Worst 3 와 같은 기준) — 왼쪽은 로스시간, 오른쪽은 F-COST 금액 기준으로 각각 뽑음 (그래서 양쪽 설비가 다를 수 있음) · 합계 = 1번 주간 요약과 같은 값</div>`;
       }
-      h += `<div class="kw-tr-act"><button type="button" data-kwtgsug="1">제안값을 목표으로 적용 (비어 있는 칸만)</button><button type="button" data-kwtgclr="1">로스·건수·F-COST 목표 지우기</button></div>`;
+      h += `<div class="kw-tr-act"><button type="button" data-kwtgsug="1">제안값을 목표로 적용 (비어 있는 칸만)</button><button type="button" data-kwtgclr="1">로스·건수·F-COST 목표 지우기</button></div>`;
 
       /* 그래프 — 지표별 작은 꺾은선 (평균 = 회색 점선, 목표 = 빨강 점선, 금주 = 주황 점) */
       const chart = t => {
@@ -8840,9 +8850,9 @@ loadData();
         return `<div class="kw-tc"><div class="hd"><b>${t.name}</b> <span>${t.u} · ${t.up?'높을수록 좋음':'낮을수록 좋음'}</span></div>${s}`
           + `<div class="lg"><span><i style="border-top:2px dashed #64748b"></i>평균 ${fx(t.avg,t.dp)}</span>${t.tg!=null?`<span><i style="border-top:2px dashed #dc2626"></i>목표 ${fx(t.tg,t.dp)}</span>`:'<span style="color:#94a3b8">목표 미설정</span>'}<span><i class="o"></i>금주</span></div></div>`;
       };
-      h += w3Banner('FAC2 MCT · 공무팀', 'kw-tcban');
+      h += w3Banner('FAC2 MC · MCT · 공무팀', 'kw-tcban');
       h += `<div class="kw-tcs">${T.map(chart).join('')}</div>`;
-      h += `<div class="kw-note">※ 지난 달 = 월별 칸(MTTR·MTBF 는 그 달 전체 기준 · 로스시간·고장건수·F-COST 는 주평균) · 이번 달 = 주차별 · 변화 = 전주 대비 가장 크게 늘고 준 원인 (초록 = 감소 · 빨강 = 증가) · 각 주차는 1번 지표 요약과 같은 기준(${C.std?'계획외 고장 UDT':'전체 로스'} · 최소정지 ${C.minStop}분)으로 다시 집계 · 평균은 부분 주차를 뺀 ${FULL.length}주 기준 · 제안 = 평균에서 10% 개선 (MTBF 는 +10%, 나머지는 −10%) · 빨강 칸 = 목표 미달 주 · MTTR/MTBF 목표은 상단 목표값과 같은 저장값 · 이 브라우저에 저장</div>`;
+      h += `<div class="kw-note">※ 지난 달 = 월별 칸(MTTR·MTBF 는 그 달 전체 기준 · 로스시간·고장건수·F-COST 는 주평균) · 이번 달 = 주차별 · 변화 = 전주 대비 가장 크게 늘고 준 원인 (초록 = 감소 · 빨강 = 증가) · 각 주차는 1번 지표 요약과 같은 기준(${C.std?'계획외 고장 UDT':'전체 로스'} · 최소정지 ${C.minStop}분)으로 다시 집계 · 평균은 부분 주차를 뺀 ${FULL.length}주 기준 · 제안 = 평균에서 10% 개선 (MTBF 는 +10%, 나머지는 −10%) · 빨강 칸 = 목표 미달 주 · MTTR/MTBF 목표는 상단 목표값과 같은 저장값 · 이 브라우저에 저장</div>`;
 
       /* --- 해설 (발표용) : 1번 주간 요약 · 2번 지표 추이를 읽는 법을 데이터로 자동 작성 ---------
          ① 결론  ② 목표 대비  ③ 원인 분해(건수 효과 × 수리시간 효과 · 고장유형)  ④ Worst 설비 · 다음 주 확인 */
@@ -8861,7 +8871,7 @@ loadData();
         const jL = J.find(x=>x.t.k==='lossH'), jC = J.find(x=>x.t.k==='cost'), jA = T.find(t=>t.k==='lossH');
         const dL = S.lossH - Q.lossH, dn = S.n - Q.n, dC = S.cost - Q.cost;
         /* 로스시간 = 건수 × MTTR → 건수 효과 (전주 MTTR 기준) + 수리시간 효과 (금주 건수 기준) */
-        const eN = dn * Q.mttr, eM = S.n * (S.mttr - Q.mttr);
+        const eN = Q.n ? dn * Q.mttr : S.lossH, eM = Q.n && S.n ? S.n * (S.mttr - Q.mttr) : 0;   /* 어느 한쪽이 0건이면 모두 건수 효과 */
         const eN2 = dn * S.mttr, eM2 = Q.n * (S.mttr - Q.mttr);   // 순서를 바꾼 경우
         const same = Math.abs(dL) > 0.05 && Math.sign(eN) === Math.sign(dL) && Math.sign(eM) === Math.sign(dL);
         const shM = same ? Math.round(eM/dL*100) : null, shN = same ? 100 - shM : null;
@@ -8985,7 +8995,7 @@ loadData();
         /* 왼쪽 위 : Worst 1·2·3 설비와 중요 고장 */
         W3.forEach((m,i)=>{ const y = 13 + i*17, tp = S.mc[m].top && S.mc[m].top[0];
           sv += `<rect x="12" y="${y-7}" width="8" height="8" rx="2" fill="${W3C[i]}"/>`
-             + `<text x="24" y="${y}" font-size="10" font-weight="800" fill="#0f172a">${i+1}위 DC${m} <tspan font-weight="600" fill="#64748b">${f1(S.mc[m].lossH,1)}h · ${shr(S.mc[m].lossH)}%</tspan>`
+             + `<text x="24" y="${y}" font-size="10" font-weight="800" fill="#0f172a">${i+1}위 ${DC(m)} <tspan font-weight="600" fill="#64748b">${f1(S.mc[m].lossH,1)}h · ${shr(S.mc[m].lossH)}%</tspan>`
              + (tp ? ` <tspan font-weight="700" fill="#b42318">· ${esc(tp.c)} ${f1(tp.h,1)}h</tspan>` : '') + `</text>`; });
         sv += `</svg>`;
         /* 증감(${dL}h) 을 Worst 1·2·3 설비와 나머지로 나눠 보기 — 금주 로스시간 큰 순 (2-2 · 3번 Worst 3 와 같은 설비) */
@@ -8994,7 +9004,7 @@ loadData();
         const wkH = W3.length ? `<div class="w3b"><div class="w3t">증감 <b style="color:${dL>0?'#b42318':'#0f766e'}">${sgn(dL,1)}h</b> 중 Worst 1·2·3 — ${wk} 로스시간 비중</div>`
           + `<div class="w3bar">${W3.map((m,i)=>`<span style="width:${shr(S.mc[m].lossH)}%;background:${W3C[i]}">${shr(S.mc[m].lossH)>=7?shr(S.mc[m].lossH)+'%':''}</span>`).join('')}<span style="flex:1;background:#e2e8f0;color:#475569">${100-shr(w3c)>=7?(100-shr(w3c))+'%':''}</span></div>`
           + `<table class="w3tb"><tr><th></th><th>${wk}</th><th>비중</th><th>증감</th></tr>`
-          + W3.map((m,i)=>{ const d = S.mc[m].lossH-qv(m); const tp = S.mc[m].top && S.mc[m].top[0]; return `<tr><td><i style="background:${W3C[i]}"></i>${i+1}위 DC${m}${tp ? `<small class="w3c">${esc(tp.c)} ${f1(tp.h,1)}h</small>` : ''}</td><td>${f1(S.mc[m].lossH,1)}h</td><td>${shr(S.mc[m].lossH)}%</td><td class="${d>0?'up':'dn'}">${sgn(d,1)}h</td></tr>`; }).join('')
+          + W3.map((m,i)=>{ const d = S.mc[m].lossH-qv(m); const tp = S.mc[m].top && S.mc[m].top[0]; return `<tr><td><i style="background:${W3C[i]}"></i>${i+1}위 ${DC(m)}${tp ? `<small class="w3c">${esc(tp.c)} ${f1(tp.h,1)}h</small>` : ''}</td><td>${f1(S.mc[m].lossH,1)}h</td><td>${shr(S.mc[m].lossH)}%</td><td class="${d>0?'up':'dn'}">${sgn(d,1)}h</td></tr>`; }).join('')
           + `<tr class="s"><td>Worst 3 합계</td><td>${f1(w3c,1)}h</td><td>${shr(w3c)}%</td><td class="${w3d>0?'up':'dn'}">${sgn(w3d,1)}h</td></tr>`
           + `<tr><td><i style="background:#cbd5e1"></i>나머지 ${MACHINES.filter(m=>S.mc[m]&&S.mc[m].lossH>0).length-W3.length}대</td><td>${f1(S.lossH-w3c,1)}h</td><td>${100-shr(w3c)}%</td><td class="${oth>0?'up':'dn'}">${sgn(oth,1)}h</td></tr>`
           + `<tr class="s"><td>합계</td><td>${f1(S.lossH,1)}h</td><td>100%</td><td class="${dL>0?'up':'dn'}">${sgn(dL,1)}h</td></tr></table></div>` : '';
@@ -9006,7 +9016,7 @@ loadData();
         const mxP = Math.max(0, ...TYS.map(x=>x.d)), mxN = Math.max(0, ...TYS.map(x=>-x.d)), AV = 66, Z = 1 + (mxP+mxN ? mxN/(mxP+mxN)*AV : 0), SC = AV/Math.max(mxP+mxN, 0.1);
         const tyH0 = TYS.map((x,ti)=>{ const w = Math.abs(x.d)*SC, neg = x.d<0, col = neg?'#0f766e':'#b42318', tm = x.etc ? null : tyMc(x.k);
           const v = `${sgn(x.d,1)}h · ${x.dn>0?'+':x.dn<0?'−':'±'}${Math.abs(x.dn)}건`;
-          return `<div class="r2"><div class="nm">${ti+1}. ${esc(x.k)}${tm ? ` <small>(DC${tm.m})</small>` : ''}</div><div class="bw2"><div class="z0" style="left:${Z}%"></div><div class="bar" style="background:${col};${neg?`left:${Z-w}%;width:${w}%`:`left:${Z}%;width:${w}%`}"></div>`
+          return `<div class="r2"><div class="nm">${ti+1}. ${esc(x.k)}${tm ? ` <small>(${DC(tm.m)})</small>` : ''}</div><div class="bw2"><div class="z0" style="left:${Z}%"></div><div class="bar" style="background:${col};${neg?`left:${Z-w}%;width:${w}%`:`left:${Z}%;width:${w}%`}"></div>`
             + `<span class="bv" style="color:${col};left:${neg?`calc(${Z}% + 6px)`:`calc(${Z+w}% + 6px)`}">${v}</span></div></div>`; }).join('');
         /* 제목 = 결론 한 줄 */
         const domM = same && shM >= shN;
@@ -9053,26 +9063,24 @@ loadData();
        가용률 = 가동 ÷ (가동 + 고장) · 순위 = 가용률 높은 순 · 누적 순위 = 데이터 첫 주 ~ 이번 주 주마다 매긴 순위 횟수
        계통 막대 = 최소정지 이상 전체 로스(4분류) · '고장' 표시 = 1번 지표 요약과 같은 고장 기준에 들어가는 계통 */
     if (opt.mode === 'week'){
-      const FMAP = {1:'C',2:'C',3:'C',4:'C',5:'C',6:'C',7:'C',8:'C',9:'C',10:'C',11:'E',12:'E',13:'E',15:'E',16:'E',17:'E',18:'E',19:'E',20:'D',21:'D',22:'D',23:'D'};
-      const FCOL = { C:'#2980B9', D:'#E67E22', E:'#27AE60' };
-      const FCAT = { '설비-전기':['설비수리','취출기수리','스프레이수리','전기로회전','전기로수리','래들수리','펌프이상','컨베이어수리','진공설비','히터수리'],
-        '설비-라인':['조건변경','팁교체','스크랩용해','스프레이조정','노즐막힘','플런저오일막힘','바가지교체','탈산처리','설비냉각수'],
-        '금형':['금형수리','핀파손','로트마크,사상','제품소착','슬라이드코어수리','청소','금형파손','금형냉각라인'],
-        '관리':['휴식,설비교대','금형교체','미팅/정전','기타'] };
-      const CCOL = { '설비-전기':'#dc2626', '설비-라인':'#2563eb', '금형':'#d97706', '관리':'#64748b' };
-      const catOf = i => { const k = norm(i); return Object.keys(FCAT).find(c=>FCAT[c].some(x=>norm(x)===k)) || '관리'; };
+      const FKEY = ['M','T'], FNM = { M:'MC', T:'MCT' };
+      const FMAP = new Proxy({}, { get:(o,m)=>+m >= 100 ? 'T' : 'M' });   /* MC / MCT 두 구분 */
+      const FCOL = { M:'#2980B9', T:'#E67E22' };
+      const FCAT = TYPE4;
+      const CCOL = { '설비고장':'#dc2626', '공구·셋업':'#2563eb', '지그·피더':'#d97706', '검사·대기':'#64748b' };
+      const catOf = typeOfCode;
       /* 주간보고 항목별 고장유형(지표 산출 기준 아래 줄)에서 따로 관리 — 설비 KPI 페이지 설정과 무관
          기본 = 종합 로스(4계통 전체 · 최소정지 이상) */
       const T3 = repTypesK('s3');
       const failF = x => (!T3 || (T3.has(catOf(x.i)) && udtOkK(C, catOf(x.i), x.i))) && x.l >= C.minStop;   /* 종합 = 모든 로스 · 유형을 고르면 UDT 체크 코드 기준 */
-      const KLBL = T3 ? [...T3].join(' + ') : '종합 로스(4계통 전체)';
-      const facStat = f => { const o = {}; ['C','D','E'].forEach(k=>o[k] = { run:0, plan:0, brk:0, n:0, cat:{} });
+      const KLBL = T3 ? [...T3].join(' + ') : '종합 로스(전체 유형)';
+      const facStat = f => { const o = {}; FKEY.forEach(k=>o[k] = { run:0, plan:0, brk:0, n:0, cat:{} });
         data.run.filter(f).forEach(r=>{ const k = FMAP[r.m]; if(k){ o[k].run += r.r; o[k].plan += r.p; } });
         data.loss.filter(f).forEach(x=>{ const k = FMAP[x.m]; if(!k || x.l < C.minStop) return; const c = catOf(x.i), z = o[k].cat[c] || (o[k].cat[c] = { n:0, m:0 }); z.n++; z.m += x.l;
           if (failF(x)){ o[k].brk += x.l; o[k].n++; } });
         Object.values(o).forEach(g=>{ g.a = (g.run+g.brk)>0 ? g.run/(g.run+g.brk)*100 : 0; g.mttr = g.n ? g.brk/60/g.n : null; g.mtbf = g.n ? g.run/60/g.n : null; });
         return o; };
-      const FS = facStat(P.cur.f), FK = ['C','D','E'].filter(k=>FS[k].plan>0 || FS[k].run>0);
+      const FS = facStat(P.cur.f), FK = FKEY.filter(k=>FS[k].plan>0 || FS[k].run>0);
       /* 고장횟수 Worst 1·2·3 설비 (그 FAC 안, 같은 고장 기준) */
       const MC = {}; data.loss.filter(P.cur.f).forEach(x=>{ if(!FMAP[x.m] || !failF(x)) return; const o = MC[x.m] || (MC[x.m] = { m:x.m, n:0, h:0 }); o.n++; o.h += x.l/60; });
       const wst = k => { const L = Object.values(MC).filter(o=>FMAP[o.m]===k).sort((a,b)=>b.n-a.n || b.h-a.h).slice(0,3); if(!L.length) return '';
@@ -9083,22 +9091,22 @@ loadData();
       const RKN = repRk(); let wF = ALLW[0] || '', wT = opt.week;
       if (RKN !== 'all'){ const i = ALLW.indexOf(opt.week); wF = ALLW[Math.max(0, (i<0?ALLW.length-1:i) - (+RKN||4) + 1)] || wF; }
       const WKS = ALLW.filter(w=>wkNo(w) >= wkNo(wF) && wkNo(w) <= wkNo(wT));
-      const cum = { C:[0,0,0], D:[0,0,0], E:[0,0,0] }, hist = { C:[], D:[], E:[] }; let nW = 0;
-      WKS.forEach(w=>{ const s = facStat(r=>r.w===w), L = ['C','D','E'].filter(k=>s[k].plan>0).sort((a,b)=>s[b].a-s[a].a); if (L.length < 2) return; nW++;
+      const cum = { M:[0,0,0], T:[0,0,0] }, hist = { M:[], T:[] }; let nW = 0;
+      WKS.forEach(w=>{ const s = facStat(r=>r.w===w), L = FKEY.filter(k=>s[k].plan>0).sort((a,b)=>s[b].a-s[a].a); if (L.length < 2) return; nW++;
         L.forEach((k,i)=>{ if(i<3) cum[k][i]++; hist[k].push({ w, r:i+1, a:s[k].a }); }); });
       const mx = f => Math.max(1, ...FK.flatMap(k=>Object.keys(FCAT).map(c=>(FS[k].cat[c]||{})[f]||0)));
       const brkCats = c => (!T3 || T3.has(c)) ? FCAT[c].length : 0;
       const bars = (g, f) => Object.keys(FCAT).map(c=>{ const v = (g.cat[c]||{})[f]||0, tot = Object.values(g.cat).reduce((a,z)=>a+(z[f]||0),0), nb = brkCats(c);
         return `<span class="fk-n"><i style="background:${CCOL[c]}"></i>${c}${nb?`<em>${nb===FCAT[c].length?'고장':'고장 '+nb+'종'}</em>`:''}</span><span class="fk-b"><i style="width:${(v/mx(f)*100).toFixed(1)}%;background:${CCOL[c]}"></i></span><b>${v ? (f==='n' ? v : f1(v/60,1)) : '·'}<small>${v&&tot?Math.round(v/tot*100)+'%':''}</small></b>`; }).join('');
-      h += `<h4 class="kw-h">FAC별 종합 성과 <small>${esc(P.cur.label)} · FAC-C DC1~10 · FAC-D DC20~23 · FAC-E DC11~19 · 가용률 = 가동 ÷ (가동 + 고장) · 고장 기준 ${esc(KLBL)} · 누적 1위 ${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} ${nW}주 <span style="color:#1d4ed8">(지표 산출 기준 › 항목별 고장유형)</span></small></h4><div class="fk-grid">`;
+      h += `<h4 class="kw-h">MC · MCT 종합 성과 <small>${esc(P.cur.label)} · 설비 구분별 · 가용률 = 가동 ÷ (가동 + 고장) · 고장 기준 ${esc(KLBL)} · 누적 1위 ${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} ${nW}주 <span style="color:#1d4ed8">(지표 산출 기준 › 항목별 고장유형)</span></small></h4><div class="fk-grid">`;
       FK.forEach(k=>{ const g = FS[k], col = FCOL[k], rk = rank[k], c3 = cum[k];
-        h += `<div class="fk-card"><div class="fk-head" style="background:${col}"><span class="nm">FAC-${k}<small>${esc(opt.week)}</small></span><span class="av"><small>가용률</small><b>${f1(g.a,1)}<i>%</i></b></span><span class="rk${rk===1?' top':''}">${['🥇','🥈','🥉'][rk-1]||''} ${rk}위<small>/${FK.length}</small></span></div>
+        h += `<div class="fk-card"><div class="fk-head" style="background:${col}"><span class="nm">${FNM[k]}<small>${esc(opt.week)}</small></span><span class="av"><small>가용률</small><b>${f1(g.a,1)}<i>%</i></b></span><span class="rk${rk===1?' top':''}">${['🥇','🥈','🥉'][rk-1]||''} ${rk}위<small>/${FK.length}</small></span></div>
           <div class="fk-body"><div class="fk-cum"><div><b>🥇 누적 1위</b><small>${esc(WKS[0]||'')} ~ ${esc(WKS[WKS.length-1]||'')} · ${nW}주</small></div><div class="c"><span class="g1"><b>${c3[0]}</b>회</span><span class="p">1위율 <b>${nW?Math.round(c3[0]/nW*100):0}%</b></span></div>
             <div class="s">${hist[k].map(x=>`<i class="${x.r===1?'r1':''}" title="${esc(x.w)} · ${x.r===1?'1위':'—'} · 가용률 ${f1(x.a,1)}%">${esc(String(x.w).replace(/\D/g,''))}</i>`).join('')}</div></div>
             <div class="fk-row"><div class="lb">고장횟수 (회)</div><div class="fk-vline"><div class="vl" style="color:${col}">${g.n}</div>${wst(k)}</div><div class="fk-bars">${bars(g,'n')}</div></div>
             <div class="fk-row"><div class="lb">고장시간 (Hr)</div><div class="vl" style="color:${col}">${f1(g.brk/60,1)}</div><div class="fk-bars">${bars(g,'m')}</div></div>
             <div class="fk-tri"><div><div class="lb">MTTR (Hr)</div><div class="vl" style="color:${col}">${g.mttr==null?'-':f1(g.mttr,1)}</div></div><div><div class="lb">MTBF (Hr)</div><div class="vl" style="color:${col}">${g.mtbf==null?'-':f1(g.mtbf,1)}</div></div><div><div class="lb">가용률 (%)</div><div class="vl" style="color:${col}">${f1(g.a,1)}</div></div></div></div></div>`; });
-      h += `</div><div class="kw-note">※ 고장 기준 = 지표 산출 기준 › 주간보고 항목별 고장유형에서 따로 관리 (지금 ${esc(KLBL)} · 최소정지 ${C.minStop}분 이상 · 설비 KPI 페이지 설정과 무관) · 누적 1위 = 보고 주차까지 ${repRk()==='all'?'전체 주차':repRk()+'주'} · 계통 막대 = 최소정지 이상 전체 로스를 4분류 · 누적 순위 = 주마다 FAC 가용률 순위 (칸에 마우스 = 주차·가용률)</div>`;
+      h += `</div><div class="kw-note">※ 고장 기준 = 지표 산출 기준 › 주간보고 항목별 고장유형에서 따로 관리 (지금 ${esc(KLBL)} · 최소정지 ${C.minStop}분 이상) · 누적 1위 = 보고 주차까지 ${repRk()==='all'?'전체 주차':repRk()+'주'} · 유형 막대 = 최소정지 이상 전체 로스를 4유형으로 나눔 · 누적 순위 = 주마다 MC · MCT 가용률 순위 (칸에 마우스 = 주차·가용률)</div>`;
     }
     /* --- MTTR Worst 3 · 경과 · 원인 · 사진 (주간보고 · 데이터에서 매주 자동 작성) ---
        순위 = 고장(UDT) 로스시간 · 경과 = OEE 로스 기록(일자별) 자동 요약 · 원인·대책 = 직접 입력(저장)
@@ -9133,7 +9141,7 @@ loadData();
       h += `<h4 class="kw-h">${esc(P.cur.label)} MTTR Worst 3 — ${hd||'고장 없음'} <small>순위 = 고장 로스시간 · 비교 ${esc(pl)} · 경과 = OEE 로스 기록 자동 · 원인·대책·사진은 직접 입력 (자동 저장)</small></h4>`;
       if (!W3.length) h += `<div class="kw-empty">이번 기간 고장 기록 없음</div>`;
       else {
-        h += w3Banner(`다이캐스팅 ${W3.map(x=>DC(x.m)).join(' · ')} · 공무팀`);
+        h += w3Banner(`가공설비 ${W3.map(x=>DC(x.m)).join(' · ')} · 공무팀`);
         h += `<table class="kw-w3"><colgroup><col style="width:8%"><col style="width:14%"><col style="width:34%"><col style="width:25%"><col style="width:19%"></colgroup>`;
         h += `<thead><tr><th>설비</th><th>로스·비용</th><th>경과</th><th>원인 · 대책</th><th>사진</th></tr></thead><tbody>`;
         W3.forEach((x,i)=>{

@@ -282,12 +282,17 @@ function toLossRows(parsed){
   const cols = parsed.header.filter(h => /^로스_/.test(h));
   let a = 0, b = 0;
   parsed.rows.forEach(r => { const m = String(r['일자']||'').match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/); if (m) { if (+m[1]>12) a++; else if (+m[2]>12) b++; } });
+  /* 한 설비의 하루 계획이 24시간을 넘으면 같은 시간을 품번마다 겹쳐 적은 것 (MCT6 : HS-15 F·R 동시 가공)
+     → (가장 긴 계획 ÷ 계획 합계) 비율로 줄여 설비 시간·로스를 한 번만 센다 (MTTR · 생산실적 화면과 같은 규칙) */
+  const DP = {}, keyD = r => dateOf(r['일자'], r['주차'], a > b) + '|' + canonEquip(r['설비']);
+  parsed.rows.forEach(r => { if (!(num(r['Total']) > 0)) return; const h = num(r['계획(h)']), o = DP[keyD(r)] || (DP[keyD(r)] = { s:0, x:0 }); o.s += h; o.x = Math.max(o.x, h); });
   const rows = [];
   parsed.rows.forEach(r => {
     const d = dateOf(r['일자'], r['주차'], a > b), eq = canonEquip(r['설비']);
     if (!d || !eq || !(num(r['Total']) > 0)) return;   /* 생산실적 보고서와 같은 행만 */
-    const o = { '일자':d, '주차':String(r['주차']||'').trim().toUpperCase() || weekNoOf(d), '설비명':eq, '계획시간_분':num(r['계획(h)'])*60, '가동시간_분':num(r['실가동(h)'])*60 };
-    cols.forEach(c => { o[lossName(c)] = num(r[c]); });
+    const dk = DP[d+'|'+eq], q = dk && dk.s > 24.01 ? dk.x/dk.s : 1;
+    const o = { '일자':d, '주차':String(r['주차']||'').trim().toUpperCase() || weekNoOf(d), '설비명':eq, '계획시간_분':num(r['계획(h)'])*60*q, '가동시간_분':num(r['실가동(h)'])*60*q };
+    cols.forEach(c => { o[lossName(c)] = num(r[c])*q; });
     rows.push(o);
   });
   return { header:['일자','주차','설비명','계획시간_분','가동시간_분', ...cols.map(lossName)], rows, fetchedAt:Date.now() };
