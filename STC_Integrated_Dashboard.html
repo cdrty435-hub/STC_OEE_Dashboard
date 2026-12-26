@@ -2090,56 +2090,53 @@ const F2P_TX = {
        sub:{daily:'Daily Production Report', week:'Weekly Production Report', month:'Monthly Production Report'}, kicker:'Production Report',
        line:'전 설비 {m} · 전 OP', vs:'비교', issued:'발행', period:'보고 기간', print:'인쇄 / PDF',
        k:{t:'생산 Total', f:'양품 FG', n:'불량 NG', m:"Mat'l 불량", a:'가동률', o:'OEE', l:'로스 시간'}, ksub:{a:'실가동 ÷ 계획', o:'계획시간 가중 평균', l:'총 로스 (분 → 시간)', m:'Before {b} · After {a}'},
-       s1:'설비 KPI 요약 (Worst 3)', s2:'일별 추이', s3:'설비별 실적', s4:'불량유형별 (NG 내역)', s5:'로스유형별 (비가동 시간)', s6:'품번 · OP별 실적', s7:'설비 × 일자', s8:'데이터 점검', s9:'특이사항 / 조치',
-       tNg:'FAC2 전 설비 일별 불량률 · 생산', tAv:'FAC2 전 설비 일별 가동률 · OEE', tSub:'{n}일 ({a} ~ {b}) · 노란 음영 = 보고 기간',
+       s2:'일별 추이', s3:'설비별 실적', s5:'로스유형별 (비가동 시간)', s6:'품번 · OP별 실적', s7:'설비 × 일자', s8:'데이터 점검', s9:'특이사항 / 조치',
+       tAch:'달성률', tq:'목표수량', pl:'계획(h)', ac:'실가동(h)', pAv:'비교 가동률', topL:'주요 로스', now:'보고 기간', tNg:'FAC2 전 설비 일별 가동률 · 달성률 · 생산', tAv:'FAC2 전 설비 일별 가동률 · OEE', tSub:'{n}일 ({a} ~ {b}) · 노란 음영 = 보고 기간',
        ng:'불량률 %NG', mat:"Mat'l 불량률", av:'가동률', oee:'OEE', prod:'생산', tg:'목표', hi:'보고 기간',
        h:{mc:'설비', days:'가동일', part:'품번', op:'OP', mat:"Mat'l", av:'가동률', oee:'OEE', loss:'로스(h)', pNg:'비교 %NG', dNg:'증감', name:'Part name', top:'주요 불량', type:'유형', qty:'수량', shNg:'NG 중', shT:'생산 대비', hrs:'시간(h)', shL:'로스 중', tot:'합계'},
-       mxNote:'칸 위 = 생산수량 · 아래 = %NG (색 = 목표 {t}% 기준) · 원천 F2_설비일별', mxCap:'최근 {n}일만 표시',
+       mxNote:'칸 위 = 생산수량 · 아래 = 가동률 % (녹색 85% 이상 · 노랑 70% 이상 · 빨강 70% 미만) · 원천 F2_설비일별', mxCap:'최근 {n}일만 표시',
        ck:{rows:'집계 행', dup:'중복 의심 행', guess:'설비 추정 행 (원본 MACHINE 빈칸 → 같은 품번 최다 설비)', opfix:'OP 날짜 변환 복원 (예: 10월 20일 → 10-20)', none:'없음'},
        noteph:'설비별 이슈 · 로스 원인 · 조치 계획을 적어 두세요 (이 브라우저에 저장)',
-       foot:'원천: 구글시트 F2_생산실적 · F2_설비일별 (FAC2 Raw Data › In-Out Data → FAC2 변환기) · %NG = NG ÷ Total · NG 에는 불량유형 11종 + Mat\'l Before/After + Setting 포함 · 가동률 = 실가동(h) ÷ 계획(h) · OEE = 원본 OEE% 를 계획시간으로 가중 평균 · 주차 = 수~화',
+       foot:'원천: 구글시트 F2_생산실적 · F2_설비일별 (FAC2 Raw Data › In-Out Data → FAC2 변환기) · 달성률 = 생산 ÷ 목표수량 · 가동률 = 실가동(h) ÷ 계획(h) · OEE = 원본 OEE% 를 계획시간으로 가중 평균 · 주차 = 수~화',
        none:'F2_생산실적 탭을 읽지 못했습니다', how:'구글시트 OEE_RawData_APQ 의 F2_생산실적 · F2_설비일별 탭 gid 를 확인하세요 (FAC2 변환기 → In-Out Data 변환 결과).', retry:'다시 읽기', loading:'F2_생산실적 읽는 중…', noData:'선택한 기간에 데이터가 없습니다',
        days:'{n}일', work:'작업일 {n}일', more:'외 {n}',
        rh:{daily:'FAC2 전 설비 일일 생산실적', week:'FAC2 전 설비 주간 생산실적', month:'FAC2 전 설비 월간 생산실적'}, made:'작성일 {d} · 원천 F2_생산실적 · F2_설비일별',
-       kr:{p:['생산 · 가동률','Total · FG · 가동률 (Worst = 가동률 낮은 설비)'], r:['불량률 %NG','NG ÷ Total (Worst = %NG 높은 설비)'], m:["Mat'l 불량",'소재 불량 Before + After'], o:['OEE','계획시간 가중 (Worst = OEE 낮은 설비)'], l:['로스 시간','비가동 로스 합계 (Worst = 로스 많은 설비)']},
-       is:{perf:'실적', def:'주요 불량 · 로스 TOP3', note:'※ 대상 = %NG · 가동률 · 로스 시간 Worst 3에 든 설비 (중복 제거) · 입력은 이 브라우저에 기간별로 저장', none:'Worst 설비가 없습니다'},
-       sT:'일자별 추이', sW:'주차별 추이', dayMc:'일자별 가공 실적 (전 설비)', grpT:'설비 · 모델별 일일 불량 추이 (불량 많은 순)', achNote:"달성률 = Σ생산 ÷ Σ목표수량 (원본 In-Out Data TARGETED) · 85% 이상 녹색 · 60% 이상 노랑 · 캐스팅 = 소재 불량(Porosity·Peel off·Crack·Squashed·Stain·Mat'l) · 가공 = 그 외(Setting 포함) · 날짜를 누르면 메모·사진", memo:'메모', clickNote:'그래프 점·날짜를 누르면 그날의 메모 · 사진을 넣을 수 있습니다' },
+       is:{perf:'실적', def:'주요 로스 TOP3', note:'※ 대상 = 가동률 · 달성률 · 로스 시간 Worst 3에 든 설비 (중복 제거) · 입력은 이 브라우저에 기간별로 저장', none:'Worst 설비가 없습니다'},
+       sT:'일자별 추이', sW:'주차별 추이', dayMc:'일자별 가공 실적 (전 설비)', achNote:"달성률 = Σ생산 ÷ Σ목표수량 (원본 In-Out Data TARGETED) · 85% 이상 녹색 · 60% 이상 노랑 · 날짜를 누르면 메모·사진", memo:'메모', clickNote:'그래프 점·날짜를 누르면 그날의 메모 · 사진을 넣을 수 있습니다' },
   en:{ cov:{daily:'FAC2 Machine Production — Daily Report', week:'FAC2 Machine Production — Weekly Report', month:'FAC2 Machine Production — Monthly Report'},
        sub:{daily:'', week:'', month:''}, kicker:'Production Report',
        line:'All machines {m} · all OP', vs:'vs', issued:'Issued', period:'Period', print:'Print / PDF',
        k:{t:'Output Total', f:'Good FG', n:'Defect NG', m:"Mat'l NG", a:'Availability', o:'OEE', l:'Loss time'}, ksub:{a:'Actual ÷ planned', o:'Weighted by planned hrs', l:'Total loss (min → h)', m:'Before {b} · After {a}'},
-       s1:'Machine KPI summary (Worst 3)', s2:'Daily trend', s3:'By machine', s4:'By defect type (NG breakdown)', s5:'By loss type (downtime)', s6:'By part · OP', s7:'Machine × date', s8:'Data check', s9:'Remarks / actions',
-       tNg:'FAC2 all machines — daily %NG · output', tAv:'FAC2 all machines — daily availability · OEE', tSub:'{n} days ({a} ~ {b}) · yellow = report period',
+       s2:'Daily trend', s3:'By machine', s5:'By loss type (downtime)', s6:'By part · OP', s7:'Machine × date', s8:'Data check', s9:'Remarks / actions',
+       tAch:'Achievement', tq:'Target qty', pl:'Planned(h)', ac:'Actual(h)', pAv:'Prev avail.', topL:'Top losses', now:'Report period', tNg:'FAC2 all machines — daily availability · achievement · output', tAv:'FAC2 all machines — daily availability · OEE', tSub:'{n} days ({a} ~ {b}) · yellow = report period',
        ng:'%NG', mat:"Mat'l NG %", av:'Availability', oee:'OEE', prod:'Output', tg:'Target', hi:'Report period',
        h:{mc:'M/C', days:'Days', part:'Part', op:'OP', mat:"Mat'l", av:'Avail.', oee:'OEE', loss:'Loss(h)', pNg:'Prev %NG', dNg:'Δ', name:'Part name', top:'Top defects', type:'Type', qty:'Qty', shNg:'of NG', shT:'of output', hrs:'Hours', shL:'of loss', tot:'Total'},
-       mxNote:'Top = output · bottom = %NG (colour vs target {t}%) · source F2_설비일별', mxCap:'Last {n} days shown',
+       mxNote:'Top = output · bottom = availability % (green ≥85 · yellow ≥70 · red <70) · source F2_설비일별', mxCap:'Last {n} days shown',
        ck:{rows:'Rows', dup:'Suspected duplicates', guess:'Machine inferred (blank MACHINE → most common machine of the part)', opfix:'OP restored from date (e.g. Oct 20 → 10-20)', none:'none'},
        noteph:'Machine issues, loss causes and action plans (saved in this browser)',
-       foot:"Source: Google Sheet F2_생산실적 · F2_설비일별 (FAC2 Raw Data › In-Out Data → FAC2 converter) · %NG = NG ÷ Total · NG includes 11 defect types + Mat'l Before/After + Setting · Availability = actual ÷ planned hrs · OEE = source OEE% weighted by planned hrs · week = Wed–Tue",
+       foot:"Source: Google Sheet F2_생산실적 · F2_설비일별 (FAC2 Raw Data › In-Out Data → FAC2 converter) · Achievement = output ÷ target qty · Availability = actual ÷ planned hrs · OEE = source OEE% weighted by planned hrs · week = Wed–Tue",
        none:'Could not read the F2_생산실적 tab', how:'Check the gid of F2_생산실적 · F2_설비일별 in the OEE_RawData_APQ sheet (FAC2 converter → In-Out Data output).', retry:'Reload', loading:'Loading F2_생산실적…', noData:'No data in the selected period',
        days:'{n} days', work:'{n} working days', more:'+{n}',
        rh:{daily:'FAC2 all machines — daily production', week:'FAC2 all machines — weekly production', month:'FAC2 all machines — monthly production'}, made:'Made {d} · source F2_생산실적 · F2_설비일별',
-       kr:{p:['Output · availability','Total · FG · availability (worst = lowest availability)'], r:['%NG','NG ÷ Total (worst = highest %NG)'], m:["Mat'l NG",'Material NG before + after'], o:['OEE','Weighted by planned hrs (worst = lowest)'], l:['Loss time','Total downtime (worst = most loss)']},
-       is:{perf:'Result', def:'Top 3 defects · losses', note:'※ Machines in Worst 3 of %NG · availability · loss time (deduplicated) · saved in this browser per period', none:'No worst machines'},
-       sT:'Daily trend table', sW:'Weekly trend table', dayMc:'Daily machining results (all machines)', grpT:'Daily defect trend by machine · model (worst first)', achNote:"Achievement = Σoutput ÷ Σtarget qty (In-Out Data TARGETED) · ≥85% green · ≥60% yellow · casting = material defects (porosity, peel off, crack, squashed, stain, Mat'l) · machining = others incl. setting", memo:'Notes', clickNote:'Click a point/date on the chart to add notes and photos for that day' },
+       is:{perf:'Result', def:'Top 3 losses', note:'※ Machines in Worst 3 of availability · achievement · loss time (deduplicated) · saved in this browser per period', none:'No worst machines'},
+       sT:'Daily trend table', sW:'Weekly trend table', dayMc:'Daily machining results (all machines)', achNote:"Achievement = Σoutput ÷ Σtarget qty (In-Out Data TARGETED) · ≥85% green · ≥60% yellow", memo:'Notes', clickNote:'Click a point/date on the chart to add notes and photos for that day' },
   th:{ cov:{daily:'FAC2 ผลผลิตเครื่องจักร รายงานประจำวัน', week:'FAC2 ผลผลิตเครื่องจักร รายงานประจำสัปดาห์', month:'FAC2 ผลผลิตเครื่องจักร รายงานประจำเดือน'},
        sub:{daily:'Daily Production Report', week:'Weekly Production Report', month:'Monthly Production Report'}, kicker:'Production Report',
        line:'ทุกเครื่อง {m} · ทุก OP', vs:'เทียบ', issued:'วันที่ออก', period:'ช่วงรายงาน', print:'พิมพ์ / PDF',
        k:{t:'ผลิต Total', f:'ของดี FG', n:'ของเสีย NG', m:"Mat'l NG", a:'อัตราเดินเครื่อง', o:'OEE', l:'เวลาสูญเสีย'}, ksub:{a:'เวลาจริง ÷ แผน', o:'ถ่วงน้ำหนักตามชั่วโมงแผน', l:'Loss รวม (นาที → ชม.)', m:'Before {b} · After {a}'},
-       s1:'สรุป KPI เครื่องจักร (Worst 3)', s2:'แนวโน้มรายวัน', s3:'ตามเครื่องจักร', s4:'ตามประเภทของเสีย', s5:'ตามประเภท Loss', s6:'ตามพาร์ท · OP', s7:'เครื่องจักร × วันที่', s8:'ตรวจสอบข้อมูล', s9:'หมายเหตุ / การแก้ไข',
-       tNg:'FAC2 ทุกเครื่อง — %NG · ผลผลิตรายวัน', tAv:'FAC2 ทุกเครื่อง — อัตราเดินเครื่อง · OEE รายวัน', tSub:'{n} วัน ({a} ~ {b}) · สีเหลือง = ช่วงรายงาน',
+       s2:'แนวโน้มรายวัน', s3:'ตามเครื่องจักร', s5:'ตามประเภท Loss', s6:'ตามพาร์ท · OP', s7:'เครื่องจักร × วันที่', s8:'ตรวจสอบข้อมูล', s9:'หมายเหตุ / การแก้ไข',
+       tAch:'อัตราสำเร็จ', tq:'เป้าหมาย', pl:'แผน(ชม.)', ac:'จริง(ชม.)', pAv:'เดินเครื่องก่อน', topL:'Loss หลัก', now:'ช่วงรายงาน', tNg:'FAC2 ทุกเครื่อง — อัตราเดินเครื่อง · อัตราสำเร็จ · ผลผลิตรายวัน', tAv:'FAC2 ทุกเครื่อง — อัตราเดินเครื่อง · OEE รายวัน', tSub:'{n} วัน ({a} ~ {b}) · สีเหลือง = ช่วงรายงาน',
        ng:'%NG', mat:"Mat'l NG %", av:'อัตราเดินเครื่อง', oee:'OEE', prod:'ผลิต', tg:'เป้าหมาย', hi:'ช่วงรายงาน',
        h:{mc:'เครื่อง', days:'วัน', part:'พาร์ท', op:'OP', mat:"Mat'l", av:'เดินเครื่อง', oee:'OEE', loss:'Loss(ชม.)', pNg:'%NG ก่อน', dNg:'Δ', name:'Part name', top:'ของเสียหลัก', type:'ประเภท', qty:'จำนวน', shNg:'ของ NG', shT:'ของผลิต', hrs:'ชม.', shL:'ของ Loss', tot:'รวม'},
-       mxNote:'บน = ผลิต · ล่าง = %NG (สีเทียบเป้า {t}%) · ที่มา F2_설비일별', mxCap:'แสดง {n} วันล่าสุด',
+       mxNote:'บน = ผลิต · ล่าง = อัตราเดินเครื่อง % (เขียว ≥85 · เหลือง ≥70 · แดง <70) · ที่มา F2_설비일별', mxCap:'แสดง {n} วันล่าสุด',
        ck:{rows:'แถว', dup:'สงสัยซ้ำ', guess:'เดาเครื่อง (MACHINE ว่าง)', opfix:'แก้ OP ที่ถูกแปลงเป็นวันที่', none:'ไม่มี'},
        noteph:'ปัญหาเครื่องจักร สาเหตุ Loss และแผนแก้ไข (บันทึกในเบราว์เซอร์นี้)',
-       foot:'ที่มา: Google Sheet F2_생산실적 · F2_설비일별 · %NG = NG ÷ Total · อัตราเดินเครื่อง = ชม.จริง ÷ ชม.แผน · OEE ถ่วงน้ำหนักตามชม.แผน · สัปดาห์ = พุธ–อังคาร',
+       foot:'ที่มา: Google Sheet F2_생산실적 · F2_설비일별 · อัตราสำเร็จ = ผลิต ÷ เป้าหมาย · อัตราเดินเครื่อง = ชม.จริง ÷ ชม.แผน · OEE ถ่วงน้ำหนักตามชม.แผน · สัปดาห์ = พุธ–อังคาร',
        none:'อ่านแท็บ F2_생산실적 ไม่ได้', how:'ตรวจสอบ gid ของแท็บ F2_생산실적 · F2_설비일별', retry:'โหลดใหม่', loading:'กำลังโหลด F2_생산실적…', noData:'ไม่มีข้อมูลในช่วงที่เลือก',
        days:'{n} วัน', work:'ทำงาน {n} วัน', more:'+{n}',
        rh:{daily:'FAC2 ทุกเครื่อง — ผลผลิตรายวัน', week:'FAC2 ทุกเครื่อง — ผลผลิตรายสัปดาห์', month:'FAC2 ทุกเครื่อง — ผลผลิตรายเดือน'}, made:'วันที่ทำ {d} · ที่มา F2_생산실적 · F2_설비일별',
-       kr:{p:['ผลผลิต · อัตราเดินเครื่อง','Total · FG · อัตราเดินเครื่อง'], r:['%NG','NG ÷ Total'], m:["Mat'l NG",'Before + After'], o:['OEE','ถ่วงน้ำหนักตามชม.แผน'], l:['เวลาสูญเสีย','Loss รวม']},
-       is:{perf:'ผลงาน', def:'ของเสีย · Loss หลัก TOP3', note:'※ เครื่องที่อยู่ใน Worst 3 ของ %NG · อัตราเดินเครื่อง · Loss · บันทึกในเบราว์เซอร์นี้', none:'ไม่มีเครื่อง Worst'},
-       sT:'ตารางแนวโน้มรายวัน', sW:'ตารางแนวโน้มรายสัปดาห์', dayMc:'ผลการแมชชีนนิ่งรายวัน (ทุกเครื่อง)', grpT:'แนวโน้มของเสียรายวันตามเครื่อง · รุ่น', achNote:'อัตราสำเร็จ = ผลิต ÷ เป้าหมาย (TARGETED) · ≥85% เขียว · ≥60% เหลือง', memo:'บันทึก', clickNote:'คลิกจุด/วันที่บนกราฟเพื่อบันทึกข้อความและรูปภาพ' }
+       is:{perf:'ผลงาน', def:'Loss หลัก TOP3', note:'※ เครื่องที่อยู่ใน Worst 3 ของ อัตราเดินเครื่อง · อัตราสำเร็จ · Loss · บันทึกในเบราว์เซอร์นี้', none:'ไม่มีเครื่อง Worst'},
+       sT:'ตารางแนวโน้มรายวัน', sW:'ตารางแนวโน้มรายสัปดาห์', dayMc:'ผลการแมชชีนนิ่งรายวัน (ทุกเครื่อง)', achNote:'อัตราสำเร็จ = ผลิต ÷ เป้าหมาย (TARGETED) · ≥85% เขียว · ≥60% เหลือง', memo:'บันทึก', clickNote:'คลิกจุด/วันที่บนกราฟเพื่อบันทึกข้อความและรูปภาพ' }
 };
 const f2pTx = () => F2P_TX[LANG] || F2P_TX.ko;
 const F2P = { defs:[], loss:[], opFix:0 };
@@ -2243,20 +2240,18 @@ const f2pDefName  = k => f2pLoc(f2pRaw(k));
 const f2pLossName = k => k.replace(/^로스_/,'').replace(/\(분\)$/,'');
 const f2pDates = () => [...new Set(F2.pm.map(r=>r.d))].sort();
 const f2pWeeks = () => [...new Set(F2.pm.map(r=>r.w))].sort((a,b)=>wkNum(a)-wkNum(b));
-const f2pMk = () => ({ t:0, f:0, n:0, mb:0, ma:0, set:0, p:0, a:0, tl:0, ow:0, op:0, df:F2P.defs.map(()=>0), ls:F2P.loss.map(()=>0), days:new Set(), rows:0, dup:0, dupQ:0, guess:0, guessQ:0, ops:new Set(), pns:new Set(), mcs:new Set() });
+const f2pMk = () => ({ tq:0, tt:0, t:0, f:0, n:0, mb:0, ma:0, set:0, p:0, a:0, tl:0, ow:0, op:0, df:F2P.defs.map(()=>0), ls:F2P.loss.map(()=>0), days:new Set(), rows:0, dup:0, dupQ:0, guess:0, guessQ:0, ops:new Set(), pns:new Set(), mcs:new Set() });
 function f2pAdd(A, r){
   A.t+=r.t; A.f+=r.f; A.n+=r.n; A.mb+=r.mb; A.ma+=r.ma; A.set+=r.set; A.p+=r.p; A.a+=r.a; A.tl+=r.tl;
+  if(r.tq>0){ A.tq += r.tq; A.tt += r.t; }   /* 달성률 = 목표수량이 있는 행끼리만 */
   if(r.oee>0 && r.p>0){ A.ow += r.oee*r.p; A.op += r.p; }
   r.df.forEach((v,i)=>A.df[i]+=v); r.ls.forEach((v,i)=>A.ls[i]+=v);
   A.days.add(r.d); A.rows++; if(r.dup){ A.dup++; A.dupQ+=r.t; } if(r.guess){ A.guess++; A.guessQ+=r.t; }
   if(r.op) A.ops.add(r.op); if(r.pn) A.pns.add(r.pn); A.mcs.add(r.mc);
 }
-/* %NG — 「불량 원인 표시」에서 하나만 고르면 그 원인 불량만으로 계산 (전체 / FAC1 원인 / FAC2 원인) */
-let F2P_FCC = null, F2P_FCK = '';
-function f2pFacColsC(){ const k = F2P.defs.join('|') + '#' + (F2.code ? F2.code.n : 0); if(k !== F2P_FCK){ F2P_FCK = k; F2P_FCC = f2pFacCols(); } return F2P_FCC; }
-const f2pNGn = A => A ? f2pSelN(A, f2pFacColsC()) : 0;
-const f2pNG  = A => A && A.t ? f2pNGn(A)/A.t*100 : null;
-const f2pMR  = A => A && A.t ? (A.mb+A.ma)/A.t*100 : null;
+/* 설비 생산실적 = 생산 · 달성률 · 가동률 · OEE · 로스만 (품질 항목은 「품질보고」 메뉴에서 — 2026-12-26) */
+const f2pAch = A => A && A.tq ? A.tt/A.tq*100 : null;
+const f2pAchC = v => v==null ? 'var(--ink-muted)' : v>=85 ? 'var(--good)' : v>=60 ? 'var(--warning)' : 'var(--critical)';
 const f2pAv  = A => A && A.p ? A.a/A.p*100 : null;
 const f2pOEE = A => A && A.op ? A.ow/A.op*100 : null;
 function f2pSum(pred){
@@ -2320,22 +2315,7 @@ function f2pCover(kind, period, note, prevKey, mcs){
       <div class="kicker">${X.kicker}</div>
       <h1>${X.cov[kind]}${X.sub[kind]?`<small>${X.sub[kind]}</small>`:''}</h1>
       <div class="per">${esc2(period)}${note?`<span>${esc2(note)}</span>`:''}</div>
-      ${f2FacSel()==='all' ? '' : `<div class="f2-covfac ${f2FacSel().toLowerCase()}">불량률 기준 · ${esc2(f2FacLbl(f2FacSel()))}</div>`}
     </div><div class="side"><b>STC Co., Ltd.</b><br>${X.line.replace('{m}', mr)}<br>${prevKey?`${X.vs} ${esc2(prevKey)}<br>`:''}${X.issued} ${today}</div></div>`;
-}
-/* 핵심 지표 타일 (비교 기간 증감) */
-function f2pTiles(A, P){
-  const X = f2pTx(), tg = f2Target();
-  const ng = f2pNG(A), av = f2pAv(A), oe = f2pOEE(A);
-  const d = (c,p,dp,u,gd) => P && P.rows ? f2d(c,p,dp,u,gd) : '';
-  return `<div class="tiles f2p-tiles">
-    ${f2tile(X.k.t, fmt(A.t), '', `FG ${fmt(A.f)}${d(A.t, P&&P.t, 0, '', false)}`)}
-    ${f2tile(f2FacSel()==='all' ? X.k.n : `${X.k.n} · ${f2FacSel()}`, fmt(f2pNGn(A)), '', `%NG <b style="color:${f2St(ng).c}">${f2pPc(ng)}</b>${d(ng, P&&f2pNG(P), 2, '%p', true)}${f2FacSel()==='all'?'':` <small>(전체 NG ${fmt(A.n)})</small>`}`)}
-    ${f2tile(X.k.m, fmt(A.mb+A.ma), '', `${X.ksub.m.replace('{b}',fmt(A.mb)).replace('{a}',fmt(A.ma))} · ${f2pPc(f2pMR(A))}`)}
-    ${f2tile(X.k.a, av==null?'–':av.toFixed(1), '%', `${X.ksub.a}${d(av, P&&f2pAv(P), 1, '%p', false)}`, f2pAvC(av))}
-    ${f2tile(X.k.o, oe==null?'–':oe.toFixed(1), '%', `${X.ksub.o}${d(oe, P&&f2pOEE(P), 1, '%p', false)}`, f2pAvC(oe))}
-    ${f2tile(X.k.l, f2pH(A.tl), 'h', `${X.ksub.l}${d(A.tl/60, P&&P.tl/60, 1, 'h', true)}`)}
-  </div>`;
 }
 /* 추이 보기 단위 — 일별 / 주별 (그래프마다 이 브라우저에 저장) */
 function qtUnitGet(id){ try{ return localStorage.getItem('stc_qt_unit_'+id) === 'week' ? 'week' : 'day'; }catch(e){ return 'day'; } }
@@ -2363,7 +2343,7 @@ function qtWkPick(id, all, end){   /* all = 주차 목록(정렬) · end = 보�
     `<button type="button" class="ap${r.n?'':' on'}" onclick="qtWkApply('${id}')">적용</button></div>`;
   return { wks, ctl };
 }
-/* 일별 추이 2개 — %NG + 생산 막대 / 가동률 + OEE (기간 버튼 공유) · 주별 보기 지원 */
+/* 일별 추이 — 가동률 · 달성률 · OEE + 생산 막대 (기간 버튼 공유) · 주별 보기 지원 */
 function f2pTrend(dFrom, dTo){
   const X = f2pTx();
   window.__qtRe = window.__qtRe || {}; window.__qtRe.qtF2p = () => renderF2();
@@ -2395,42 +2375,35 @@ function f2pTrend(dFrom, dTo){
   const sub = WK ? `${labels.length}주 (${labels[0]} ~ ${labels[labels.length-1]}) · 주차별 합계 · 노란 음영 = 보고 주차`
     : X.tSub.replace('{n}', days.length).replace('{a}', days[0]).replace('{b}', days[days.length-1]);
   const r3 = v => v==null ? null : +v.toFixed(3);
-  const sel = f2FacSel(), FC = f2pFacCols(), ON = f2FacList();
-  const rateOf = (a, g) => a && a.t ? f2pSelN(a, FC, g)/a.t*100 : null;
-  const COL = { all:'#2a78d6', FAC1:'#c2410c', FAC2:'#7c3aed' };
-  const sel0 = f2FacSel(), totLbl = sel0==='all' ? '전체 (FAC1+FAC2)' : `전체 = ${sel0}만`;
-  const ser = [{ name:`${f2FacTx().all} ${sel0==='all'?'(FAC1+FAC2)':'('+sel0+'만)'}`, tag:'전체', color:COL.all, vals:days.map(d=>r3(rateOf(S.day[d], sel0))), main:true }]
-    .concat(sel0==='all' ? ['FAC1','FAC2'].map(g=>({ name:f2FacLbl(g), tag:g, color:COL[g], vals:days.map(d=>r3(rateOf(S.day[d], g))) })) : []);
-  /* 보고 기간 %NG — 전체 / FAC1 / FAC2 (고른 것만 강조) */
-  const PA = f2pSum(r => r.d >= dFrom && r.d <= dTo).all, sel1 = f2FacSel();
-  const now = `<div class="f2-facnow"><span class="lb">보고 기간 %NG</span>${['all','FAC1','FAC2'].map(g=>{ const gg = g==='all' ? sel1 : g, v = PA.t ? f2pSelN(PA, FC, gg)/PA.t*100 : null;
-      const on = g==='all' || ON.includes(g);
-      return `<span class="it ${g.toLowerCase()}${on?' on':''}"><em>${g==='all'?`전체 <i>${sel1==='all'?'FAC1+FAC2':sel1+'만'}</i>`:g}</em><b>${v==null?'–':v.toFixed(2)+'%'}</b><small>${fmt(f2pSelN(PA, FC, gg))}/${fmt(PA.t)}</small></span>`; }).join('')}
-    ${PA.t ? `<span class="sh">FAC1 비중 <b>${(f2pSelN(PA, FC, 'FAC1')/Math.max(1,PA.n)*100).toFixed(0)}%</b> · FAC2 비중 <b>${(f2pSelN(PA, FC, 'FAC2')/Math.max(1,PA.n)*100).toFixed(0)}%</b></span>` : ''}</div>`;
-  const c1 = qtTrendHtml({ id:'qtF2p', title: (WK ? X.tNg.replace('일별','주별') : X.tNg) + (sel1==='all' ? '' : ` — ${f2FacLbl(sel1)} 불량률`), sub, dates:days, labels, subLabels,
-    series:ser,
-    ctl:now + f2FacCtl(FC) + R.ctl, noteScope:WK ? '' : 'FAC2', noteTag:'', target:f2Target(), tLabel:X.tg, maxLbl:12, hiLabel:X.hi, hiFrom:hiF, hiTo:hiT,
+  const DEF = [[X.av, '#2a78d6', f2pAv], [X.tAch, '#16955f', f2pAch], ['OEE', '#d9541e', f2pOEE]];
+  const ser = DEF.map(([name,color,get],i)=>({ name, tag:name, color, main:i===0, vals:days.map(d=>r3(get(S.day[d]))) }));
+  const PA = f2pSum(r => r.d >= dFrom && r.d <= dTo).all;
+  const den = [`${fmt(PA.a,1)} / ${fmt(PA.p,1)}h`, `${fmt(PA.tt)} / ${fmt(PA.tq)}`, ''];
+  const now = `<div class="f2-facnow"><span class="lb">${X.now}</span>${DEF.map(([name,color,get],i)=>`<span class="it" style="color:${color};border-color:${color}"><em>${name}</em><b>${f2pPc(get(PA),1)}</b>${den[i]?`<small>${den[i]}</small>`:''}</span>`).join('')}
+    <span class="sh">${X.prod} <b>${fmt(PA.t)}</b> · ${X.k.l} <b>${f2pH(PA.tl)}h</b></span></div>`;
+  const c1 = qtTrendHtml({ id:'qtF2p', title: WK ? X.tNg.replace('일별','주별') : X.tNg, sub, dates:days, labels, subLabels,
+    series:ser, yfit:true, rx:128,
+    ctl:now + R.ctl, noteScope:WK ? '' : 'FAC2', noteTag:'', maxLbl:12, hiLabel:X.hi, hiFrom:hiF, hiTo:hiT,
     bars:{ name:X.prod, vals:days.map(d=>S.day[d].t || null) },
-    extra:i => { const a = S.day[days[i]]; return `${X.prod} ${a.t.toLocaleString()} · NG ${a.n.toLocaleString()} (FAC1 ${f2pSelN(a, FC, 'FAC1').toLocaleString()} · FAC2 ${f2pSelN(a, FC, 'FAC2').toLocaleString()} · Mat'l ${(a.mb+a.ma).toLocaleString()}) · ${a.mcs.size} M/C`; } });
-  /* 일별 가동률 · OEE 차트는 빼기로 함 (2026-10-02) */
+    extra:i => { const a = S.day[days[i]]; return `${X.prod} ${a.t.toLocaleString()} · ${X.tq} ${fmt(a.tq)} · ${X.k.l} ${f2pH(a.tl)}h · ${a.mcs.size} M/C`; } });
   return c1 + `<div class="legend f2-noprint" style="margin:-8px 0 14px"><span>📝 ${X.clickNote}</span></div>`;
 }
 /* 설비별 실적 */
 function f2pMcTable(S, P){
   const X = f2pTx(), H = X.h;
   const pnName = pn => { const n = S.names[pn] || pn; return n.length > 18 ? n.slice(0,17)+'…' : n; };
-  const row = (lab, A, B, sub) => { const ng = f2pNG(A), av = f2pAv(A), oe = f2pOEE(A), png = B ? f2pNG(B) : null;
-    const dd = (ng==null||png==null) ? '–' : (Math.abs(ng-png) < 0.005 ? '±0' : `<b style="color:${ng<png?'var(--good)':'var(--critical)'}">${ng>png?'+':'−'}${Math.abs(ng-png).toFixed(2)}%p</b>`);
+  const row = (lab, A, B, sub) => { const av = f2pAv(A), oe = f2pOEE(A), ac = f2pAch(A), pav = B ? f2pAv(B) : null;
+    const dd = (av==null||pav==null) ? '–' : (Math.abs(av-pav) < 0.05 ? '±0' : `<b style="color:${av>pav?'var(--good)':'var(--critical)'}">${av>pav?'+':'−'}${Math.abs(av-pav).toFixed(1)}%p</b>`);
     return `<tr${sub?' class="tot"':''}><td class="name">${lab}</td><td>${A.days.size}</td>
       <td style="text-align:left;white-space:normal;min-width:150px;font-size:11.5px">${sub?`${A.pns.size}`:[...A.pns].slice(0,2).map(pn=>esc2(pnName(pn))).join(', ') + (A.pns.size>2?` ${X.more.replace('{n}',A.pns.size-2)}`:'')}</td>
       <td style="text-align:left">${sub?'':esc2([...A.ops].join(', '))}</td>
-      <td>${fmt(A.t)}</td><td>${fmt(A.f)}</td><td>${fmt(A.n)}</td><td style="color:${f2St(ng).c};font-weight:800">${f2pPc(ng)}</td>
-      <td>${fmt(A.mb+A.ma)}</td>
+      <td>${fmt(A.t)}</td><td>${A.tq?fmt(A.tq):'–'}</td><td style="color:${f2pAchC(ac)};font-weight:700">${f2pPc(ac,1)}</td>
+      <td>${fmt(A.p,1)}</td><td>${fmt(A.a,1)}</td>
       <td><span class="f2p-bar"><i style="width:${Math.min(100,av||0)}%;background:${f2pAvC(av)}"></i></span><b style="color:${f2pAvC(av)}">${f2pPc(av,1)}</b></td>
       <td style="color:${f2pAvC(oe)};font-weight:700">${f2pPc(oe,1)}</td><td>${f2pH(A.tl)}</td>
-      <td style="color:var(--ink-muted)">${png==null?'–':png.toFixed(2)+'%'}</td><td>${dd}</td></tr>`; };
+      <td style="color:var(--ink-muted)">${f2pPc(pav,1)}</td><td>${dd}</td></tr>`; };
   return `<div class="card"><div class="tblwrap"><table class="eq f2-pt f2p-mc">
-    <thead><tr><th>${H.mc}</th><th>${H.days}</th><th style="text-align:left">${H.part}</th><th style="text-align:left">${H.op}</th><th>Total</th><th>FG</th><th>NG</th><th>% NG</th><th>${H.mat}</th><th>${H.av}</th><th>${H.oee}</th><th>${H.loss}</th><th>${H.pNg}</th><th>${H.dNg}</th></tr></thead>
+    <thead><tr><th>${H.mc}</th><th>${H.days}</th><th style="text-align:left">${H.part}</th><th style="text-align:left">${H.op}</th><th>${X.prod}</th><th>${X.tq}</th><th>${X.tAch}</th><th>${X.pl}</th><th>${X.ac}</th><th>${H.av}</th><th>${H.oee}</th><th>${H.loss}</th><th>${X.pAv}</th><th>${H.dNg}</th></tr></thead>
     <tbody>${S.mcList.map(mc=>row(esc2(mc), S.mc[mc], P && P.mc[mc])).join('')}${row(H.tot, S.all, P && P.all, true)}</tbody></table></div></div>`;
 }
 /* 가로 막대 목록 + 설비 × 유형 행렬 */
@@ -2452,17 +2425,6 @@ function f2pMatrix(S, cols, get, dp, rgb){
       return `<tr><td class="name">${esc2(mc)}</td>${tds}<td><b>${tot>0?fmt(tot,dp):'–'}</b></td></tr>`; }).join('')}
     <tr class="tot"><td class="name">${X.h.tot}</td>${cols.map(c=>`<td>${fmt(get(S.all,c.i),dp)}</td>`).join('')}<td>${fmt(cols.reduce((a,c)=>a+get(S.all,c.i),0),dp)}</td></tr></tbody></table></div></div>`;
 }
-function f2pDefects(S){
-  const X = f2pTx(), A = S.all;
-  /* NG = 불량유형 11종 + Mat'l Before/After + Setting */
-  const cols = F2P.defs.map((k,i)=>({ t:f2pDefName(k), i, c:'#2a78d6' }))
-    .concat([{ t:f2pLoc("Mat'l Before"), i:'mb', c:'#1baf7a' }, { t:f2pLoc("Mat'l After"), i:'ma', c:'#1baf7a' }, { t:f2pLoc('Setting'), i:'set', c:'#94a3b8' }]);
-  const get = (a, i) => typeof i === 'number' ? a.df[i] : a[i];
-  const list = cols.map(c=>({ t:c.t, v:get(A,c.i), c:c.c, i:c.i })).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-  if(!list.length) return `<div class="card empty" style="padding:12px">NG 0</div>`;
-  return `<div class="card">${f2pBars(list, '', X.h.shNg, X.h.shT, A.t)}</div>`
-    + f2pMatrix(S, list.map(x=>({ t:x.t, i:x.i })), get, 0, '220,38,38');
-}
 function f2pLosses(S){
   const X = f2pTx(), A = S.all;
   const get = (a, i) => a.ls[i] / 60;
@@ -2475,35 +2437,32 @@ function f2pLosses(S){
 function f2pParts(S){
   const X = f2pTx(), H = X.h;
   const L = Object.values(S.part).sort((a,b)=> a.pn<b.pn?-1:a.pn>b.pn?1: String(a.opk).localeCompare(String(b.opk), undefined, {numeric:true}));
-  const top = a => { const t = F2P.defs.map((k,i)=>({ t:f2pDefName(k), v:a.df[i] })).concat([{ t:f2pLoc("Mat'l"), v:a.mb+a.ma }])
-      .filter(x=>x.v>0).sort((x,y)=>y.v-x.v).slice(0,3); return t.length ? t.map(x=>`${esc2(x.t)} <b>${fmt(x.v)}</b>`).join(' · ') : '–'; };
+  const top = a => f2pTopLoss(a,3).map(x=>`${esc2(x.t)} <b>${fmt(x.v,1)}h</b>`).join(' · ') || '–';
   return `<div class="card"><div class="tblwrap"><table class="eq f2-pt f2p-pt">
-    <thead><tr><th>${H.part}</th><th style="text-align:left">${H.name}</th><th style="text-align:left">${H.op}</th><th style="text-align:left">${H.mc}</th><th>Total</th><th>FG</th><th>NG</th><th>% NG</th><th>${H.mat}</th><th>${H.av}</th><th style="text-align:left">${H.top}</th></tr></thead>
-    <tbody>${L.map(a=>{ const ng = f2pNG(a), av = f2pAv(a); return `<tr><td class="name">${esc2(a.pn)}</td><td style="text-align:left">${esc2(S.names[a.pn]||'')}</td><td style="text-align:left">${esc2(a.opk)}</td>
-      <td style="text-align:left">${[...a.mcs].sort().join(', ')}</td><td>${fmt(a.t)}</td><td>${fmt(a.f)}</td><td>${fmt(a.n)}</td>
-      <td style="color:${f2St(ng).c};font-weight:800">${f2pPc(ng)}</td><td>${fmt(a.mb+a.ma)}</td><td style="color:${f2pAvC(av)};font-weight:700">${f2pPc(av,1)}</td><td class="t5" style="text-align:left">${top(a)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    <thead><tr><th>${H.part}</th><th style="text-align:left">${H.name}</th><th style="text-align:left">${H.op}</th><th style="text-align:left">${H.mc}</th><th>${X.prod}</th><th>${X.tq}</th><th>${X.tAch}</th><th>${H.av}</th><th>${H.oee}</th><th>${H.loss}</th><th style="text-align:left">${X.topL}</th></tr></thead>
+    <tbody>${L.map(a=>{ const av = f2pAv(a), ac = f2pAch(a), oe = f2pOEE(a); return `<tr><td class="name">${esc2(a.pn)}</td><td style="text-align:left">${esc2(S.names[a.pn]||'')}</td><td style="text-align:left">${esc2(a.opk)}</td>
+      <td style="text-align:left">${[...a.mcs].sort().join(', ')}</td><td>${fmt(a.t)}</td><td>${a.tq?fmt(a.tq):'–'}</td><td style="color:${f2pAchC(ac)};font-weight:700">${f2pPc(ac,1)}</td>
+      <td style="color:${f2pAvC(av)};font-weight:700">${f2pPc(av,1)}</td><td style="color:${f2pAvC(oe)};font-weight:700">${f2pPc(oe,1)}</td><td>${f2pH(a.tl)}</td><td class="t5" style="text-align:left">${top(a)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
 }
 /* 설비 × 일자 (F2_설비일별 · 없으면 F2_생산실적으로 계산) */
 function f2pDayMatrix(pred, S, pFrom, dTo){
-  const X = f2pTx(), tg = f2Target(), CAP = 31;
+  const X = f2pTx(), CAP = 31;
   /* 보고 기간이 7일보다 짧으면(일일) 앞 7일을 함께 보여 흐름을 본다 — 보고 기간 열은 굵은 테두리 */
   const dFrom = f2DayDiff(pFrom, dTo) < 6 ? f2AddDays(dTo, -6) : pFrom;
-  const sel = f2FacSel(), FC = f2pFacCols();
-  /* 구분(FAC1/FAC2)을 고르면 유형별 수량이 있는 F2_생산실적으로 계산 */
-  const src = sel==='all' && F2.pmd.length ? F2.pmd : F2.pm;
-  const M = {}; src.forEach(r=>{ if(r.d < dFrom || r.d > dTo) return; const o = (M[r.mc] || (M[r.mc] = {}))[r.d] || (M[r.mc][r.d] = { t:0, n:0, p:0, a:0 });
-    o.t += r.t; o.n += (sel==='all' ? r.n : f2pSelN(r, FC, sel)); o.p += r.p; o.a += r.a; });
+  const src = F2.pmd.length ? F2.pmd : F2.pm;
+  const M = {}; src.forEach(r=>{ if(r.d < dFrom || r.d > dTo) return; const o = (M[r.mc] || (M[r.mc] = {}))[r.d] || (M[r.mc][r.d] = { t:0, p:0, a:0 });
+    o.t += r.t; o.p += r.p; o.a += r.a; });
   let days = [...new Set(src.filter(r=>r.d>=dFrom && r.d<=dTo).map(r=>r.d))].sort();
   const cut = days.length > CAP; if(cut) days = days.slice(-CAP);
   const mcs = [...new Set([...S.mcList, ...Object.keys(M)])].sort((a,b)=>(parseInt(a.replace(/\D/g,''),10)||0)-(parseInt(b.replace(/\D/g,''),10)||0));
   if(!days.length) return '';
-  const bg = r => r==null ? '' : r<=tg*0.5 ? '#dcfce7' : r<=tg ? '#fef9c3' : r<=tg*2 ? '#fed7aa' : '#fecaca';
+  const bg = v => v==null ? '' : v>=85 ? '#dcfce7' : v>=70 ? '#fef9c3' : '#fecaca';
   const kf = v => v>=10000 ? Math.round(v/1000)+'k' : v>=1000 ? (v/1000).toFixed(1)+'k' : String(Math.round(v));
-  return `<div class="card">${f2FacCtl()}<div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:6px">${sel==='all'?'':`<b style="color:${sel==='FAC1'?'#b45309':'#7c3aed'}">%NG = ${esc2(f2FacLbl(sel))}</b> · `}${X.mxNote.replace('{t}', tg)}${cut?` · ${X.mxCap.replace('{n}',CAP)}`:''}</div>
+  return `<div class="card"><div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:6px">${X.mxNote}${cut?` · ${X.mxCap.replace('{n}',CAP)}`:''}</div>
     <div class="tblwrap"><table class="eq f2p-dm"><thead><tr><th>${X.h.mc}</th>${days.map(d=>{ const w = new Date(d+'T00:00:00Z').getUTCDay(); return `<th class="${d>=pFrom?'in':''}"${w===0?' style="color:#dc2626"':''}>${d.slice(5).replace('-','/')}</th>`; }).join('')}</tr></thead>
     <tbody>${mcs.map(mc=>`<tr><td class="name">${esc2(mc)}</td>${days.map(d=>{ const o = (M[mc]||{})[d]; if(!o || !o.t) return `<td class="nil">·</td>`;
-        const r = o.n/o.t*100, av = o.p ? o.a/o.p*100 : null;
-        return `<td class="${d>=pFrom?'in':''}" style="background:${bg(r)}" title="${mc} ${d}\nTotal ${o.t.toLocaleString()} · NG ${o.n.toLocaleString()} · %NG ${r.toFixed(2)}%${av!=null?`\n${X.av} ${av.toFixed(1)}%`:''}"><span>${kf(o.t)}</span><b>${r.toFixed(1)}</b></td>`; }).join('')}</tr>`).join('')}
+        const av = o.p ? o.a/o.p*100 : null;
+        return `<td class="${d>=pFrom?'in':''}" style="background:${bg(av)}" title="${mc} ${d}\n${X.prod} ${o.t.toLocaleString()} · ${X.av} ${f2pPc(av,1)} (${fmt(o.a,1)} / ${fmt(o.p,1)}h)"><span>${kf(o.t)}</span><b>${av==null?'–':av.toFixed(0)}</b></td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div></div>`;
 }
 /* FAC2 Measure (전 설비) — 불량유형을 가공(FAC2) / 캐스팅(소재) / 기타로 나눈다 (F2_불량상세 계통 기준과 맞춤) */
@@ -2609,17 +2568,13 @@ function f2pShort(pn, name){
 function f2pMcDayTable(pred){
   const X = f2pTx(), rows = F2.pm.filter(pred);
   if(!rows.length) return `<div class="card empty" style="padding:14px">${X.noData}</div>`;
-  const gIdx = F2P.defs.map(k=>f2pGrp(f2pRaw(k)));
-  const mk = () => ({ t:0, f:0, n:0, dc:0, mcN:0, mat:0, tq:0, p:0, a:0, parts:new Set() });
-  const add = (o, r) => { o.t+=r.t; o.f+=r.f; o.n+=r.n; o.mat+=r.mb+r.ma; o.tq+=r.tq; o.p+=r.p; o.a+=r.a;
-    o.dc += r.mb + r.ma; r.df.forEach((v,i)=>{ if(gIdx[i]==='다캐불량') o.dc+=v; else if(gIdx[i]==='가공불량') o.mcN+=v; }); o.mcN += r.set;
+  const mk = () => Object.assign(f2pMk(), { parts:new Set() });
+  const add = (o, r) => { f2pAdd(o, r);
     o.parts.add(`${f2pShort(r.pn, r.name)} (${r.pn}) OP${r.op}`); };
-  const achC = v => v==null ? 'var(--ink-muted)' : v>=85 ? 'var(--good)' : v>=60 ? 'var(--warning)' : 'var(--critical)';
-  const nums = o => { const r = o.t ? o.n/o.t*100 : null, ac = o.tq ? o.t/o.tq*100 : null, av = o.p ? o.a/o.p*100 : null;
-    return `<td>${fmt(o.t)}</td><td>${fmt(o.f)}</td><td>${fmt(o.n)}</td>
-      <td style="color:${f2St(r).c};font-weight:700">${r==null?'–':r.toFixed(2)+'%'}</td>
-      <td>${o.t?(o.dc/o.t*100).toFixed(2)+'%':'–'}</td><td>${o.t?(o.mcN/o.t*100).toFixed(2)+'%':'–'}</td><td>${fmt(o.mat)}</td>
-      <td style="color:${f2pAvC(av)};font-weight:700">${av==null?'–':av.toFixed(1)+'%'}</td>
+  const achC = f2pAchC;
+  const nums = o => { const ac = f2pAch(o), av = f2pAv(o), oe = f2pOEE(o);
+    return `<td>${fmt(o.t)}</td><td>${o.tq?fmt(o.tq):'–'}</td><td>${fmt(o.p,1)}</td><td>${fmt(o.a,1)}</td><td>${f2pH(o.tl)}</td>
+      <td style="color:${f2pAvC(av)};font-weight:700">${f2pPc(av,1)}</td><td style="color:${f2pAvC(oe)};font-weight:700">${f2pPc(oe,1)}</td>
       <td><div class="barcell"><span style="color:${achC(ac)};font-weight:700">${ac==null?'–':ac.toFixed(1)+'%'}</span>
         <span class="bartrack"><span class="barfill" style="width:${ac==null?0:Math.min(100,ac)}%;background:${achC(ac)}"></span></span></div></td>`; };
   const D = {}, TOT = mk();
@@ -2632,107 +2587,43 @@ function f2pMcDayTable(pred){
       + (multi ? `<tr class="f2-dsub"><td class="name" colspan="2">${T('f2.daySub')}</td>${nums(D[d].all)}</tr>` : ''); }).join('');
   const tot = `<tr class="tot"><td class="name" colspan="3">Total${multi?` <small style="font-weight:500;color:var(--ink-muted)">(${dates.length}${T('f2.daysU')})</small>`:''}</td>${nums(TOT)}</tr>`;
   return `<div class="card"><div class="tblwrap"><table class="eq f2-pt f2-mcd">
-    <thead><tr><th>${T('f2.date')}</th><th>${T('t.eq')}</th><th>PART NAME · OP</th><th>Total</th><th>FG</th><th>NG</th><th>% NG</th>
-      <th>${T('f2.rDcS')}</th><th>${T('f2.rMcS')}</th><th>Mat'l</th><th>${X.av}</th><th>${T('f2.ach').replace(/^UPD\s*/,'')}</th></tr></thead>
+    <thead><tr><th>${T('f2.date')}</th><th>${T('t.eq')}</th><th style="text-align:left">PART NAME · OP</th><th>${X.prod}</th><th>${X.tq}</th><th>${X.pl}</th><th>${X.ac}</th><th>${X.h.loss}</th><th>${X.av}</th><th>OEE</th><th>${X.tAch}</th></tr></thead>
     <tbody>${body}${tot}</tbody></table></div>
     <div class="legend" style="margin-top:6px"><span>${X.achNote}</span></div></div>`;
 }
-function f2pMeasureSrc(S, pred){
-  const defs = A => F2P.defs.map((k,i)=>({ t:f2pDefName(k), raw:f2pRaw(k), v:A.df[i] })).concat([{ t:"Mat'l Before", v:A.mb }, { t:"Mat'l After", v:A.ma }, { t:'Setting', v:A.set }].map(x=>({ ...x, t:f2pLoc(x.t), raw:x.t })))
-    .filter(x=>x.v>0).map(x=>({ ...x, g: f2FacOf(x.raw || x.t).fac==='FAC1' ? '다캐불량' : '가공불량' })).sort((a,b)=>b.v-a.v);   /* F2_불량코드 D열: FAC1 = 캐스팅 · FAC2 = 가공 */
-  const sum = (L, g) => L.filter(x=>x.g===g).reduce((a,x)=>a+x.v,0);
-  return {
-    stats:()=>S.mcList.map(mc=>{ const A = S.mc[mc], d = defs(A);
-      return { mc, t:A.t, f:A.f, n:A.n, dc:sum(d,'다캐불량'), mcN:sum(d,'가공불량'), mat:A.mb+A.ma, parts:new Set([...A.pns].map(pn=>f2pShort(pn, S.names[pn]))), rate:A.t?A.n/A.t*100:null }; }),
-    all:()=>[...new Set([...F2_MC_ALL, ...S.mcList])].sort((a,b)=>f2McNo(a)-f2McNo(b) || (a<b?-1:a>b?1:0)),
-    top:mc=>defs(S.mc[mc]),
-    parts:mc=>{ const m = {};
-      const FC = f2pFacCols();
-      F2.pm.forEach(r=>{ if(r.mc!==mc || !pred(r)) return; const k = `${f2pShort(r.pn, S.names[r.pn])} OP${r.op}`;
-        const x = m[k] || (m[k] = { t:0, f:0, n:0, m:0, f1:0, f2:0 }); x.t+=r.t; x.f+=r.f; x.n+=r.n; x.m+=r.mb+r.ma; x.f1+=f2pSelN(r, FC, 'FAC1'); x.f2+=f2pSelN(r, FC, 'FAC2'); });
-      return Object.entries(m).map(([k,x])=>({ part:k, ...x })); } };
-}
-/* 설비 KPI 요약 — 일일 품질보고 「1. 설비 KPI」 와 같은 틀 (전기간 · 이번 · 증감 · Worst 1~3 · 세부) */
-const f2pTopDef  = (A, n) => F2P.defs.map((k,i)=>({ t:f2pDefName(k), fac:f2FacOf(f2pRaw(k)).fac, v:A.df[i] })).concat([{ t:f2pLoc("Mat'l"), fac:f2FacOf("Mat'l Before").fac, v:A.mb+A.ma }, { t:f2pLoc('Setting'), fac:f2FacOf('Setting').fac, v:A.set }]).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,n);
 const f2pTopLoss = (A, n) => F2P.loss.map((k,i)=>({ t:f2pLossName(k), v:A.ls[i]/60 })).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,n);
 function f2pWorst(S){
-  const mq = f2MinQty(), L = S.mcList.map(mc=>Object.assign({ mc }, S.mc[mc])), ok = o => o.t >= mq;
-  return {
-    p: L.filter(o=>ok(o) && f2pAv(o)!=null).sort((a,b)=>f2pAv(a)-f2pAv(b)).slice(0,3),
-    r: L.filter(o=>ok(o) && o.n>0).sort((a,b)=>f2pNG(b)-f2pNG(a)).slice(0,3),
-    m: L.filter(o=>o.mb+o.ma>0).sort((a,b)=>(b.mb+b.ma)-(a.mb+a.ma)).slice(0,3),
-    o: L.filter(o=>ok(o) && f2pOEE(o)!=null).sort((a,b)=>f2pOEE(a)-f2pOEE(b)).slice(0,3),
-    l: L.filter(o=>o.tl>0).sort((a,b)=>b.tl-a.tl).slice(0,3), L, mq };
+  const mq = f2MinQty(), L = S.mcList.map(mc=>Object.assign({ mc }, S.mc[mc])).filter(o=>o.t>=mq);
+  const low = get => L.filter(o=>get(o)!=null && get(o)<99.95).sort((a,b)=>get(a)-get(b)).slice(0,3);
+  return { p: low(f2pAv), t: low(f2pAch), l: L.filter(o=>o.tl>0).sort((a,b)=>b.tl-a.tl).slice(0,3) };
 }
-function f2pKpiWorst(S, P, prevLbl, curLbl){
-  const X = f2pTx(), A = S.all, B = P && P.all.rows ? P.all : null, W = f2pWorst(S);
-  const pct = (v,dp) => v==null ? '–' : v.toFixed(dp)+'%';
-  const dd = (c,p,dp,u,dir) => { if(c==null||p==null) return '–'; const d=c-p; if(Math.abs(d)<Math.pow(10,-dp)/2) return '±0';
-    const good = dir>0 ? d>0 : d<0; return `<b style="color:${good?'var(--good)':'var(--critical)'}">${d>0?'+':'−'}${fmt(Math.abs(d),dp)}${u}</b>`; };
-  const big = (a, lines) => `<div class="f2-kv">${a}</div>${lines.map(x=>`<div class="f2-ks">${x}</div>`).join('')}`;
-  const wcell = (L, val) => [0,1,2].map(j=>`<td class="w w${j+1}">${L[j]?`${esc2(L[j].mc)}<br><small>${val(L[j])}</small>`:'–'}</td>`).join('');
-  const det = (L, txt) => L.map((o,j)=>`<div class="kw-li"><b>${j+1}.</b> ${txt(o)}</div>`).join('') || '–';
-  const nm = o => esc2([...o.pns].map(pn=>S.names[pn]||pn).join(', '));
-  const top = (L, n, h) => L.map(x=>`${esc2(x.t)} ${h?fmt(x.v,1)+'h':fmt(x.v)}`).join(' · ');
-  const st = f2St(f2pNG(A));
-  const row = (no, k, prev, cur, delta, WL, wv, dt) => `<tr><td class="c">${no}</td><td class="name">${X.kr[k][0]}<small>${X.kr[k][1]}</small></td>
-      <td class="pv">${B?prev:'–'}</td><td>${cur}</td><td>${B?delta:'–'}</td>${wcell(WL, wv)}<td class="dt">${dt}</td></tr>`;
-  const rows = [
-    row(1,'p', B&&big(fmt(B.t),[`FG ${fmt(B.f)}`,`${X.av} ${pct(f2pAv(B),1)}`]), big(`<b>${fmt(A.t)}</b>`,[`FG ${fmt(A.f)}`,`${X.av} <b>${pct(f2pAv(A),1)}</b>`]),
-      B&&big(dd(A.t,B.t,0,'',+1),['',dd(f2pAv(A),f2pAv(B),1,'%p',+1)]), W.p, o=>pct(f2pAv(o),1),
-      det(W.p, o=>`${esc2(o.mc)} ${X.av} ${pct(f2pAv(o),1)} <span class="f2-why">(Total ${fmt(o.t)} · Loss ${f2pH(o.tl)}h · ${top(f2pTopLoss(o,2),2,true)||'–'})</span>`)),
-    row(2,'r', B&&big(pct(f2pNG(B),2),[`NG ${fmt(B.n)}`]), big(`<b style="color:${st.c}">${pct(f2pNG(A),2)}</b> <small>${st.l}</small>`,[`NG ${fmt(A.n)}`]),
-      B&&big(dd(f2pNG(A),f2pNG(B),2,'%p',-1),[dd(A.n,B.n,0,'',-1)]), W.r, o=>pct(f2pNG(o),2),
-      det(W.r, o=>`${esc2(o.mc)} <b>${pct(f2pNG(o),2)}</b> (NG ${fmt(o.n)} / ${fmt(o.t)})<br><span class="f2-why">${top(f2pTopDef(o,3))} · ${nm(o)}</span>`)),
-    row(3,'m', B&&big(fmt(B.mb+B.ma),[pct(f2pMR(B),2)]), big(`<b>${fmt(A.mb+A.ma)}</b>`,[`${pct(f2pMR(A),2)} · B ${fmt(A.mb)} / A ${fmt(A.ma)}`]),
-      B&&big(dd(A.mb+A.ma,B.mb+B.ma,0,'',-1),[dd(f2pMR(A),f2pMR(B),2,'%p',-1)]), W.m, o=>fmt(o.mb+o.ma),
-      det(W.m, o=>`${esc2(o.mc)} ${fmt(o.mb+o.ma)} <span class="f2-why">(${pct(f2pMR(o),2)} · Before ${fmt(o.mb)} · After ${fmt(o.ma)} · ${nm(o)})</span>`)),
-    row(4,'o', B&&big(pct(f2pOEE(B),1),[]), big(`<b style="color:${f2pAvC(f2pOEE(A))}">${pct(f2pOEE(A),1)}</b>`,[]),
-      B&&big(dd(f2pOEE(A),f2pOEE(B),1,'%p',+1),[]), W.o, o=>pct(f2pOEE(o),1),
-      det(W.o, o=>`${esc2(o.mc)} OEE ${pct(f2pOEE(o),1)} <span class="f2-why">(${X.av} ${pct(f2pAv(o),1)} · %NG ${pct(f2pNG(o),2)})</span>`)),
-    row(5,'l', B&&big(f2pH(B.tl)+'h',[]), big(`<b>${f2pH(A.tl)}h</b>`,[top(f2pTopLoss(A,2),2,true)]),
-      B&&big(dd(A.tl/60,B.tl/60,1,'h',-1),[]), W.l, o=>f2pH(o.tl)+'h',
-      det(W.l, o=>`${esc2(o.mc)} ${f2pH(o.tl)}h <span class="f2-why">(${top(f2pTopLoss(o,3),3,true)})</span>`))
-  ].join('');
-  const ex = W.L.filter(o=>o.t>0 && o.t<W.mq);
-  return `<div class="card" style="margin-bottom:12px"><div class="tblwrap"><table class="eq f2-wk f2-k3">
-    <thead><tr><th>NO</th><th>${T('f2.r.kpi')}</th><th>${esc2(prevLbl||T('f2.r.prev'))}</th><th>${esc2(curLbl||T('f2.r.cur'))}</th><th>${T('f2.r.delta')}</th>
-      <th class="w">Worst 1</th><th class="w">Worst 2</th><th class="w">Worst 3</th><th class="dt">${T('f2.k.detail')}</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>
-    <div class="legend" style="margin-top:6px;align-items:center">
-      <span class="f2-noprint">${T('f2.k.minq')} <input type="number" min="0" step="10" value="${W.mq}" onchange="f2SetMinQty(this.value)" style="width:64px;padding:2px 5px;border:1px solid #ccd;border-radius:4px;font:inherit"> ${T('f2.k.pcs')}</span>
-      ${ex.length ? `<span style="color:#b45309">${T('f2.k.excl',{n:W.mq})}: ${ex.map(o=>`${esc2(o.mc)} (${fmt(o.t)})`).join(', ')}</span>` : ''}
-      <span>${X.tg} %NG ≤ ${f2Target()}%</span></div></div>`;
-}
-/* 문제점 · 조치 — %NG · 가동률 · 로스 Worst 3 설비 (중복 제거) */
+/* 문제점 · 조치 — 가동률 · 달성률 · 로스 Worst 3 설비 (중복 제거) */
 function f2pIssues(S, noteKey){
   const X = f2pTx(), W = f2pWorst(S), tags = {};
-  [['r','%NG'],['p',X.av],['l','Loss']].forEach(([k,lab])=>W[k].forEach((o,j)=>{ (tags[o.mc] = tags[o.mc] || []).push(lab+'①②③'[j]); }));
+  [['p',X.av],['t',X.tAch],['l','Loss']].forEach(([k,lab])=>W[k].forEach((o,j)=>{ (tags[o.mc] = tags[o.mc] || []).push(lab+'①②③'[j]); }));
   const mcs = S.mcList.filter(mc=>tags[mc]);
   if(!mcs.length) return `<div class="card empty" style="padding:14px">${X.is.none}</div>`;
   const nk = m => `${noteKey}_${m}`;
   return `<div class="card"><div class="tblwrap"><table class="eq f2-wk f2-is">
-    <thead><tr><th>${T('t.eq')}</th><th>${X.is.perf}</th><th>${X.is.def}</th><th class="dt">${T('f2.is.prob')}</th><th class="dt">${T('f2.is.act')}</th></tr></thead>
-    <tbody>${mcs.map(mc=>{ const o = S.mc[mc], ng = f2pNG(o);
+    <thead><tr><th>${T('t.eq')}</th><th>${X.is.perf}</th><th style="text-align:left">${X.is.def}</th><th class="dt">${T('f2.is.prob')}</th><th class="dt">${T('f2.is.act')}</th></tr></thead>
+    <tbody>${mcs.map(mc=>{ const o = S.mc[mc];
       let p='', a=''; try{ p = localStorage.getItem('stc_f2_note_'+nk(mc)+'_p')||''; a = localStorage.getItem('stc_f2_note_'+nk(mc)+'_a')||''; }catch(e){}
-      const td = f2pTopDef(o,3), tl = f2pTopLoss(o,3), FC = f2pFacCols(), n1 = f2pSelN(o, FC, 'FAC1'), n2 = f2pSelN(o, FC, 'FAC2');
-      const fb = f => `<span class="gt-fac ${f.toLowerCase()}" style="margin:0 3px 0 0">${f}</span>`;
+      const tl = f2pTopLoss(o,3);
       return `<tr><td class="mc">${esc2(mc)}<small>${esc2(tags[mc].join(' · '))}</small></td>
-        <td style="text-align:left;font-size:11.5px;line-height:1.55">${esc2([...o.pns].map(pn=>S.names[pn]||pn).join(', '))} · OP ${esc2([...o.ops].join(', '))}<br>Total ${fmt(o.t)} · NG ${fmt(o.n)} (<b style="color:${f2St(ng).c}">${f2pPc(ng)}</b>)<br>${fb('FAC1')}${fmt(n1)} <small>(${o.t?(n1/o.t*100).toFixed(2):'0.00'}%)</small> · ${fb('FAC2')}${fmt(n2)} <small>(${o.t?(n2/o.t*100).toFixed(2):'0.00'}%)</small><br>${X.av} <b style="color:${f2pAvC(f2pAv(o))}">${f2pPc(f2pAv(o),1)}</b> · OEE ${f2pPc(f2pOEE(o),1)} · Loss ${f2pH(o.tl)}h</td>
-        <td style="text-align:left;font-size:11.5px;line-height:1.55">${td.length?td.map((x,j)=>`${'①②③'[j]} <i class="pill" style="background:#dc2626"></i>${esc2(x.t)}${x.fac?`<span class="gt-fac ${x.fac.toLowerCase()}">${x.fac}</span>`:''} ${fmt(x.v)} (${o.n?(x.v/o.n*100).toFixed(0):0}%)`).join('<br>'):'NG –'}
-          ${tl.length?'<br>'+tl.map((x,j)=>`${'①②③'[j]} <i class="pill" style="background:#eb6834"></i>${esc2(x.t)} ${fmt(x.v,1)}h`).join('<br>'):''}</td>
+        <td style="text-align:left;font-size:11.5px;line-height:1.55">${esc2([...o.pns].map(pn=>S.names[pn]||pn).join(', '))} · OP ${esc2([...o.ops].join(', '))}<br>${X.prod} ${fmt(o.t)} / ${X.tq} ${o.tq?fmt(o.tq):'–'} (<b style="color:${f2pAchC(f2pAch(o))}">${f2pPc(f2pAch(o),1)}</b>)<br>${X.av} <b style="color:${f2pAvC(f2pAv(o))}">${f2pPc(f2pAv(o),1)}</b> <small>(${fmt(o.a,1)} / ${fmt(o.p,1)}h)</small> · OEE ${f2pPc(f2pOEE(o),1)} · Loss ${f2pH(o.tl)}h</td>
+        <td style="text-align:left;font-size:11.5px;line-height:1.55">${tl.length?tl.map((x,j)=>`${'①②③'[j]} <i class="pill" style="background:#eb6834"></i>${esc2(x.t)} ${fmt(x.v,1)}h (${o.tl?(x.v*60/o.tl*100).toFixed(0):0}%)`).join('<br>'):'Loss –'}</td>
         <td><textarea class="f2-note" data-f2note="${esc2(nk(mc))}_p" placeholder="${T('f2.is.probPh')}">${esc2(p)}</textarea></td>
         <td><textarea class="f2-note" data-f2note="${esc2(nk(mc))}_a" placeholder="${T('f2.is.actPh')}">${esc2(a)}</textarea></td></tr>`; }).join('')}</tbody>
-  </table></div><div class="legend" style="margin-top:6px"><span>${X.is.note}</span><span><i class="pill" style="background:#dc2626"></i>NG <i class="pill" style="background:#eb6834;margin-left:8px"></i>Loss</span></div></div>`;
+  </table></div><div class="legend" style="margin-top:6px"><span>${X.is.note}</span></div></div>`;
 }
 /* 일자별(주차별) 추이 표 — 날짜를 누르면 메모 · 사진 */
 function f2pTrendTable(list, label, isDay, curKey){
   const X = f2pTx();
   return `<div class="card"><div class="tblwrap"><table class="eq f2-pt">
-    <thead><tr><th>${label}</th><th>Total</th><th>FG</th><th>NG</th><th>% NG</th><th>${X.h.mat}</th><th>${X.h.av}</th><th>OEE</th><th>${X.h.loss}</th><th>M/C</th>${isDay?`<th>📝 ${X.memo}</th>`:''}</tr></thead>
-    <tbody>${list.map(x=>{ const a = x.a, ng = f2pNG(a), av = f2pAv(a), nc = isDay ? noteFor(x.k,'').length : 0;
+    <thead><tr><th>${label}</th><th>${X.prod}</th><th>${X.tq}</th><th>${X.tAch}</th><th>${X.pl}</th><th>${X.ac}</th><th>${X.h.av}</th><th>OEE</th><th>${X.h.loss}</th><th>M/C</th>${isDay?`<th>📝 ${X.memo}</th>`:''}</tr></thead>
+    <tbody>${list.map(x=>{ const a = x.a, av = f2pAv(a), ac = f2pAch(a), nc = isDay ? noteFor(x.k,'').length : 0;
       return `<tr${x.hi?' style="background:#fff8db"':''}><td class="name">${isDay?`<a href="#" onclick="noteOpen('${x.k}','');return false;" style="color:inherit">${esc2(x.k)}</a>`:esc2(x.k)}</td>
-        <td>${fmt(a.t)}</td><td>${fmt(a.f)}</td><td>${fmt(a.n)}</td><td style="color:${f2St(ng).c};font-weight:800">${f2pPc(ng)}</td><td>${fmt(a.mb+a.ma)}</td>
+        <td>${fmt(a.t)}</td><td>${a.tq?fmt(a.tq):'–'}</td><td style="color:${f2pAchC(ac)};font-weight:700">${f2pPc(ac,1)}</td><td>${fmt(a.p,1)}</td><td>${fmt(a.a,1)}</td>
         <td style="color:${f2pAvC(av)};font-weight:700">${f2pPc(av,1)}</td><td>${f2pPc(f2pOEE(a),1)}</td><td>${f2pH(a.tl)}</td><td>${a.mcs.size}</td>
         ${isDay?`<td><button class="f2p-nb${nc?' on':''}" onclick="noteOpen('${x.k}','')">${nc?`📝 ${nc}`:'＋'}</button></td>`:''}</tr>`; }).join('')}</tbody></table></div></div>`;
 }
@@ -2945,11 +2836,6 @@ function f2pRowsTypes(){
   const rows = F2.pm.map(r=>{ const ty = TY.map(y=>y.get(r)).filter((v,i)=>keep[i]);
     return { d:r.d, key:r.mc+'|'+r.pn+'|'+r.op, mc:r.mc, name:short(r.pn, r.name), sub:`${r.pn} · OP${r.op}`, t:r.t, n: sel==='all' ? r.n : ty.reduce((a,v)=>a+(v||0),0), ty }; });
   return { rows, types:TY.map((y,i)=>({ k:y.k, t:y.t, fac:FA[i].fac })).filter((y,i)=>keep[i]), fac:TY.map((y,i)=>({ t:y.t, ...FA[i] })) };
-}
-function f2pGroupTrend(pred, pFrom, dTo){
-  const D = f2pRowsTypes();
-  const fs = f2FacSel();
-  return f2FacCtl(D.fac) + gtHtml({ minQty:f2MinQty(), lbl: fs==='all' ? {} : { rateName: f2FacLbl(fs).replace(/ \(.*\)$/,'') + ' %NG' }, id:'f2p', rows:D.rows, types:D.types, pFrom, pTo:dTo, tg:f2Target(), lang:LANG, rerender:renderF2, noteTag:mc=>mc });
 }
 /* FAC2 품질보고 (F2_MCT_Q · MCT 최종 가공 설비 · 불량코드 01~50) → 공용 부품 */
 function f2qRowsTypes(){
@@ -3243,7 +3129,7 @@ function f2pReport(kind, topWeek){
        <span class="f2-quick">${['d1','d3','d7','wk','mo'].map(q=>`<button onclick="f2pQuick('${q}')">${T('f2.q.'+q)}</button>`).join('')}</span>`
     : `<label>${X.period} <select onchange="f2SetSel('${selKey}', this.value)">${opts.map(o=>`<option${o===cur?' selected':''}>${o}</option>`).join('')}</select></label>`;
   const bar = `<div class="f2-rbar f2-noprint">${periodCtl}${cuTag}
-      <span class="f2-cmp">${X.vs} <b>${esc2(prevKey||'–')}</b> · ${X.tg} %NG ${f2Target()}%</span>
+      <span class="f2-cmp">${X.vs} <b>${esc2(prevKey||'–')}</b></span>
       <button class="btn-f2" onclick="window.print()">${X.print}</button></div>`;
   const S = f2pSum(pred), P = prevKey ? f2pSum(prevPred) : null;
   if(!S.all.rows) return bar + `<div class="card empty">${X.noData}</div>`;
@@ -3270,17 +3156,13 @@ function f2pReport(kind, topWeek){
       <div>${esc2(cvPer)}${cvNote?` · ${esc2(cvNote)}`:''} · ${X.vs} ${esc2(prevKey||'–')}<br><small>${X.made.replace('{d}', new Date().toISOString().slice(0,10))}</small></div></div>
     <div class="sec-title">1. ${T('f2.issues')}</div>${f2pIssues(S, noteKey)}
     <div class="sec-title">2. ${X.s3}</div>${f2pMcTable(S, P)}
-    <div class="sec-title">3. ${T('f2.m.sec')}</div>${f2Measure(pred, f2pMeasureSrc(S, pred))}
-    <div class="sec-title">3-1. ${X.grpT}</div>${f2pGroupTrend(pred, dFrom, dTo)}
-    <div class="sec-title">3-2. ${actT('sec')}</div>${actWorstHtml('f2p','FAC2','f2p')}
-    <div class="sec-title">3-3. ${X.dayMc}</div>${f2pMcDayTable(pred)}
-    <div class="sec-title">4. ${X.s4}</div>${f2pDefects(S)}
-    <div class="sec-title">5. ${X.s5}</div>${f2pLosses(S)}
-    <div class="sec-title">6. ${X.s6}</div>${f2pParts(S)}
-    <div class="sec-title">7. ${tLbl}</div>${f2pTrendTable(trend, isDay?T('f2.date'):T('ctl.week'), isDay)}
-    <div class="sec-title">8. ${X.s7}</div>${f2pDayMatrix(pred, S, dFrom, dTo)}
-    <div class="sec-title">9. ${X.s8}</div>${chk}
-    <div class="sec-title">10. ${X.s9}</div>
+    <div class="sec-title">3. ${X.dayMc}</div>${f2pMcDayTable(pred)}
+    <div class="sec-title">4. ${X.s5}</div>${f2pLosses(S)}
+    <div class="sec-title">5. ${X.s6}</div>${f2pParts(S)}
+    <div class="sec-title">6. ${tLbl}</div>${f2pTrendTable(trend, isDay?T('f2.date'):T('ctl.week'), isDay)}
+    <div class="sec-title">7. ${X.s7}</div>${f2pDayMatrix(pred, S, dFrom, dTo)}
+    <div class="sec-title">8. ${X.s8}</div>${chk}
+    <div class="sec-title">9. ${X.s9}</div>
     <div class="card"><textarea class="f2-note" data-f2note="${esc2(noteKey)}" placeholder="${X.noteph}">${esc2(note)}</textarea></div>
     <div class="foot">${X.foot}</div>`;
 }
@@ -3454,9 +3336,12 @@ function f2SyncBar(){
     const lastAll = ds[ds.length-1] || '';
     const today = new Date(); const td = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
     const lag = lastAll ? f2DayDiff(lastAll, td) : null;
-    st = `<span>${T('f2.sync.ok',{a:ds[0]||'–', b:lastAll||'–', n:ds.length})} · MCT ${T('f2.sync.last')} <b>${last('MCT')}</b> · OQC ${T('f2.sync.last')} <b>${last('OQC')}</b>
+    const stale = n => n!=null && n>=3 ? `<span class="f2-stale">⚠ ${T('f2.sync.stale',{n})} <a href="#" onclick="selectTab('conv2');return false;">${T('tab.conv2')} →</a></span>` : '';
+    if(['pdaily','pweek','pmonth'].includes(F2_VIEW) && F2.pm.length){ const pd = f2pDates();   /* 설비 생산실적 = 생산(In-Out) 원천만 표시 */
+      st = `<span>${T('f2.sync.ok',{a:pd[0], b:pd[pd.length-1], n:pd.length})} · F2_생산실적 <b>${fmt(F2.pm.length)}</b> · F2_설비일별 <b>${fmt(F2.pmd.length)}</b> · ${tm} ${T('f2.sync.at')}</span>` + stale(f2DayDiff(pd[pd.length-1], td)); }
+    else st = `<span>${T('f2.sync.ok',{a:ds[0]||'–', b:lastAll||'–', n:ds.length})} · MCT ${T('f2.sync.last')} <b>${last('MCT')}</b> · OQC ${T('f2.sync.last')} <b>${last('OQC')}</b>
       · ${T('f2.sync.rows',{pd:fmt(F2.pd.length), det:fmt(F2.det.length), mq:fmt(F2.mq.length)})} · ${tm} ${T('f2.sync.at')}</span>`
-      + (lag!=null && lag>=3 ? `<span class="f2-stale">⚠ ${T('f2.sync.stale',{n:lag})} <a href="#" onclick="selectTab('conv2');return false;">${T('tab.conv2')} →</a></span>` : '');
+      + stale(lag);
   }
   return `<div class="f2-sync f2-noprint"><button class="f2-rbtn" onclick="loadF2()" ${F2.loading?'disabled':''}>🔄 ${T('f2.sync.btn')}</button><div class="f2-sst">${st}</div></div>`;
 }
@@ -4087,7 +3972,7 @@ function qtTrendHtml(o){
   if (!n || !all.length) return '';
   let ymax = Math.max(o.target || 0, ...all) * 1.15; ymax = ymax <= 0 ? 1 : ymax;
   let ymin = 0, stp = [0.5,1,2,2.5,5,10,20,25,50].find(s=>ymax/s <= 6) || 100; ymax = Math.ceil(ymax/stp)*stp;
-  if (zoomOn){   /* 확대: 세로축을 값 범위(목표선 포함)에 맞춘다 — 0 부터 시작하지 않음 */
+  if (zoomOn || o.yfit){   /* 확대(또는 yfit): 세로축을 값 범위(목표선 포함)에 맞춘다 — 0 부터 시작하지 않음 */
     const hiV = Math.max(...all, o.target || -Infinity), loV = Math.min(...all, o.target || Infinity), span = Math.max(hiV - loV, 0.5);
     stp = [0.1,0.2,0.25,0.5,1,2,2.5,5,10,20,25,50].find(s=>span*1.3/s <= 7) || 100;
     ymin = Math.max(0, Math.floor((loV - span*0.15)/stp)*stp); ymax = Math.ceil((hiV + span*0.15)/stp)*stp;
@@ -4128,7 +4013,7 @@ function qtTrendHtml(o){
     g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.main?2.5:2}" stroke-linejoin="round" stroke-linecap="round"${s.dash?' stroke-dasharray="7 4"':''}${s.main?'':' opacity=".9"'}/>`;
     s.vals.forEach((v,i)=>{ if (v==null) return; const h = o.dates[i]>=o.hiFrom && o.dates[i]<=o.hiTo;
       g += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${h?4.5:3}" fill="${s.color}" stroke="#fff" stroke-width="1.5"/>`;
-      if (h && s.main && !(o.maxLbl && hi.length > o.maxLbl)) g += `<text x="${X(i).toFixed(1)}" y="${(Y(v)-9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#111827">${v.toFixed(2)}</text>`; });
+      if (h && s.main && !(o.maxLbl && hi.length > o.maxLbl)) g += `<text x="${X(i).toFixed(1)}" y="${(Y(v)-9).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#111827">${v.toFixed(o.yfit?1:2)}</text>`; });
     let li = s.vals.length-1; while (li>=0 && s.vals[li]==null) li--;
     if (li>=0) ends.push({ y:Y(s.vals[li]), s, v:s.vals[li] });
   });
@@ -4137,7 +4022,7 @@ function qtTrendHtml(o){
   ends.sort((a,b)=>a.y-b.y); let last = -99;
   ends.forEach(e=>{ const y = Math.max(e.y+4, last+13); last = y;
     g += e.tg ? `<text x="${W-R+6}" y="${y.toFixed(1)}" font-size="11" font-weight="700" fill="#b91c1c">${o.tLabel||'목표'} ${o.target}%</text>`
-              : `<text x="${W-R+6}" y="${y.toFixed(1)}" font-size="11" font-weight="700" fill="#374151"><tspan fill="${e.s.color}">●</tspan>${e.s.tag?` <tspan fill="${e.s.color}" font-weight="800">${e.s.tag}</tspan>`:''} ${e.v.toFixed(2)}%${e.s.suf?` <tspan fill="${e.s.sufColor||e.s.color}" font-weight="900">${e.s.suf}</tspan>`:''}</text>`; });
+              : `<text x="${W-R+6}" y="${y.toFixed(1)}" font-size="11" font-weight="700" fill="#374151"><tspan fill="${e.s.color}">●</tspan>${e.s.tag?` <tspan fill="${e.s.color}" font-weight="800">${e.s.tag}</tspan>`:''} ${e.v.toFixed(o.yfit?1:2)}%${e.s.suf?` <tspan fill="${e.s.sufColor||e.s.color}" font-weight="900">${e.s.suf}</tspan>`:''}</text>`; });
   g += `<line id="${o.id}-x" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#94a3b8" stroke-width="1" visibility="hidden"/>`;
   /* 메모 있는 날짜 표시 (📝 개수) */
   if (false) o.dates.forEach((d,i)=>{ const c = 0; if(!c) return;
