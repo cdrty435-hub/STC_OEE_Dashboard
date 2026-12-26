@@ -2082,9 +2082,9 @@ Object.assign(I18N.th, { 'f2.sec.act':'การปรับปรุง', 'f2.v
 Object.assign(I18N.ko, { 'f2.gt':'설비 · 모델별 일일 불량 추이 (불량 많은 순)' });
 Object.assign(I18N.en, { 'f2.gt':'Daily defect trend by machine · model (worst first)' });
 Object.assign(I18N.th, { 'f2.gt':'แนวโน้มของเสียรายวันตามเครื่อง · รุ่น' });
-Object.assign(I18N.ko, { 'f2.sec.prod':'설비 생산실적 (전 설비)', 'f2.v.pdaily':'일일 생산실적', 'f2.v.pweek':'주간 생산실적', 'f2.v.pmonth':'월간 생산실적' });
-Object.assign(I18N.en, { 'f2.sec.prod':'Machine output (all M/C)', 'f2.v.pdaily':'Daily production', 'f2.v.pweek':'Weekly production', 'f2.v.pmonth':'Monthly production' });
-Object.assign(I18N.th, { 'f2.sec.prod':'ผลผลิตเครื่องจักร (ทุกเครื่อง)', 'f2.v.pdaily':'ผลผลิตรายวัน', 'f2.v.pweek':'ผลผลิตรายสัปดาห์', 'f2.v.pmonth':'ผลผลิตรายเดือน' });
+Object.assign(I18N.ko, { 'f2.sec.prod':'설비 생산실적 (전 설비)', 'f2.v.pdaily':'일일 생산실적', 'f2.v.pweek':'주간 생산실적', 'f2.v.pmonth':'월간 생산실적', 'f2.v.eqloss':'설비/Loss 분석' });
+Object.assign(I18N.en, { 'f2.sec.prod':'Machine output (all M/C)', 'f2.v.pdaily':'Daily production', 'f2.v.pweek':'Weekly production', 'f2.v.pmonth':'Monthly production', 'f2.v.eqloss':'Machine / Loss analysis' });
+Object.assign(I18N.th, { 'f2.sec.prod':'ผลผลิตเครื่องจักร (ทุกเครื่อง)', 'f2.v.pdaily':'ผลผลิตรายวัน', 'f2.v.pweek':'ผลผลิตรายสัปดาห์', 'f2.v.pmonth':'ผลผลิตรายเดือน', 'f2.v.eqloss':'วิเคราะห์เครื่องจักร/Loss' });
 const F2P_TX = {
   ko:{ cov:{daily:'FAC2 설비 생산실적 일일 보고서', week:'FAC2 설비 생산실적 주간 보고서', month:'FAC2 설비 생산실적 월간 보고서'},
        sub:{daily:'Daily Production Report', week:'Weekly Production Report', month:'Monthly Production Report'}, kicker:'Production Report',
@@ -3285,12 +3285,13 @@ const F2_VIEWS = [
   { id:'pdaily', icon:'🏭', sec:'f2.sec.prod' },
   { id:'pweek',  icon:'⚙️', sec:'f2.sec.prod' },
   { id:'pmonth', icon:'📦', sec:'f2.sec.prod' },
+  { id:'eqloss', icon:'🔧', sec:'f2.sec.prod' },   /* FAC1 「설비/Loss 분석」과 같은 화면 (STC_FAC2_LossAnalysis.html) */
   { id:'link',   icon:'🔗', sec:'f2.sec.act' },
   { id:'act',    icon:'🛠️', sec:'f2.sec.act' }
 ];
 /* 메뉴별 데이터 출처 — QC = 품질 데이터(F2_MCT_Q·F2_OQC_Q·F2_품번일별·F2_불량상세) · PQC = CTQ STATE 5/9 · IO = 생산 In-Out(F2_생산실적·F2_설비일별) · IQC = IQC_수입검사 */
 const F2_SRC_OF = { dash:['QC'], layout:['IO'], improve:['QC'], iqcp:['IQC'], qty:['QC','IO'], daily:['QC'], week:['QC'], month:['QC'], pqc:['PQC'],
-                    pdaily:['IO'], pweek:['IO'], pmonth:['IO'], link:['IO','QC'] };
+                    pdaily:['IO'], pweek:['IO'], pmonth:['IO'], eqloss:['IO'], link:['IO','QC'] };
 const F2_SEC_SRC = { 'f2.sec.rep':'QC', 'f2.sec.prod':'IO' };
 const F2_SRC_TIP = { QC:'품질 데이터 — F2_MCT_Q · F2_OQC_Q · F2_품번일별 · F2_불량상세', IO:'생산 데이터 — F2_생산실적 · F2_설비일별 (In-Out)', PQC:'CTQ STATE 5 · CTQ STATE 9', IQC:'IQC_수입검사' };
 let F2_VIEW = (()=>{ try{ return localStorage.getItem('stc_f2_view') || 'dash'; }catch(e){ return 'dash'; } })();
@@ -3775,6 +3776,21 @@ function f2LinkView(){
     ${F1M.err && !F1M.rows.length ? `<div class="card empty" style="padding:12px">FAC1 Q_Model상세를 읽지 못했습니다: ${esc2(F1M.err)}</div>` : ''}`;
 }
 let F2_TOPWK = null;
+/* FAC2 설비/Loss 분석 — 별도 파일을 메뉴 안에 끼워 넣고 내용 길이에 맞춰 높이를 맞춘다 */
+const F2_LOSS_PAGE = 'STC_FAC2_LossAnalysis.html';
+function f2LossMount(host){
+  const box = host.querySelector('#f2LossBox'); if(!box) return;
+  const f = document.createElement('iframe'); f.id = 'f2LossFrame'; f.title = T('f2.v.eqloss'); f.dataset.noweek = '1';
+  f.style.cssText = 'display:block;width:100%;height:1600px;border:0;background:transparent;';
+  f.onload = () => { let doc = null; try{ doc = f.contentDocument; }catch(e){}
+    if(!doc) return;
+    if(!doc.getElementById('chart-rank')){ box.innerHTML = `<div class="card empty">${F2_LOSS_PAGE} 파일을 찾지 못했습니다 — GitHub 저장소에 이 파일도 함께 올려 주세요.</div>`; return; }
+    const fit = () => { const h = Math.ceil(doc.querySelector('.container').getBoundingClientRect().height) + 8; if(h > 100 && Math.abs(h - f.offsetHeight) > 1) f.style.height = h + 'px'; };
+    new f.contentWindow.ResizeObserver(fit).observe(doc.querySelector('.container')); fit();
+    attachFrameTr(f); };
+  f.src = F2_LOSS_PAGE + '?v=' + PORTAL_BUILD;
+  box.replaceChildren(f);
+}
 function renderF2(){
   const host = document.getElementById('panel-f2ov'); if(!host) return;
   const week = document.getElementById('weekSel').value;
@@ -3805,6 +3821,12 @@ function renderF2(){
       const src = F2_SRC_OF[v.id] || [];
       return h + `<button class="${v.id===F2_VIEW?'on':''}" onclick="f2SetView('${v.id}')" title="${src.map(x=>F2_SRC_TIP[x]).join(' + ')}"><span class="ic">${v.icon}</span><span class="tx">${T('f2.v.'+v.id)}</span>${src.length?`<span class="f2-srcs">${src.map(x=>`<span class="f2-src ${x.toLowerCase()}">${x}</span>`).join('')}</span>`:''}</button>`;
     }).join('') + `</aside>`;
+  if(F2_VIEW==='eqloss'){
+    NOTE.cur = 'FAC2P'; document.querySelectorAll('.lay-pop').forEach(el=>el.remove()); layZoomClose();
+    if(host.querySelector('#f2LossFrame')){ host.querySelector('.f2-side').outerHTML = side; return; }   /* 이미 열려 있으면 고른 기간이 유지되게 다시 읽지 않는다 */
+    host.innerHTML = `<div class="f2-wrap">${side}<div class="f2-main"><div class="ov"><div id="f2LossBox"></div></div></div></div>`;
+    host.scrollTop = 0; f2LossMount(host); return;
+  }
   const st = f2Status();
   let body;
   NOTE.cur = ((F2_VIEW[0]==='p' && F2_VIEW!=='pqc') || F2_VIEW==='layout') ? 'FAC2P' : 'FAC2';
